@@ -80,6 +80,9 @@ par npm ; elles n'ont pas besoin d'être installées séparément dans Windows.
 
 ## Commandes
 
+**Pour simplement lancer NEXUS :** double-clique sur `Lancer-NEXUS.cmd` à la
+racine du projet. Le script compile puis ouvre l'application.
+
 ```bash
 npm install            # dépendances
 npm run dev            # application en développement (HMR)
