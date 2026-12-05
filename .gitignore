@@ -1,0 +1,64 @@
+# Dépendances
+node_modules/
+.pnpm-store/
+
+# Builds
+out/
+dist/
+release/
+build/*.blockmap
+build/*.yml
+!build/icon.ico
+
+# Outils
+.vite/
+.cache/
+*.tsbuildinfo
+.eslintcache
+coverage/
+playwright-report/
+test-results/
+blob-report/
+
+# Logs et fichiers temporaires
+logs/
+*.log
+*.tmp
+*.temp
+Thumbs.db
+Desktop.ini
+.DS_Store
+
+# Environnement et secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.pfx
+resources/mosquitto/runtime/
+resources/mosquitto/passwd
+resources/mosquitto/acl
+resources/mosquitto/certs/
+src/main/**/secrets.*
+
+# Données locales
+data/
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+
+# Éditeurs
+.idea/
+.vscode/*
+!.vscode/extensions.json
+
+# Sauvegardes et exports générés
+backups/
+exports/
+apercu-logo.png
+
+# Archives d'import (le contenu est déjà extrait dans assets/)
+*.zip

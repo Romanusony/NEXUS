@@ -1,0 +1,39 @@
+appId: com.nexus.controlcenter
+productName: NEXUS
+copyright: Copyright © 2026 NEXUS
+directories:
+  buildResources: build
+  output: release
+files:
+  - '!**/.vscode/*'
+  - '!src/*'
+  - '!docs/*'
+  - '!tests/*'
+  - '!scripts/*'
+  - '!electron.vite.config.{js,ts,mjs,cjs}'
+  - '!vitest.config.{js,ts,mjs,cjs}'
+  - '!eslint.config.mjs'
+  - '!{tsconfig.json,tsconfig.node.json,tsconfig.web.json}'
+  - '!{.prettierignore,.prettierrc.yaml,.editorconfig,.gitignore}'
+  - '!{.env,.env.*,.npmrc,pnpm-lock.yaml}'
+  - '!{README.md,CHANGELOG.md}'
+asarUnpack:
+  - resources/**
+extraResources:
+  - from: assets/branding
+    to: assets/branding
+win:
+  executableName: NEXUS
+  icon: build/icon.ico
+  target:
+    - target: nsis
+      arch:
+        - x64
+nsis:
+  artifactName: ${name}-${version}-setup.${ext}
+  shortcutName: ${productName}
+  uninstallDisplayName: ${productName}
+  createDesktopShortcut: always
+  oneClick: false
+  allowToChangeInstallationDirectory: true
+  deleteAppDataOnUninstall: false
