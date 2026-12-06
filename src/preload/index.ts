@@ -27,8 +27,7 @@ const api: NexusApi = {
       ipcRenderer.on(IPC_CHANNELS.MQTT_DEVICE_UPDATE, wrapped)
       return () => ipcRenderer.removeListener(IPC_CHANNELS.MQTT_DEVICE_UPDATE, wrapped)
     },
-    provisionDevice: (deviceId) =>
-      ipcRenderer.invoke(IPC_CHANNELS.MQTT_PROVISION_DEVICE, { id: deviceId }),
+    getDeviceAccess: () => ipcRenderer.invoke(IPC_CHANNELS.MQTT_DEVICE_ACCESS_GET),
     getDeviceConfig: (deviceId) =>
       ipcRenderer.invoke(IPC_CHANNELS.MQTT_DEVICE_CONFIG_GET, { deviceId }),
     setDeviceConfig: (input) => ipcRenderer.invoke(IPC_CHANNELS.MQTT_DEVICE_CONFIG_SET, input)

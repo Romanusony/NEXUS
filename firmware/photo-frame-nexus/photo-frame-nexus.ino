@@ -78,14 +78,19 @@ constexpr size_t NEXUS_PHOTO_CHUNK_BYTES = 768;
 
 // ===== Connexion au Wi-Fi de la maison et à NEXUS =====
 // Remplace les valeurs ci-dessous avant de compiler le sketch.
+// Le compte MQTT est partagé : recopie l’utilisateur et le mot de passe affichés
+// dans NEXUS → Diagnostics → Compte MQTT partagé des ESP32.
+// Seul FRAME_DEVICE_ID doit être unique pour chaque appareil.
 #define FRAME_WIFI_SSID "Livebox-9530"
 #define FRAME_WIFI_PASSWORD "REMPLACE_PAR_LE_MOT_DE_PASSE_WIFI"
 #define FRAME_MQTT_HOST "192.168.1.21" // IP locale du PC NEXUS, pas localhost
 #define FRAME_MQTT_PORT 1884
 #define FRAME_DEVICE_ID "cadre-photo-01"
-#define FRAME_MQTT_USERNAME FRAME_DEVICE_ID
-#define FRAME_MQTT_PASSWORD "REMPLACE_PAR_LE_MOT_DE_PASSE_MQTT_NEXUS"
-#define FRAME_MQTT_CLIENT_ID "nexus-frame-cadre-photo-01"
+#define FRAME_MQTT_USERNAME "REMPLACE_PAR_L_UTILISATEUR_PARTAGE"
+#define FRAME_MQTT_PASSWORD "REMPLACE_PAR_LE_MOT_DE_PASSE_PARTAGE"
+// Obligatoire : le clientId MQTT doit être identique à FRAME_DEVICE_ID
+// pour que les ACL du broker autorisent les topics de cet appareil.
+#define FRAME_MQTT_CLIENT_ID FRAME_DEVICE_ID
 
 // ======================================================================
 // SettingsManager.h

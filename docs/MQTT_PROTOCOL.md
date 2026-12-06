@@ -465,9 +465,10 @@ découverte ne remplace pas l'authentification MQTT : un appareil découvert doi
 adresse IP) reste disponible si mDNS est bloqué par le réseau ou le pare-feu.
 
 L’application écoute `_nexus._tcp` dans le processus principal et lit les TXT
-`id`, `type`, `model` et `fw`. Un candidat n’est pas enregistré automatiquement :
-l’utilisateur l’associe à un projet dans Appareils, puis génère ses identifiants
-MQTT depuis la fiche du projet. Si mDNS est filtré par Windows ou le point
+`id`, `type`, `model` et `fw`. Un candidat mDNS reste une simple aide visuelle :
+dès qu’un appareil autorisé publie sur le broker, NEXUS le crée automatiquement
+dans « Appareils », même sans projet associé. L’utilisateur peut ensuite le
+renommer et le rattacher à un projet. Si mDNS est filtré par Windows ou le point
 d’accès, l’ajout manuel reste disponible.
 
 ---
@@ -505,8 +506,14 @@ conflit.
 ### 9.2 Comptes
 
 - `nexus` : compte de l'application, accès à tous les topics `nexus/v1/#`.
-- Un compte par appareil : nom d'utilisateur = `deviceId`, mot de passe généré
-  par NEXUS, ACL limitée à ses propres topics.
+- `nexus-device` (ou `nexus-device-esp` si le compte applicatif porte déjà ce
+  nom) : compte partagé par tous les ESP32. Le mot de passe est généré par NEXUS
+  et affiché dans Diagnostics. Chaque appareil reste isolé par son clientId.
+
+**Contrainte fondamentale : le clientId MQTT doit être identique au `deviceId`
+utilisé dans le topic.** Par exemple, un ESP32 doit se connecter avec le clientId
+`cadre-photo-01` pour publier sur `nexus/v1/cadre-photo-01/...`. Les ACL basées
+sur `%c` refusent tout autre topic.
 
 Exemple d'ACL :
 
@@ -515,13 +522,18 @@ Exemple d'ACL :
 user nexus
 topic readwrite nexus/v1/#
 
-# Appareils : chacun accède uniquement à ses topics
-pattern readwrite nexus/v1/%u/#
+# Compte partagé des appareils : le pattern %c développe le clientId
+pattern readwrite nexus/v1/%c/#
 ```
 
 Les mots de passe sont générés avec un CSPRNG, stockés chiffrés côté NEXUS via
 `safeStorage` (DPAPI Windows), et écrits dans le fichier `passwd` de Mosquitto
 avec `mosquitto_passwd`. Les journaux ne contiennent jamais de mot de passe.
+
+Un appareil autorisé qui publie pour la première fois est enregistré
+automatiquement, sans projet. Ce compromis est adapté à un réseau personnel :
+toute personne connaissant le compte partagé pourrait usurper un clientId, mais
+ne peut pas sortir du namespace `nexus/v1/` ni dépasser les ACL par clientId.
 
 ### 9.3 TLS optionnel
 
@@ -616,10 +628,12 @@ et `restart`, puis renvoie un ACK de succès ou d'erreur. Le redémarrage est
 simulé dans le processus (réinitialisation du compteur et de l'uptime), sans
 redémarrer le processus Node.
 
-Le broker géré par NEXUS utilise un compte applicatif chiffré, un mot de passe
-Mosquitto haché, et une ACL qui limite chaque utilisateur d’appareil à
-`nexus/v1/%u/#`. NEXUS n’ajoute aucune règle au pare-feu Windows. L’utilisateur
-doit vérifier l’autorisation du profil réseau privé avant de connecter un ESP32.
+Le broker géré par NEXUS utilise un compte applicatif chiffré, un compte partagé
+pour les ESP32 et des ACL qui limitent chaque appareil à `nexus/v1/%c/#`
+(`%c` = clientId). Le clientId doit donc être identique au `deviceId` du topic.
+Le simulateur se connecte avec `--id` comme clientId. NEXUS n’ajoute aucune règle
+au pare-feu Windows. L’utilisateur doit vérifier l’autorisation du profil réseau
+privé avant de connecter un ESP32.
 
 **Limites restantes :** la validation avec un ESP32 réel reste à faire. Les
 garde-fous sont vérifiés par tests unitaires sur le routage de `MqttManager`, et

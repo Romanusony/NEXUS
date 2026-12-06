@@ -1,6 +1,5 @@
 #!/usr/bin/env node
 import mqtt from 'mqtt'
-import { randomUUID } from 'node:crypto'
 
 function readArgs(argv) {
   const options = {
@@ -76,7 +75,8 @@ const prefix = `nexus/v1/${id}`
 const client = mqtt.connect(options.url, {
   username: options.username,
   password: options.password,
-  clientId: `nexus-simulator-${randomUUID()}`,
+  // Le clientId doit être identique au deviceId du topic pour les ACL %c.
+  clientId: id,
   connectTimeout: 10000,
   reconnectPeriod: 2000,
   will: {

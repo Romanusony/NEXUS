@@ -14,7 +14,7 @@ import {
 import type { DeviceRecord } from '@shared/types/project'
 import type { CommandDefinition, MetricDefinition } from '@shared/schemas/project-type'
 import { deviceCapabilitiesSchema } from '@shared/schemas/mqtt'
-import type { MqttDeviceConfig, MqttDeviceCredentials, TelemetryPoint } from '@shared/types/ipc'
+import type { MqttDeviceConfig, TelemetryPoint } from '@shared/types/ipc'
 import { PageHeader } from '../components/page-header'
 import { ConfirmDialog } from '../components/confirm-dialog'
 import { DeviceFormModal } from '../components/device-form-modal'
@@ -23,31 +23,10 @@ import { ProjectFormModal } from '../components/project-form-modal'
 import { Badge, Button, Card, CardHeader, EmptyState } from '../components/ui'
 import { PROJECT_ICONS } from '../lib/project-icons'
 import { formatDateTime, formatRelativeTime } from '../lib/format'
+import { METRIC_LABELS, METRIC_UNITS, telemetryValues } from '../lib/telemetry'
 import { useDeviceStore } from '../store/device-store'
 import { useProjectStore } from '../store/project-store'
 import { TelemetryChart } from '../components/telemetry-chart'
-
-const METRIC_LABELS: Record<string, string> = {
-  temperature: 'Température',
-  humidity: 'Humidité',
-  pressure: 'Pression',
-  luminosity: 'Luminosité',
-  soil_moisture: 'Humidité du sol',
-  voltage: 'Tension',
-  current: 'Courant',
-  power: 'Puissance'
-}
-
-const METRIC_UNITS: Record<string, string> = {
-  temperature: '°C',
-  humidity: '%',
-  pressure: 'hPa',
-  luminosity: 'lx',
-  soil_moisture: '%',
-  voltage: 'V',
-  current: 'A',
-  power: 'W'
-}
 
 const WEATHER_CONFIG_DEFAULTS = {
   report_interval_seconds: 30,
@@ -64,16 +43,6 @@ function parseConfigDraft(draft: string): Record<string, unknown> {
   } catch {
     return {}
   }
-}
-
-function telemetryValues(device: DeviceRecord): Record<string, number> {
-  const telemetry = device.lastState?.telemetry
-  if (!telemetry || typeof telemetry !== 'object' || Array.isArray(telemetry)) return {}
-  return Object.fromEntries(
-    Object.entries(telemetry).filter(
-      (entry): entry is [string, number] => typeof entry[1] === 'number' && Number.isFinite(entry[1])
-    )
-  )
 }
 
 function deviceCapabilities(device: DeviceRecord) {
@@ -150,10 +119,6 @@ export function ProjectDetailPage(): React.JSX.Element {
   const [notice, setNotice] = useState<string | null>(null)
   const [commandValues, setCommandValues] = useState<Record<string, string>>({})
   const [busyCommand, setBusyCommand] = useState<string | null>(null)
-  const [provisioningDevice, setProvisioningDevice] = useState<string | null>(null)
-  const [provisionedCredentials, setProvisionedCredentials] =
-    useState<MqttDeviceCredentials | null>(null)
-  const [provisionError, setProvisionError] = useState<string | null>(null)
   const [deviceConfigs, setDeviceConfigs] = useState<Record<string, MqttDeviceConfig>>({})
   const [configDrafts, setConfigDrafts] = useState<Record<string, string>>({})
   const [savingConfig, setSavingConfig] = useState<string | null>(null)
@@ -274,23 +239,6 @@ export function ProjectDetailPage(): React.JSX.Element {
       setNotice(cause instanceof Error ? cause.message : 'La commande MQTT a échoué.')
     } finally {
       setBusyCommand(null)
-    }
-  }
-
-  const provisionDevice = async (device: DeviceRecord): Promise<void> => {
-    setProvisioningDevice(device.id)
-    setProvisionError(null)
-    setProvisionedCredentials(null)
-    try {
-      const result = await window.nexus.mqtt.provisionDevice(device.id)
-      if (!result.ok) throw new Error(result.error.message)
-      setProvisionedCredentials(result.data)
-    } catch (cause) {
-      setProvisionError(
-        cause instanceof Error ? cause.message : 'Impossible de générer les identifiants MQTT.'
-      )
-    } finally {
-      setProvisioningDevice(null)
     }
   }
 
@@ -551,54 +499,28 @@ export function ProjectDetailPage(): React.JSX.Element {
       {projectDevices.length > 0 ? (
         <Card>
           <CardHeader
-            title="Accès MQTT des appareils"
-            description="Chaque appareil reçoit son propre compte, limité à ses topics MQTT."
+            title="Identifiants MQTT des appareils"
+            description="Un compte MQTT partagé pour tous les ESP32 ; chaque appareil reste identifié par son propre clientId."
           />
           <div className="space-y-3 px-5 py-4">
             <p className="text-xs leading-relaxed text-muted">
-              Générer à nouveau un accès remplace son mot de passe précédent. Copie le nouveau mot
-              de passe dans le firmware de l’appareil ; NEXUS ne le conserve pas en clair et ne
-              pourra pas le réafficher.
+              Recopie le compte partagé affiché dans <strong>Diagnostics → Broker MQTT</strong>,
+              puis utilise l’identifiant MQTT ci-dessous comme clientId dans le firmware. NEXUS
+              reconnaît l’appareil automatiquement dès sa première publication.
             </p>
-            {provisionError ? <p className="text-xs text-danger">{provisionError}</p> : null}
-            {projectDevices.map((device) => (
-              <div
-                key={device.id}
-                className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-raised/50 px-3 py-2.5"
-              >
-                <div>
-                  <p className="text-xs font-medium">{device.name}</p>
-                  <p className="mt-0.5 font-mono text-[11px] text-muted">
-                    Utilisateur : {device.mqttClientId}
-                  </p>
-                </div>
-                <Button
-                  disabled={provisioningDevice !== null}
-                  onClick={() => void provisionDevice(device)}
+            <ul className="divide-y divide-border overflow-hidden rounded-lg border border-border">
+              {projectDevices.map((device) => (
+                <li
+                  key={device.id}
+                  className="flex flex-wrap items-center justify-between gap-2 bg-raised/30 px-3 py-2.5"
                 >
-                  {provisioningDevice === device.id ? 'Génération…' : 'Créer / renouveler l’accès'}
-                </Button>
-              </div>
-            ))}
-            {provisionedCredentials ? (
-              <div className="space-y-2 rounded-lg border border-accent/30 bg-accent-soft/30 p-3 text-xs">
-                <p className="font-medium text-accent">
-                  Accès créé pour {provisionedCredentials.mqttClientId}
-                </p>
-                <p>
-                  Broker :{' '}
-                  <code className="font-mono">
-                    {provisionedCredentials.host}:{provisionedCredentials.port}
+                  <span className="text-xs font-medium">{device.name}</span>
+                  <code className="select-all font-mono text-[11px] text-accent">
+                    {device.mqttClientId}
                   </code>
-                </p>
-                <p>
-                  Mot de passe :{' '}
-                  <code className="select-all break-all font-mono">
-                    {provisionedCredentials.password}
-                  </code>
-                </p>
-              </div>
-            ) : null}
+                </li>
+              ))}
+            </ul>
           </div>
         </Card>
       ) : null}

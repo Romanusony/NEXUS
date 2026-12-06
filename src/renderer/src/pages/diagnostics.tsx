@@ -1,5 +1,19 @@
-import { Activity, Cpu, Database, HardDrive, MemoryStick, RefreshCw, Timer } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import {
+  Activity,
+  Check,
+  Copy,
+  Cpu,
+  Database,
+  Eye,
+  EyeOff,
+  HardDrive,
+  KeyRound,
+  MemoryStick,
+  RefreshCw,
+  Timer
+} from 'lucide-react'
+import { useCallback, useEffect, useState } from 'react'
+import type { MqttDeviceAccess } from '@shared/types/ipc'
 import { PageHeader } from '../components/page-header'
 import { Badge, Button, Card, CardHeader, StatCard } from '../components/ui'
 import { useDiagnostics } from '../hooks/use-diagnostics'
@@ -20,6 +34,52 @@ function processLabel(type: string): string {
   }
 }
 
+function AccessField({
+  label,
+  value,
+  copied,
+  onCopy,
+  secret = false
+}: {
+  label: string
+  value: string
+  copied: boolean
+  onCopy: (value: string) => void
+  secret?: boolean
+}): React.JSX.Element {
+  const [revealed, setRevealed] = useState(false)
+  return (
+    <div className="rounded-lg border border-border bg-raised/40 px-3 py-2.5">
+      <p className="text-[11px] text-muted">{label}</p>
+      <div className="mt-1 flex items-center gap-2">
+        <code className="min-w-0 flex-1 truncate font-mono text-xs text-primary">
+          {secret && !revealed ? '••••••••••••••••' : value}
+        </code>
+        {secret ? (
+          <button
+            type="button"
+            aria-label={revealed ? 'Masquer le mot de passe' : 'Afficher le mot de passe'}
+            title={revealed ? 'Masquer' : 'Afficher'}
+            onClick={() => setRevealed((current) => !current)}
+            className="rounded p-1 text-muted hover:bg-raised hover:text-text"
+          >
+            {revealed ? <EyeOff size={13} /> : <Eye size={13} />}
+          </button>
+        ) : null}
+        <button
+          type="button"
+          aria-label={`Copier ${label}`}
+          title="Copier"
+          onClick={() => onCopy(value)}
+          className="rounded p-1 text-muted hover:bg-raised hover:text-accent"
+        >
+          {copied ? <Check size={13} className="text-success" /> : <Copy size={13} />}
+        </button>
+      </div>
+    </div>
+  )
+}
+
 export function DiagnosticsPage(): React.JSX.Element {
   const { data, error, loading, refresh } = useDiagnostics(3000)
   const [brokerUrl, setBrokerUrl] = useState('mqtt://127.0.0.1:1883')
@@ -28,6 +88,64 @@ export function DiagnosticsPage(): React.JSX.Element {
   const [configured, setConfigured] = useState(false)
   const [mqttError, setMqttError] = useState<string | null>(null)
   const [mqttBusy, setMqttBusy] = useState(false)
+  const [access, setAccess] = useState<MqttDeviceAccess | null>(null)
+  const [accessError, setAccessError] = useState<string | null>(null)
+  const [accessLoading, setAccessLoading] = useState(false)
+  const [copied, setCopied] = useState<string | null>(null)
+
+  const loadAccess = useCallback(async (): Promise<void> => {
+    setAccessLoading(true)
+    setAccessError(null)
+    try {
+      const result = await window.nexus.mqtt.getDeviceAccess()
+      if (!result.ok) throw new Error(result.error.message)
+      setAccess(result.data)
+    } catch (cause) {
+      setAccess(null)
+      setAccessError(
+        cause instanceof Error ? cause.message : 'Impossible de lire les identifiants partagés.'
+      )
+    } finally {
+      setAccessLoading(false)
+    }
+  }, [])
+
+  const copy = (key: string, value: string): void => {
+    void navigator.clipboard
+      .writeText(value)
+      .then(() => {
+        setCopied(key)
+        setTimeout(() => setCopied((current) => (current === key ? null : current)), 1500)
+      })
+      .catch(() => setCopied(null))
+  }
+
+  useEffect(() => {
+    if (data?.mqttStatus !== 'connected') return
+    let active = true
+    void window.nexus.mqtt
+      .getDeviceAccess()
+      .then((result) => {
+        if (!active) return
+        if (result.ok) {
+          setAccess(result.data)
+          setAccessError(null)
+        } else {
+          setAccess(null)
+          setAccessError(result.error.message)
+        }
+      })
+      .catch((cause: unknown) => {
+        if (!active) return
+        setAccess(null)
+        setAccessError(
+          cause instanceof Error ? cause.message : 'Impossible de lire les identifiants partagés.'
+        )
+      })
+    return () => {
+      active = false
+    }
+  }, [data?.mqttStatus])
 
   useEffect(() => {
     void window.nexus.mqtt.getSettings().then((result) => {
@@ -47,6 +165,7 @@ export function DiagnosticsPage(): React.JSX.Element {
       setConfigured(true)
       setPassword('')
       await refresh()
+      await loadAccess()
     } catch (cause) {
       setMqttError(cause instanceof Error ? cause.message : 'Impossible de configurer MQTT.')
     } finally {
@@ -62,6 +181,8 @@ export function DiagnosticsPage(): React.JSX.Element {
       if (!result.ok) throw new Error(result.error.message)
       setConfigured(false)
       setPassword('')
+      setAccess(null)
+      setAccessError(null)
       await refresh()
     } catch (cause) {
       setMqttError(cause instanceof Error ? cause.message : 'Impossible d’arrêter MQTT.')
@@ -301,6 +422,78 @@ export function DiagnosticsPage(): React.JSX.Element {
           </div>
         </Card>
       </div>
+
+      <Card>
+        <CardHeader
+          title="Compte MQTT partagé des ESP32"
+          description="Un seul compte pour tous tes appareils. Chaque ESP32 reste isolé par son clientId grâce aux ACL du broker."
+          action={
+            <Button variant="subtle" onClick={() => void loadAccess()} disabled={accessLoading}>
+              <RefreshCw size={14} className={accessLoading ? 'animate-spin' : undefined} />
+              Actualiser
+            </Button>
+          }
+        />
+        <div className="space-y-4 px-5 py-4">
+          {data?.mqttStatus !== 'connected' ? (
+            <p className="rounded-lg border border-border bg-raised/40 px-3 py-2.5 text-xs text-muted">
+              Connecte d’abord NEXUS au broker MQTT pour générer et afficher le compte partagé.
+            </p>
+          ) : accessError ? (
+            <p className="text-xs text-danger">{accessError}</p>
+          ) : access ? (
+            <>
+              <p className="text-xs leading-relaxed text-muted">
+                Recopie ces valeurs dans le firmware de chaque ESP32. Change uniquement le clientId
+                (l’identifiant MQTT) par appareil : NEXUS reconnaît l’appareil et affiche ses données
+                automatiquement, sans projet ni sélection manuelle.
+              </p>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <AccessField
+                  label="Adresse du broker"
+                  value={`mqtt://${access.host}:${access.port}`}
+                  copied={copied === 'host'}
+                  onCopy={(value) => copy('host', value)}
+                />
+                <AccessField
+                  label="Port"
+                  value={String(access.port)}
+                  copied={copied === 'port'}
+                  onCopy={(value) => copy('port', value)}
+                />
+                <AccessField
+                  label="Nom d’utilisateur"
+                  value={access.username}
+                  copied={copied === 'user'}
+                  onCopy={(value) => copy('user', value)}
+                />
+                <AccessField
+                  label="Mot de passe"
+                  value={access.password}
+                  secret
+                  copied={copied === 'pass'}
+                  onCopy={(value) => copy('pass', value)}
+                />
+              </div>
+              <div className="flex items-start gap-2 rounded-lg border border-accent/30 bg-accent-soft/30 px-3 py-2.5 text-xs text-muted">
+                <KeyRound size={14} className="mt-0.5 shrink-0 text-accent" />
+                <p className="leading-relaxed">
+                  Le clientId de l’appareil doit être unique (par exemple{' '}
+                  <code className="font-mono text-accent">station-meteo-01</code>). Un clientId déjà
+                  utilisé déconnecte l’autre appareil : ne le duplique jamais.
+                </p>
+              </div>
+              <p className="text-[11px] leading-relaxed text-muted">
+                Le mot de passe est stocké chiffré par Windows. Toute personne connaissant ce compte
+                partagé pourrait se faire passer pour un appareil sur ton réseau local : garde-le
+                privé et régénère-le si nécessaire.
+              </p>
+            </>
+          ) : (
+            <p className="text-xs text-muted">Chargement du compte partagé…</p>
+          )}
+        </div>
+      </Card>
     </div>
   )
 }

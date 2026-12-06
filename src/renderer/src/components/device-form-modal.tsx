@@ -192,7 +192,7 @@ function DeviceFormContent({
 
         <Field
           label="Identifiant MQTT"
-          hint="Unique, utilisé dans les topics nexus/v1/<identifiant>/…"
+          hint="Unique. Doit être identique au clientId MQTT du firmware (topics nexus/v1/<identifiant>/…)."
           required
         >
           <TextInput

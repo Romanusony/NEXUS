@@ -9,7 +9,7 @@ export const IPC_CHANNELS = {
   MQTT_STATUS: 'mqtt:status',
   MQTT_COMMAND: 'mqtt:command',
   MQTT_DEVICE_UPDATE: 'mqtt:device-update',
-  MQTT_PROVISION_DEVICE: 'mqtt:provision-device',
+  MQTT_DEVICE_ACCESS_GET: 'mqtt:device-access:get',
   MQTT_DEVICE_CONFIG_GET: 'mqtt:device-config:get',
   MQTT_DEVICE_CONFIG_SET: 'mqtt:device-config:set',
   PHOTO_LIST: 'photos:list',

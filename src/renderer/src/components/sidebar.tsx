@@ -83,7 +83,7 @@ export function Sidebar({
       </div>
 
       <p className="px-4 pb-3 text-[10px] tracking-wide text-muted uppercase">
-        Version 0.1.0 — Phase 3
+        Version 0.1.0
       </p>
     </aside>
   )

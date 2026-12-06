@@ -102,11 +102,11 @@ export interface MqttCommandAck {
   ts?: number
 }
 
-export interface MqttDeviceCredentials {
-  mqttClientId: string
+export interface MqttDeviceAccess {
+  username: string
+  password: string
   host: string
   port: number
-  password: string
 }
 
 export interface MqttDeviceConfig {
@@ -164,7 +164,7 @@ export interface NexusApi {
       args?: Record<string, unknown>
     }) => Promise<Result<MqttCommandAck>>
     onDeviceUpdate: (listener: (device: DeviceRecord) => void) => () => void
-    provisionDevice: (deviceId: string) => Promise<Result<MqttDeviceCredentials>>
+    getDeviceAccess: () => Promise<Result<MqttDeviceAccess>>
     getDeviceConfig: (deviceId: string) => Promise<Result<MqttDeviceConfig>>
     setDeviceConfig: (
       input: { deviceId: string; settings: Record<string, string | number | boolean> }

@@ -6,12 +6,14 @@ import { Sidebar } from './components/sidebar'
 import { TitleBar } from './components/title-bar'
 import { Button } from './components/ui'
 import { useApplyTheme } from './hooks/use-apply-theme'
+import { useDiagnostics } from './hooks/use-diagnostics'
 import { DashboardPage } from './pages/dashboard'
 import { DevicesPage } from './pages/devices'
 import { DiagnosticsPage } from './pages/diagnostics'
 import { ProjectDetailPage } from './pages/project-detail'
 import { ProjectsPage } from './pages/projects'
 import { SettingsPage } from './pages/settings'
+import { useDeviceStore } from './store/device-store'
 import { useSettingsStore } from './store/settings-store'
 
 function Splash(): React.JSX.Element {
@@ -53,10 +55,18 @@ export default function App(): React.JSX.Element {
   const loading = useSettingsStore((state) => state.loading)
   const error = useSettingsStore((state) => state.error)
   const load = useSettingsStore((state) => state.load)
+  const loadDevices = useDeviceStore((state) => state.load)
+  const applyMqttUpdate = useDeviceStore((state) => state.applyMqttUpdate)
+  const { data: diagnostics } = useDiagnostics(5000)
 
   useEffect(() => {
     void load()
   }, [load])
+
+  useEffect(() => {
+    void loadDevices()
+    return window.nexus.mqtt.onDeviceUpdate(applyMqttUpdate)
+  }, [loadDevices, applyMqttUpdate])
 
   useApplyTheme(settings)
 
@@ -72,7 +82,7 @@ export default function App(): React.JSX.Element {
     <div className="flex h-full flex-col bg-bg">
       <TitleBar />
       <div className="flex min-h-0 flex-1">
-        <Sidebar mqttStatus="not-configured" />
+        <Sidebar mqttStatus={diagnostics?.mqttStatus} />
         <main className="min-w-0 flex-1 overflow-y-auto">
           <div className="mx-auto max-w-6xl px-6 py-6">
             <Routes>

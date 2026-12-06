@@ -8,14 +8,19 @@ import {
   type MqttCommandInput,
   type MqttConnectionInput
 } from '@shared/schemas/mqtt'
-import type { MqttCommandAck, MqttConnectionSettings, MqttDiagnostics, MqttDeviceConfig } from '@shared/types/ipc'
+import type {
+  MqttCommandAck,
+  MqttConnectionSettings,
+  MqttDeviceAccess,
+  MqttDeviceConfig,
+  MqttDiagnostics
+} from '@shared/types/ipc'
 import { handle } from '../handle'
 import type { MqttCommandService } from '../../services/mqtt-command-service'
 import type { MqttManager } from '../../services/mqtt-manager'
 import type { MqttSettingsService } from '../../services/mqtt-settings-service'
 import { findMosquitto } from '../../mqtt/mosquitto'
 import type { BrokerSupervisor } from '../../mqtt/broker-supervisor'
-import { deviceIdSchema } from '@shared/schemas/project'
 import type { MqttCredentialsService } from '../../services/mqtt-credentials-service'
 import type { MqttConfigService } from '../../services/mqtt-config-service'
 
@@ -42,7 +47,8 @@ export function registerMqttHandlers(
     mqttConnectionSchema,
     async (input) => {
       await settings.save(input)
-      await broker.start(input)
+      const deviceAccount = await settings.getOrCreateDeviceAccount()
+      await broker.start(input, deviceAccount)
       mqtt.start(input)
       return mqtt.getDiagnostics(Boolean(findMosquitto()), broker.isManaged())
     }
@@ -63,10 +69,8 @@ export function registerMqttHandlers(
     commands.send(input)
   )
 
-  handle<{ id: string }, Awaited<ReturnType<MqttCredentialsService['provisionDevice']>>>(
-    IPC_CHANNELS.MQTT_PROVISION_DEVICE,
-    deviceIdSchema,
-    ({ id }) => credentials.provisionDevice(id)
+  handle<undefined, MqttDeviceAccess>(IPC_CHANNELS.MQTT_DEVICE_ACCESS_GET, null, () =>
+    credentials.getAccess()
   )
 
   handle<{ deviceId: string }, MqttDeviceConfig>(

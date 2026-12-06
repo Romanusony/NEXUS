@@ -78,6 +78,43 @@ describe('MqttManager guardes les messages entrants', () => {
     await manager.disconnect()
   })
 
+  it('enregistre automatiquement un appareil inconnu puis notifie ses mesures', async () => {
+    const { MqttManager } = await import('../src/main/services/mqtt-manager')
+    let record: DeviceRecord | null = null
+    const autoRepository = {
+      findByMqttClientId: vi.fn(() => record),
+      ensureByMqttClientId: vi.fn((mqttClientId: string) => {
+        record = { ...device, id: 'new-device', name: mqttClientId, mqttClientId }
+        return record
+      }),
+      updateRuntimeState: vi.fn(
+        (_id: string, status: DeviceRecord['status'], at: number, state: Record<string, unknown>) => {
+          if (record) record = { ...record, status, lastSeenAt: at, lastState: state }
+        }
+      ),
+      update: vi.fn(),
+      list: vi.fn(() => []),
+      updateStatus: vi.fn()
+    }
+    const manager = new MqttManager(autoRepository as unknown as DeviceRepository)
+    const updates: DeviceRecord[] = []
+    manager.onDeviceUpdate((item) => updates.push(item))
+    manager.start({ brokerUrl: 'mqtt://localhost:1883', username: 'nexus', password: 'secret' })
+    fakeClient.emit('connect')
+    fakeClient.emit(
+      'message',
+      'nexus/v1/sensor-new/telemetry',
+      Buffer.from(JSON.stringify({ schema: 1, values: { temperature: 19.5 } }))
+    )
+
+    expect(autoRepository.ensureByMqttClientId).toHaveBeenCalledWith('sensor-new')
+    expect(manager.getDiagnostics().rejectedMessages).toBe(0)
+    const last = updates.at(-1)
+    expect(last?.mqttClientId).toBe('sensor-new')
+    expect(last?.lastState?.telemetry).toEqual({ temperature: 19.5 })
+    await manager.disconnect()
+  })
+
   it('suit les transitions de déconnexion et de reconnexion', async () => {
     const { MqttManager } = await import('../src/main/services/mqtt-manager')
     const manager = new MqttManager(repository as DeviceRepository)

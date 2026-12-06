@@ -17,10 +17,12 @@ broker Mosquitto local.
 **Phase 4 — intégration MQTT terminée.** Le client central, les abonnements,
 la validation des messages, la présence, les commandes acquittées et le
 simulateur sont implémentés. Diagnostics configure la connexion et peut démarrer
-Mosquitto avec authentification, ACL par appareil et identifiants individuels.
-La configuration désirée/appliquée et la découverte mDNS `_nexus._tcp` sont
-disponibles. La phase 5 est en cours : les mesures MQTT s’affichent en direct,
-sont historisées dans SQLite et peuvent être consultées sur des graphiques locaux.
+Mosquitto avec authentification, compte partagé pour les ESP32 et ACL par
+clientId. La configuration désirée/appliquée et la découverte mDNS `_nexus._tcp`
+sont disponibles. La phase 5 est en cours : les mesures MQTT s’affichent en
+direct sur le tableau de bord, sont historisées dans SQLite et peuvent être
+consultées sur des graphiques locaux. Un appareil autorisé est reconnu
+automatiquement dès sa première publication, sans projet à sélectionner.
 
 L'application est lançable et comprend :
 
@@ -46,7 +48,10 @@ L'application est lançable et comprend :
 - simulateur ESP32 compatible avec le protocole NEXUS.
 - démarrage/arrêt supervisé du broker Mosquitto local et génération de son
   fichier de configuration, des mots de passe et des ACL;
-- génération d’identifiants individuels par appareil, affichés une seule fois.
+- compte MQTT partagé pour tous les ESP32, affiché et copiable dans Diagnostics :
+  seul le clientId (identique au `deviceId`) change d’un appareil à l’autre;
+- reconnaissance automatique des appareils autorisés, même sans projet, avec
+  mesures visibles immédiatement sur le tableau de bord.
 - découverte mDNS des annonces NEXUS, association par projet et configuration
   désirée/appliquée avec révisions persistées.
 - type de projet et firmware de travail MQTT pour le cadre photo ESP32-S3.
@@ -127,13 +132,23 @@ npm run typecheck      # vérification TypeScript stricte
 npm run lint           # ESLint
 npm run test           # tests unitaires (Vitest)
 npm run test:watch     # tests en mode surveillance
-npm run mqtt:simulate -- --username esp32-salon --id esp32-salon
+npm run mqtt:simulate -- --url mqtt://127.0.0.1:1884 --username nexus-device --id esp32-salon
 npm run mqtt:integration # Mosquitto installé requis ; teste auth, ACL, LWT et commandes
 npm run build          # typecheck + build de production
 npm start              # aperçu du build de production
 npm run build:win      # installateur Windows NSIS
 npm run format         # Prettier
 ```
+
+### Connecter un ESP32
+
+1. Dans NEXUS, ouvre **Diagnostics → Compte MQTT partagé des ESP32**.
+2. Recopie l'adresse, le port, l'utilisateur et le mot de passe dans le firmware.
+3. Change uniquement l'identifiant MQTT de l'appareil. Il doit être **identique
+   au `deviceId` du topic** (`nexus/v1/<deviceId>/...`) pour que les ACL `%c`
+   autorisent l'appareil.
+4. Dès sa première publication, l'appareil apparaît automatiquement sur le
+   tableau de bord, même sans projet.
 
 ---
 

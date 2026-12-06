@@ -40,7 +40,7 @@ export function DeviceList({
 
           <div className="hidden min-w-44 text-right text-[11px] leading-relaxed text-muted sm:block">
             {showProject ? (
-              <p className="truncate">Projet : {device.projectName ?? 'Aucun'}</p>
+              <p className="truncate">Projet : {device.projectName ?? 'Non associé'}</p>
             ) : null}
             <p className="truncate">
               {device.ip ?? 'IP inconnue'}

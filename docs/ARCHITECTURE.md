@@ -1,8 +1,9 @@
 # NEXUS — Architecture technique
 
-> **Statut : proposition à valider — Phase 1.**
-> Ce document décrit l'architecture cible. Aucun code applicatif n'est encore écrit.
-> Les ressources graphiques existantes ont été conservées telles quelles.
+> **Statut : architecture cible et état d’avancement — phases 1 à 5.**
+> Le socle applicatif est implémenté et testé. Les sections « historique »
+> décrivent le point de départ ; le README et `docs/ROADMAP.md` font foi pour
+> l’avancement présent.
 
 ---
 
@@ -490,10 +491,13 @@ routeur central reste le seul point d'entrée.
 - Si le port est déjà utilisé, NEXUS considère le broker comme externe et tente
   de s’y connecter avec les identifiants saisis. Son démarrage et ses comptes
   ne sont alors pas gérés par NEXUS.
-- Le compte applicatif peut lire/écrire `nexus/v1/#`. Depuis une fiche projet,
-  un compte appareil peut être créé ou renouvelé ; son mot de passe aléatoire
-  est affiché une seule fois. L’ACL `pattern readwrite nexus/v1/%u/#` limite cet
-  utilisateur à ses propres topics.
+- Le compte applicatif peut lire/écrire `nexus/v1/#`. Un compte partagé
+  `nexus-device` est généré pour les ESP32 ; son mot de passe aléatoire est
+  affiché dans Diagnostics. L’ACL `pattern readwrite nexus/v1/%c/#` limite
+  chaque appareil à son propre clientId.
+- Un appareil autorisé qui publie pour la première fois est créé
+  automatiquement dans SQLite, sans projet. Le tableau de bord affiche ses
+  mesures immédiatement ; le rattachement à un projet reste optionnel.
 - `MqttManager` centralise la connexion, les six abonnements, la validation
   Zod, les compteurs, le débit maximal de 20 messages/s par appareil et la
   mise à jour des appareils dans SQLite. Les commandes attendent un ACK QoS 1,

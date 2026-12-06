@@ -107,16 +107,16 @@ if (!executable) {
     )
     await runPasswordTool(
       join(dirname(executable), 'mosquitto_passwd.exe'),
-      ['-H', 'sha512-pbkdf2', passwordFile, 'sensor-a'],
+      ['-H', 'sha512-pbkdf2', passwordFile, 'nexus-device'],
       devicePassword
     )
     const entries = await readFile(passwordFile, 'utf8')
     assert.match(entries, /^nexus:/m)
-    assert.match(entries, /^sensor-a:/m)
+    assert.match(entries, /^nexus-device:/m)
 
     await writeFile(
       aclFile,
-      'user nexus\ntopic readwrite nexus/v1/#\n\npattern readwrite nexus/v1/%u/#\n',
+      'user nexus\ntopic readwrite nexus/v1/#\n\nuser nexus-device\n\npattern readwrite nexus/v1/%c/#\n',
       'utf8'
     )
     await mkdir(dataDirectory)
@@ -183,7 +183,8 @@ if (!executable) {
     })
 
     const stateTopic = 'nexus/v1/sensor-a/state'
-    const deviceClient = await connectClient(url, 'sensor-a', devicePassword, {
+    const deviceClient = await connectClient(url, 'nexus-device', devicePassword, {
+      clientId: 'sensor-a',
       will: {
         topic: stateTopic,
         payload: JSON.stringify({ schema: 1, online: false, reason: 'lwt', ts: Date.now() }),

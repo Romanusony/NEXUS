@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto'
 import mqtt, { type MqttClient } from 'mqtt'
 import type { MqttDiagnostics } from '@shared/types/ipc'
 import type { DeviceRecord } from '@shared/types/project'
+import type { DeviceUpdateInput } from '@shared/schemas/project'
 import { mqttPayloadSchemas } from '@shared/schemas/mqtt'
 import type { DeviceRepository } from '../repositories/device-repository'
 import { log } from '../core/logger'
@@ -229,9 +230,6 @@ export class MqttManager {
     const deviceId = match[1]
     const kind = match[2]
     if (!deviceId || !kind) return this.rejectMessage('Topic MQTT incomplet.')
-    const device = this.devices.findByMqttClientId(deviceId)
-    if (!device)
-      return this.rejectMessage('Appareil MQTT non enregistré dans NEXUS.')
     if (!this.messageGuard.allow(deviceId))
       return this.rejectMessage('Limite de 20 messages/s dépassée pour cet appareil.')
 
@@ -240,13 +238,14 @@ export class MqttManager {
       switch (kind) {
         case 'telemetry': {
           const parsed = mqttPayloadSchemas.telemetry.parse(payload)
+          const device = this.ensureDevice(deviceId)
           const receivedAt = Date.now()
           try {
             this.telemetry?.record(device.id, receivedAt, parsed.values)
           } catch (error) {
             log.error('Unable to persist telemetry history', { deviceId, error })
           }
-          this.persistDeviceMessage(deviceId, 'online', {
+          this.persistDeviceMessage(device, 'online', {
             telemetry: parsed.values,
             ...(parsed.meta ? { meta: parsed.meta } : {}),
             receivedAt,
@@ -256,8 +255,10 @@ export class MqttManager {
         }
         case 'state': {
           const parsed = mqttPayloadSchemas.state.parse(payload)
-          const previous = this.devices.findByMqttClientId(deviceId)?.lastState ?? {}
-          this.persistDeviceMessage(deviceId, parsed.online ? 'online' : 'offline', {
+          const device = this.ensureDevice(deviceId)
+          this.updateDeviceMetadata(device, parsed)
+          const previous = device.lastState ?? {}
+          this.persistDeviceMessage(device, parsed.online ? 'online' : 'offline', {
             ...previous,
             ...parsed,
             receivedAt: Date.now()
@@ -266,8 +267,9 @@ export class MqttManager {
         }
         case 'event': {
           const parsed = mqttPayloadSchemas.event.parse(payload)
-          const previous = this.devices.findByMqttClientId(deviceId)?.lastState ?? {}
-          this.persistDeviceMessage(deviceId, 'online', {
+          const device = this.ensureDevice(deviceId)
+          const previous = device.lastState ?? {}
+          this.persistDeviceMessage(device, 'online', {
             ...previous,
             lastEvent: parsed,
             receivedAt: Date.now()
@@ -276,8 +278,9 @@ export class MqttManager {
         }
         case 'command/ack': {
           const ack = mqttPayloadSchemas.ack.parse(payload)
-          const previous = this.devices.findByMqttClientId(deviceId)?.lastState ?? {}
-          this.persistDeviceMessage(deviceId, 'online', {
+          const device = this.ensureDevice(deviceId)
+          const previous = device.lastState ?? {}
+          this.persistDeviceMessage(device, 'online', {
             ...previous,
             lastCommandAck: { id: ack.id, ok: ack.ok, ...(ack.error ? { error: ack.error } : {}) },
             receivedAt: Date.now()
@@ -291,8 +294,9 @@ export class MqttManager {
         }
         case 'config/state': {
           const parsed = mqttPayloadSchemas.configState.parse(payload)
-          const previous = this.devices.findByMqttClientId(deviceId)?.lastState ?? {}
-          this.persistDeviceMessage(deviceId, 'online', {
+          const device = this.ensureDevice(deviceId)
+          const previous = device.lastState ?? {}
+          this.persistDeviceMessage(device, 'online', {
             ...previous,
             configState: parsed,
             receivedAt: Date.now()
@@ -344,14 +348,36 @@ export class MqttManager {
     return true
   }
 
+  private ensureDevice(mqttClientId: string): DeviceRecord {
+    const existing = this.devices.findByMqttClientId(mqttClientId)
+    if (existing) return existing
+    const created = this.devices.ensureByMqttClientId(mqttClientId)
+    log.info('MQTT device auto-registered', { mqttClientId })
+    this.notifyDevice(created)
+    return created
+  }
+
+  private updateDeviceMetadata(
+    device: DeviceRecord,
+    state: { ip?: string; mac?: string; model?: string; fw?: string }
+  ): void {
+    const patch: DeviceUpdateInput = {}
+    if (state.ip && state.ip !== device.ip) patch.ip = state.ip
+    if (state.mac && state.mac !== device.mac) patch.mac = state.mac
+    if (state.model && state.model !== device.model) patch.model = state.model
+    if (state.fw && state.fw !== device.firmware) patch.firmware = state.fw
+    if (Object.keys(patch).length > 0) {
+      this.devices.update(device.id, patch)
+    }
+  }
+
   private persistDeviceMessage(
-    mqttClientId: string,
+    device: DeviceRecord,
     status: 'online' | 'offline',
     state: Record<string, unknown>
   ): void {
-    if (!this.devices.findByMqttClientId(mqttClientId)) return
-    this.devices.updateRuntimeState(mqttClientId, status, Date.now(), state)
-    const updated = this.devices.findByMqttClientId(mqttClientId)
+    this.devices.updateRuntimeState(device.mqttClientId, status, Date.now(), state)
+    const updated = this.devices.findByMqttClientId(device.mqttClientId)
     if (updated) this.notifyDevice(updated)
   }
 

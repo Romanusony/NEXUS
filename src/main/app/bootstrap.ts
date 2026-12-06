@@ -79,7 +79,7 @@ export class NexusApplication {
       projectTypes,
       database
     )
-    const mqttCredentials = new MqttCredentialsService(this.devices, broker)
+    const mqttCredentials = new MqttCredentialsService(broker, mqttSettings)
     const mqttConfig = new MqttConfigService(database, this.devices, mqtt)
     mqttConfig.start()
     const discovery = new DeviceDiscoveryService()
@@ -105,7 +105,8 @@ export class NexusApplication {
     try {
       const credentials = await mqttSettings.getCredentials()
       if (credentials) {
-        await broker.start(credentials)
+        const deviceAccount = await mqttSettings.getOrCreateDeviceAccount()
+        await broker.start(credentials, deviceAccount)
         mqtt.start(credentials)
       }
     } catch (error) {

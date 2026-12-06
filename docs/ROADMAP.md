@@ -182,8 +182,9 @@ reconnexion, les garde-fous et la découverte mDNS.
 - [x] Contrôle d’intégration Mosquitto : authentification, ACL, télémétrie, commande/ACK, configuration désirée/appliquée, LWT et reconnexion après redémarrage du broker.
 - [x] Tests unitaires runtime du rejet JSON invalide/trop volumineux et de la limite de 20 messages/s/appareil.
 - [x] Garde-fous vérifiés sur le routage de `MqttManager` ; le contrôle Mosquitto valide les échanges de protocole et la reconnexion.
-- [x] Provisionnement d’un compte par appareil, avec ACL `nexus/v1/%u/#` et mot de passe présenté une seule fois.
-- [x] Découverte mDNS `_nexus._tcp` et association d’un candidat à un projet avant provisionnement MQTT.
+- [x] Compte MQTT partagé pour les ESP32, avec ACL `pattern readwrite nexus/v1/%c/#` et affichage/copie dans Diagnostics.
+- [x] Enregistrement automatique d’un appareil autorisé dès sa première publication, sans projet obligatoire.
+- [x] Découverte mDNS `_nexus._tcp` et association d’un candidat à un projet, devenue optionnelle.
 - [x] Test local d’annonce et découverte d’un service `_nexus._tcp` simulé.
 
 ### Critères d'acceptation

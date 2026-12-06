@@ -11,6 +11,11 @@ import { findMosquitto } from './mosquitto'
 
 const APP_USER = /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/
 
+export interface BrokerDeviceAccount {
+  username: string
+  password: string
+}
+
 function delay(milliseconds: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, milliseconds))
 }
@@ -78,6 +83,7 @@ export class BrokerSupervisor {
   private startedWithKey: string | null = null
   private configDirectory: string | null = null
   private credentials: MqttConnectionInput | null = null
+  private deviceAccount: BrokerDeviceAccount | null = null
   private restartTimer: ReturnType<typeof setTimeout> | null = null
   private stableTimer: ReturnType<typeof setTimeout> | null = null
   private restartAttempts = 0
@@ -86,7 +92,10 @@ export class BrokerSupervisor {
     return this.process !== null && this.process.exitCode === null
   }
 
-  async start(credentials: MqttConnectionInput): Promise<boolean> {
+  async start(
+    credentials: MqttConnectionInput,
+    deviceAccount: BrokerDeviceAccount | null = null
+  ): Promise<boolean> {
     const url = new URL(credentials.brokerUrl)
     const loopback = ['127.0.0.1', 'localhost', '[::1]'].includes(url.hostname.toLowerCase())
     if (!loopback || url.protocol !== 'mqtt:') {
@@ -95,8 +104,16 @@ export class BrokerSupervisor {
     }
 
     const port = Number(url.port || 1883)
-    const credentialKey = `${credentials.username}\u0000${credentials.password}`
-    if (this.isManaged() && this.startedWithKey === credentialKey) return true
+    const credentialKey = [
+      credentials.username,
+      credentials.password,
+      deviceAccount?.username ?? '',
+      deviceAccount?.password ?? ''
+    ].join('\u0000')
+    if (this.isManaged() && this.startedWithKey === credentialKey) {
+      this.deviceAccount = deviceAccount
+      return true
+    }
     await this.stop()
 
     if (await canConnect('127.0.0.1', port)) {
@@ -116,6 +133,12 @@ export class BrokerSupervisor {
         'Le nom d’utilisateur MQTT ne peut contenir que des lettres, chiffres, points, tirets et underscores.'
       )
     }
+    if (deviceAccount && !APP_USER.test(deviceAccount.username)) {
+      throw new Error('Le nom d’utilisateur MQTT partagé des appareils est invalide.')
+    }
+    if (deviceAccount && deviceAccount.username === credentials.username) {
+      throw new Error('Le compte MQTT partagé des appareils doit être différent du compte NEXUS.')
+    }
 
     const directory = join(app.getPath('userData'), 'mqtt')
     await mkdir(directory, { recursive: true })
@@ -125,18 +148,30 @@ export class BrokerSupervisor {
     const dataDirectory = join(directory, 'data')
     await mkdir(dataDirectory, { recursive: true })
 
+    const passwordTool = join(dirname(mosquittoPath), 'mosquitto_passwd.exe')
     await setPasswordFileEntry(
-      join(dirname(mosquittoPath), 'mosquitto_passwd.exe'),
+      passwordTool,
       passwordFile,
       credentials.username,
       credentials.password,
       !existsSync(passwordFile)
     )
-    await writeFile(
-      aclFile,
-      `user ${credentials.username}\ntopic readwrite nexus/v1/#\n\npattern readwrite nexus/v1/%u/#\n`,
-      { encoding: 'utf8', mode: 0o600 }
-    )
+    if (deviceAccount) {
+      await setPasswordFileEntry(
+        passwordTool,
+        passwordFile,
+        deviceAccount.username,
+        deviceAccount.password,
+        false
+      )
+    }
+
+    const aclLines = [`user ${credentials.username}`, 'topic readwrite nexus/v1/#', '']
+    if (deviceAccount) {
+      aclLines.push(`user ${deviceAccount.username}`, '')
+    }
+    aclLines.push('pattern readwrite nexus/v1/%u/#', 'pattern readwrite nexus/v1/%c/#')
+    await writeFile(aclFile, `${aclLines.join('\n')}\n`, { encoding: 'utf8', mode: 0o600 })
 
     const asConfigPath = (path: string): string => path.replaceAll('\\', '/')
     const config = [
@@ -163,6 +198,7 @@ export class BrokerSupervisor {
     this.startedWithKey = credentialKey
     this.configDirectory = directory
     this.credentials = { ...credentials }
+    this.deviceAccount = deviceAccount ? { ...deviceAccount } : null
     child.stdout?.on('data', (chunk: Buffer) => this.logBrokerOutput(chunk))
     child.stderr?.on('data', (chunk: Buffer) => this.logBrokerOutput(chunk))
     child.once('error', (error) => {
@@ -206,6 +242,7 @@ export class BrokerSupervisor {
     this.startedWithKey = null
     this.configDirectory = null
     this.credentials = null
+    this.deviceAccount = null
     if (this.restartTimer) clearTimeout(this.restartTimer)
     this.restartTimer = null
     if (this.stableTimer) clearTimeout(this.stableTimer)
@@ -230,33 +267,16 @@ export class BrokerSupervisor {
     return this.configDirectory
   }
 
-  async provisionDevice(
-    username: string,
-    password: string
-  ): Promise<{ host: string; port: number }> {
-    if (!this.isManaged() || !this.configDirectory || !this.credentials) {
-      throw new Error('Le provisioning nécessite un broker Mosquitto géré par NEXUS.')
+  getDeviceEndpoint(): { host: string; port: number } {
+    if (!this.isManaged() || !this.configDirectory || !this.credentials || !this.deviceAccount) {
+      throw new Error(
+        'Les identifiants partagés nécessitent un broker Mosquitto démarré et géré par NEXUS.'
+      )
     }
-    if (!APP_USER.test(username) || username === this.credentials.username) {
-      throw new Error('Identifiant MQTT d’appareil invalide ou réservé au compte NEXUS.')
-    }
-    const executable = findMosquitto()
-    if (!executable) throw new Error('Mosquitto est introuvable.')
-    const appCredentials = { ...this.credentials }
-    await setPasswordFileEntry(
-      join(dirname(executable), 'mosquitto_passwd.exe'),
-      join(this.configDirectory, 'passwd'),
-      username,
-      password,
-      false
-    )
-    const url = new URL(appCredentials.brokerUrl)
+    const url = new URL(this.credentials.brokerUrl)
     const port = Number(url.port || 1883)
     const host = getPrivateIpv4Addresses()[0]
     if (!host) throw new Error('Aucune adresse IPv4 privée n’a été détectée sur cet ordinateur.')
-    await this.stop()
-    const restarted = await this.start(appCredentials)
-    if (!restarted) throw new Error('Le broker géré n’a pas pu être relancé après le changement d’identifiants.')
     return { host, port }
   }
 
@@ -268,6 +288,7 @@ export class BrokerSupervisor {
 
   private scheduleRestart(): void {
     const credentials = this.credentials
+    const deviceAccount = this.deviceAccount
     if (!credentials || this.restartAttempts >= 5) {
       if (credentials) log.error('Managed Mosquitto stopped after five restart attempts')
       return
@@ -278,7 +299,7 @@ export class BrokerSupervisor {
     this.restartTimer = setTimeout(() => {
       this.restartTimer = null
       if (this.credentials) {
-        void this.start(credentials).catch((error: unknown) => {
+        void this.start(credentials, deviceAccount).catch((error: unknown) => {
           log.error('Managed Mosquitto restart failed', error)
         })
       }

@@ -26,9 +26,16 @@ export const useDeviceStore = create<DeviceState>((set, get) => ({
   error: null,
 
   applyMqttUpdate: (device) =>
-    set((state) => ({
-      devices: sortDevices(state.devices.map((item) => (item.id === device.id ? device : item)))
-    })),
+    set((state) => {
+      const exists = state.devices.some((item) => item.id === device.id)
+      return {
+        devices: sortDevices(
+          exists
+            ? state.devices.map((item) => (item.id === device.id ? device : item))
+            : [device, ...state.devices]
+        )
+      }
+    }),
 
   load: async (force = false) => {
     if (get().ready && !force) {

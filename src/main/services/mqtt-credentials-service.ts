@@ -1,32 +1,34 @@
-import { randomBytes } from 'node:crypto'
-import type { MqttDeviceCredentials } from '@shared/types/ipc'
+import type { MqttDeviceAccess } from '@shared/types/ipc'
 import { AppError } from '../core/errors'
-import type { DeviceService } from './device-service'
+import type { MqttSettingsService } from './mqtt-settings-service'
 import type { BrokerSupervisor } from '../mqtt/broker-supervisor'
 
+/**
+ * Expose le compte MQTT partagé que les ESP32 recopient dans leur firmware.
+ * Chaque appareil reste isolé par son clientId grâce aux motifs ACL du broker.
+ */
 export class MqttCredentialsService {
   constructor(
-    private readonly devices: DeviceService,
-    private readonly broker: BrokerSupervisor
+    private readonly broker: BrokerSupervisor,
+    private readonly settings: MqttSettingsService
   ) {}
 
-  async provisionDevice(deviceId: string): Promise<MqttDeviceCredentials> {
-    const device = this.devices.get(deviceId)
-    const password = randomBytes(32).toString('base64url')
+  async getAccess(): Promise<MqttDeviceAccess> {
     try {
-      const endpoint = await this.broker.provisionDevice(device.mqttClientId, password)
+      const account = await this.settings.getOrCreateDeviceAccount()
+      const endpoint = this.broker.getDeviceEndpoint()
       return {
-        mqttClientId: device.mqttClientId,
+        username: account.username,
+        password: account.password,
         host: endpoint.host,
-        port: endpoint.port,
-        password
+        port: endpoint.port
       }
     } catch (error) {
       throw new AppError(
         'VALIDATION_ERROR',
         error instanceof Error
           ? error.message
-          : 'Impossible de créer les identifiants MQTT de cet appareil.'
+          : 'Impossible de lire les identifiants MQTT partagés.'
       )
     }
   }

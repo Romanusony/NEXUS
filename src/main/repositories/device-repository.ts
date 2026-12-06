@@ -110,6 +110,34 @@ export class DeviceRepository {
     return row ? mapDevice(row) : null
   }
 
+  /**
+   * Retourne l'appareil correspondant au clientId MQTT, ou le crée sans projet.
+   * Utilisé quand un ESP32 autorisé publie pour la première fois.
+   */
+  ensureByMqttClientId(mqttClientId: string): DeviceRecord {
+    const existing = this.findByMqttClientId(mqttClientId)
+    if (existing) {
+      return existing
+    }
+    try {
+      return this.create({
+        projectId: null,
+        name: mqttClientId,
+        mqttClientId,
+        ip: null,
+        mac: null,
+        model: null,
+        firmware: null
+      })
+    } catch (error) {
+      const raced = this.findByMqttClientId(mqttClientId)
+      if (raced) {
+        return raced
+      }
+      throw error
+    }
+  }
+
   create(data: DeviceCreateData): DeviceRecord {
     const id = randomUUID()
     const now = Date.now()
