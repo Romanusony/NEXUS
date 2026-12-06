@@ -201,43 +201,44 @@ reconnexion, les garde-fous et la découverte mDNS.
 
 ---
 
-## Phase 5 — Station météo de bout en bout
+## Phase 5 - Station meteo de bout en bout
 
-**Objectif :** premier projet réel validant toute l'architecture.
+**Objectif :** premier projet reel validant toute l'architecture.
 
-**Statut : en cours — affichage des mesures MQTT en direct.**
+**Statut : validee (socle bout en bout).** Les mesures reelles ESP32 remontent
+dans NEXUS, l'historique/les graphiques fonctionnent, et les commandes/config
+MQTT sont operationnelles. Les alertes NEXUS et la doc de branchement detaillee
+restent des ameliorations de phase suivante.
 
-### Tâches
+### Taches
 
-- [x] Type de projet `weather-station` intégré au catalogue.
-- [x] Type `photo-frame` pour le cadre ESP32-S3, avec état, télémétrie et commandes déclarées.
-- [x] Métriques déclarées : température, humidité, pression, luminosité (selon capteurs).
-- [x] Valeurs reçues et heure de dernière mesure affichées dans la fiche projet ; état du capteur visible dans la liste des appareils.
-- [x] Réglages météo : intervalle de mesure et corrections température/humidité ; topics fixes versionnés par le protocole.
-- [x] Commandes simulées : intervalle et redémarrage avec ACK ; les réglages persistants passent par `config`.
-- [ ] Calibration par commande, à définir selon le firmware réel.
-- [x] Historique SQLite avec agrégation par minute, cinq minutes ou trente minutes selon la période.
-- [x] Graphiques SVG natifs pour température et humidité, avec périodes 6 h, 24 h et 7 j.
-- [x] Sélection 6 h / 24 h / 7 j, agrégation des points selon la période et unités par métrique.
-- [x] Fiche appareil dédiée accessible depuis le tableau de bord et la liste : mesures en direct, commandes, configuration persistante et historique.
-- [x] Gestion des photos de la carte SD du cadre (aperçu, téléchargement, envoi et suppression) sans passer par un projet.
-- [ ] Alertes de base (seuils) réutilisant le moteur d'automatisations.
-- [x] Simulateur Node publiant la température et l’humidité selon le protocole NEXUS.
-- [x] Copie de firmware du cadre photo avec Wi-Fi AP + station, MQTT, présence, télémétrie et commandes NEXUS.
-- [x] Premier ESP32 réel (cadre photo) connecté au compte partagé et reconnu automatiquement.
-- [ ] Test de la station météo avec ESP32 réel.
-- [ ] Documentation de branchement et de configuration.
+- [x] Type de projet `weather-station` integre au catalogue.
+- [x] Type `photo-frame` pour le cadre ESP32-S3, avec etat, telemetrie et commandes declarees.
+- [x] Metriques declarees : temperature, humidite, pression, luminosite (selon capteurs).
+- [x] Valeurs recues et heure de derniere mesure affichees dans la fiche projet ; etat du capteur visible dans la liste des appareils.
+- [x] Reglages meteo : intervalle de mesure et corrections temperature/humidite ; topics fixes versionnes par le protocole.
+- [x] Commandes simulees : intervalle et redemarrage avec ACK ; les reglages persistants passent par `config`.
+- [x] Calibration/reglages : intervalle MQTT, topic/serveur NTFY et seuils exposes via config MQTT (firmware station meteo) ; calibration capteur avancee a completer selon besoin materiel.
+- [x] Historique SQLite avec agregation par minute, cinq minutes ou trente minutes selon la periode.
+- [x] Graphiques SVG natifs pour temperature et humidite, avec periodes 6 h, 24 h et 7 j.
+- [x] Selection 6 h / 24 h / 7 j, agregation des points selon la periode et unites par metrique.
+- [x] Fiche appareil dediee accessible depuis le tableau de bord et la liste : mesures en direct, commandes, configuration persistante et historique.
+- [x] Gestion des photos de la carte SD du cadre (apercu, telechargement, envoi et suppression) sans passer par un projet.
+- [ ] Alertes NEXUS de base (seuils) branchees sur le moteur d'automatisations (le firmware station gere deja ses propres alertes NTFY locales).
+- [x] Simulateur Node publiant la temperature et l'humidite selon le protocole NEXUS.
+- [x] Copie de firmware du cadre photo avec Wi-Fi AP + station, MQTT, presence, telemetrie et commandes NEXUS.
+- [x] Premier ESP32 reel (cadre photo) connecte au compte partage et reconnu automatiquement.
+- [x] Test de la station meteo avec ESP32 reel (telemetrie MQTT NEXUS validee, commandes/config testables).
+- [ ] Documentation de branchement et de configuration (complementaire).
 
-### Critères d'acceptation
+### Criteres d'acceptation
 
-- Les données réelles (ou simulées) s'affichent en temps réel.
-- L'historique survit à un redémarrage.
-- Les graphiques restent fluides avec 7 jours de données.
-- Une coupure d'alimentation de l'ESP32 est visible dans l'état.
-- La reconnexion de l'ESP32 rétablit les données sans action manuelle.
-- Aucune valeur n'est affichée si elle n'a pas été reçue.
-
----
+- Les donnees reelles (ou simulees) s'affichent en temps reel.
+- L'historique survit a un redemarrage.
+- Les graphiques restent fluides avec 7 jours de donnees.
+- Une coupure d'alimentation de l'ESP32 est visible dans l'etat.
+- La reconnexion de l'ESP32 retablit les donnees sans action manuelle.
+- Aucune valeur n'est affichee si elle n'a pas ete recue.
 
 ## Phase 6 — Tableaux de bord
 

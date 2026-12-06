@@ -14,6 +14,7 @@ import { MqttConfigService } from '../services/mqtt-config-service'
 import { DeviceDiscoveryService } from '../services/device-discovery-service'
 import { TelemetryHistoryService } from '../services/telemetry-history-service'
 import { DevicePhotoService } from '../services/device-photo-service'
+import { SerialManager } from '../services/serial-manager'
 import { BrokerSupervisor } from '../mqtt/broker-supervisor'
 import { SettingsService } from '../services/settings-service'
 import { MainWindowController } from '../windows/main-window'
@@ -29,6 +30,7 @@ export class NexusApplication {
   private mqtt: MqttManager | null = null
   private broker: BrokerSupervisor | null = null
   private discovery: DeviceDiscoveryService | null = null
+  private serial: SerialManager | null = null
   private mainWindow: MainWindowController | null = null
   private tray: TrayController | null = null
   private started = false
@@ -66,6 +68,8 @@ export class NexusApplication {
     this.mqtt = mqtt
     const broker = new BrokerSupervisor()
     this.broker = broker
+    const serial = new SerialManager(devices, telemetry)
+    this.serial = serial
 
     projectTypes.seedBuiltins()
     this.devices = new DeviceService(devices, projects)
@@ -77,10 +81,11 @@ export class NexusApplication {
       this.devices,
       projects,
       projectTypes,
-      database
+      database,
+      serial
     )
     const mqttCredentials = new MqttCredentialsService(broker, mqttSettings)
-    const mqttConfig = new MqttConfigService(database, this.devices, mqtt)
+    const mqttConfig = new MqttConfigService(database, this.devices, mqtt, serial)
     mqttConfig.start()
     const discovery = new DeviceDiscoveryService()
     discovery.start()
@@ -99,8 +104,12 @@ export class NexusApplication {
       mqttConfig,
       discovery,
       history,
-      photos
+      photos,
+      serial
     )
+
+    serial.onDeviceUpdate((device) => this.mainWindow?.send('mqtt:device-update', device))
+    serial.start()
 
     try {
       const credentials = await mqttSettings.getCredentials()
@@ -136,6 +145,7 @@ export class NexusApplication {
     this.mainWindow?.setQuitting(true)
     try {
       await this.mqtt?.disconnect()
+      await this.serial?.stop()
       await this.broker?.stop()
       this.discovery?.stop()
     } catch (error) {
@@ -155,6 +165,7 @@ export class NexusApplication {
     this.mqtt = null
     this.broker = null
     this.discovery = null
+    this.serial = null
     log.info('NEXUS stopped')
   }
 }

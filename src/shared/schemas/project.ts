@@ -81,11 +81,27 @@ const firmwareSchema = z
   .trim()
   .max(80, 'La version du firmware ne doit pas dépasser 80 caractères.')
 
+export const deviceTransportSchema = z.enum(['mqtt', 'serial'])
+
+export const serialBaudSchema = z.union([
+  z.literal(9600),
+  z.literal(19200),
+  z.literal(38400),
+  z.literal(57600),
+  z.literal(115200),
+  z.literal(230400),
+  z.literal(460800),
+  z.literal(921600)
+])
+
 export const deviceCreateSchema = z
   .object({
     name: nameSchema,
     projectId: z.string().trim().min(1).nullable().default(null),
+    transport: deviceTransportSchema.default('mqtt'),
     mqttClientId: mqttClientIdSchema,
+    serialPort: z.string().trim().max(120).default(''),
+    serialBaud: serialBaudSchema.default(115200),
     ip: ipSchema.default(''),
     mac: macSchema.default(''),
     model: modelSchema.default(''),
@@ -97,7 +113,10 @@ export const deviceUpdateSchema = z
   .object({
     name: nameSchema,
     projectId: z.string().trim().min(1).nullable(),
+    transport: deviceTransportSchema,
     mqttClientId: mqttClientIdSchema,
+    serialPort: z.string().trim().max(120),
+    serialBaud: serialBaudSchema,
     ip: ipSchema,
     mac: macSchema,
     model: modelSchema,

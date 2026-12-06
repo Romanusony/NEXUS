@@ -106,5 +106,17 @@ export const migrations: Migration[] = [
           ON telemetry_history(device_id, recorded_at DESC);
       `)
     }
+  },
+  {
+    version: 5,
+    name: 'device_usb_transport',
+    up: (db) => {
+      db.exec(`
+        ALTER TABLE devices ADD COLUMN transport TEXT NOT NULL DEFAULT 'mqtt' CHECK (transport IN ('mqtt', 'serial'));
+        ALTER TABLE devices ADD COLUMN serial_port TEXT;
+        ALTER TABLE devices ADD COLUMN serial_baud INTEGER;
+        CREATE INDEX IF NOT EXISTS idx_devices_transport ON devices(transport);
+      `)
+    }
   }
 ]

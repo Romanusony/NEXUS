@@ -43,9 +43,9 @@ export class DeviceService {
     return this.devices.findByMqttClientId(mqttClientId)
   }
 
-  create(input: DeviceCreateInput, options: DeviceCreateOptions = {}): DeviceRecord {
+    create(input: DeviceCreateInput, options: DeviceCreateOptions = {}): DeviceRecord {
     if (input.projectId !== null && !this.projects.get(input.projectId)) {
-      throw new AppError('NOT_FOUND', 'Le projet sélectionné est introuvable.')
+      throw new AppError('NOT_FOUND', 'Le projet selectionne est introuvable.')
     }
 
     const existing = this.devices.findByMqttClientId(input.mqttClientId)
@@ -53,10 +53,9 @@ export class DeviceService {
       if (!options.allowDuplicateClientId) {
         throw new AppError(
           'CONFLICT',
-          `L'identifiant MQTT « ${input.mqttClientId} » est déjà utilisé par « ${existing.name} ».`
+          `L'identifiant appareil "${input.mqttClientId}" est deja utilise par "${existing.name}".`
         )
       }
-      // Unicité garantie par la base : on suffixe l'identifiant importé.
       const suffix = Math.random().toString(36).slice(2, 6)
       input = {
         ...input,
@@ -64,10 +63,17 @@ export class DeviceService {
       }
     }
 
+    if (input.transport === 'serial' && !input.serialPort.trim()) {
+      throw new AppError('VALIDATION_ERROR', 'Selectionne un port serie pour un appareil USB.')
+    }
+
     return this.devices.create({
       projectId: input.projectId,
       name: input.name,
+      transport: input.transport,
       mqttClientId: input.mqttClientId,
+      serialPort: input.transport === 'serial' ? optional(input.serialPort) : null,
+      serialBaud: input.transport === 'serial' ? input.serialBaud : null,
       ip: optional(input.ip),
       mac: optional(input.mac),
       model: optional(input.model),
@@ -75,14 +81,15 @@ export class DeviceService {
     })
   }
 
-  update(id: string, patch: DeviceUpdateInput): DeviceRecord {
-    if (!this.devices.get(id)) {
+    update(id: string, patch: DeviceUpdateInput): DeviceRecord {
+    const current = this.devices.get(id)
+    if (!current) {
       throw new AppError('NOT_FOUND', 'Appareil introuvable.')
     }
 
     if (patch.projectId !== undefined && patch.projectId !== null) {
       if (!this.projects.get(patch.projectId)) {
-        throw new AppError('NOT_FOUND', 'Le projet sélectionné est introuvable.')
+        throw new AppError('NOT_FOUND', 'Le projet selectionne est introuvable.')
       }
     }
 
@@ -91,13 +98,20 @@ export class DeviceService {
       if (existing) {
         throw new AppError(
           'CONFLICT',
-          `L'identifiant MQTT « ${patch.mqttClientId} » est déjà utilisé par « ${existing.name} ».`
+          `L'identifiant appareil "${patch.mqttClientId}" est deja utilise par "${existing.name}".`
         )
       }
     }
 
+    const nextTransport = patch.transport ?? current.transport
+    const nextSerialPort = patch.serialPort !== undefined ? optional(patch.serialPort) : current.serialPort
+    if (nextTransport === 'serial' && !nextSerialPort) {
+      throw new AppError('VALIDATION_ERROR', 'Selectionne un port serie pour un appareil USB.')
+    }
+
     const normalized: DeviceUpdateInput = {
       ...patch,
+      serialPort: patch.serialPort !== undefined ? (optional(patch.serialPort) ?? '') : undefined,
       ip: patch.ip !== undefined ? (optional(patch.ip) ?? '') : undefined,
       mac: patch.mac !== undefined ? (optional(patch.mac) ?? '') : undefined,
       model: patch.model !== undefined ? (optional(patch.model) ?? '') : undefined,

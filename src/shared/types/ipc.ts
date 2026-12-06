@@ -83,6 +83,14 @@ export interface MqttDiagnostics {
   subscriptions: string[]
 }
 
+export interface SerialPortInfo {
+  path: string
+  manufacturer: string | null
+  serialNumber: string | null
+  productId: string | null
+  vendorId: string | null
+}
+
 export interface MqttConnectionSettings {
   brokerUrl: string
   username: string
@@ -202,6 +210,7 @@ export interface NexusApi {
     create: (input: DeviceCreateInput) => Promise<Result<DeviceRecord>>
     update: (id: string, patch: DeviceUpdateInput) => Promise<Result<DeviceRecord>>
     remove: (id: string) => Promise<Result<{ deleted: boolean }>>
+    serialPorts: () => Promise<Result<SerialPortInfo[]>>
   }
   window: {
     setTheme: (theme: ResolvedTheme) => void

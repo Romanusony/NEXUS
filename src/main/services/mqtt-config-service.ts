@@ -3,6 +3,7 @@ import { AppError } from '../core/errors'
 import type { NexusDatabase } from '../db/database'
 import type { DeviceService } from './device-service'
 import type { MqttManager } from './mqtt-manager'
+import type { SerialManager } from './serial-manager'
 
 interface StoredConfig {
   revision: number
@@ -13,7 +14,8 @@ export class MqttConfigService {
   constructor(
     private readonly database: NexusDatabase,
     private readonly devices: DeviceService,
-    private readonly mqtt: MqttManager
+    private readonly mqtt: MqttManager,
+    private readonly serial: SerialManager | null = null
   ) {}
 
   start(): void {
@@ -43,7 +45,12 @@ export class MqttConfigService {
     const current = this.read(deviceId)
     const next = { revision: current.revision + 1, settings }
     this.database.setSetting(this.key(deviceId), JSON.stringify(next))
-    await this.mqtt.publishConfig(device.mqttClientId, next.revision, settings)
+    if (device.transport === 'serial') {
+      if (!this.serial) throw new AppError('INTERNAL_ERROR', "Le transport USB n'est pas disponible.")
+      await this.serial.publishConfig(device, next.revision, settings)
+    } else {
+      await this.mqtt.publishConfig(device.mqttClientId, next.revision, settings)
+    }
     return this.get(deviceId)
   }
 
@@ -72,7 +79,7 @@ export class MqttConfigService {
   }
 
   private async publishAllDesired(): Promise<void> {
-    const devices = this.devices.list()
+    const devices = this.devices.list().filter((d) => d.transport !== 'serial')
     await Promise.allSettled(
       devices.map(async (device) => {
         const desired = this.read(device.id)

@@ -12,7 +12,10 @@ import { Button } from './ui'
 interface DeviceFormState {
   name: string
   projectId: string
+  transport: 'mqtt' | 'serial'
   mqttClientId: string
+  serialPort: string
+  serialBaud: string
   ip: string
   mac: string
   model: string
@@ -24,7 +27,10 @@ function initialState(device: DeviceRecord | null, presetProjectId: string): Dev
     return {
       name: device.name,
       projectId: device.projectId ?? '',
+      transport: device.transport,
       mqttClientId: device.mqttClientId,
+      serialPort: device.serialPort ?? '',
+      serialBaud: String(device.serialBaud ?? 115200),
       ip: device.ip ?? '',
       mac: device.mac ?? '',
       model: device.model ?? '',
@@ -35,7 +41,10 @@ function initialState(device: DeviceRecord | null, presetProjectId: string): Dev
   return {
     name: '',
     projectId: presetProjectId,
+    transport: 'mqtt',
     mqttClientId: '',
+    serialPort: '',
+    serialBaud: '115200',
     ip: '',
     mac: '',
     model: '',
@@ -90,6 +99,13 @@ function DeviceFormContent({
   const [form, setForm] = useState<DeviceFormState>(() => initialState(device, presetProjectId))
   const [error, setError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
+  const [serialPorts, setSerialPorts] = useState<Array<{ path: string; manufacturer: string | null }>>([])
+
+  useState(() => {
+    void window.nexus.devices.serialPorts().then((result) => {
+      if (result.ok) setSerialPorts(result.data)
+    })
+  })
 
   const submit = async (event: React.FormEvent): Promise<void> => {
     event.preventDefault()
@@ -111,7 +127,10 @@ function DeviceFormContent({
       const payload = {
         name: form.name,
         projectId: form.projectId.length > 0 ? form.projectId : null,
+        transport: form.transport,
         mqttClientId: form.mqttClientId.trim(),
+        serialPort: form.serialPort.trim(),
+        serialBaud: Number(form.serialBaud) as 9600 | 19200 | 38400 | 57600 | 115200 | 230400 | 460800 | 921600,
         ip: form.ip.trim(),
         mac: form.mac.trim(),
         model: form.model.trim(),
@@ -190,22 +209,45 @@ function DeviceFormContent({
           </Field>
         </div>
 
-        <Field
-          label="Identifiant MQTT"
-          hint="Unique. Doit être identique au clientId MQTT du firmware (topics nexus/v1/<identifiant>/…)."
-          required
-        >
-          <TextInput
-            value={form.mqttClientId}
-            onChange={(event) =>
-              setForm((state) => ({ ...state, mqttClientId: event.target.value }))
-            }
-            placeholder="esp32-salon-01"
-            maxLength={64}
-            spellCheck={false}
-            className="font-mono"
-          />
-        </Field>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label="Connexion" hint="MQTT (Wi-Fi) ou USB (serie JSONL).">
+            <Select value={form.transport} onChange={(event) => setForm((state) => ({ ...state, transport: event.target.value as 'mqtt' | 'serial' }))}>
+              <option value="mqtt">Wi-Fi / MQTT</option>
+              <option value="serial">USB / Serie</option>
+            </Select>
+          </Field>
+          <Field label="Identifiant appareil" hint="ID unique NEXUS. Pour MQTT, doit matcher le clientId firmware." required>
+            <TextInput
+              value={form.mqttClientId}
+              onChange={(event) =>
+                setForm((state) => ({ ...state, mqttClientId: event.target.value }))
+              }
+              placeholder="esp32-salon-01"
+              maxLength={64}
+              spellCheck={false}
+              className="font-mono"
+            />
+          </Field>
+        </div>
+
+        {form.transport === 'serial' ? (
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label="Port serie" hint="Port COM de l'ESP32/macropad." required>
+              <Select value={form.serialPort} onChange={(event) => setForm((state) => ({ ...state, serialPort: event.target.value }))}>
+                <option value="">Selectionner un port...</option>
+                {serialPorts.map((port) => (
+                  <option key={port.path} value={port.path}>{port.path}{port.manufacturer ? ` — ${port.manufacturer}` : ''}</option>
+                ))}
+                {form.serialPort && !serialPorts.some((p) => p.path === form.serialPort) ? <option value={form.serialPort}>{form.serialPort}</option> : null}
+              </Select>
+            </Field>
+            <Field label="Vitesse (baud)">
+              <Select value={form.serialBaud} onChange={(event) => setForm((state) => ({ ...state, serialBaud: event.target.value }))}>
+                {[9600,19200,38400,57600,115200,230400,460800,921600].map((b) => <option key={b} value={String(b)}>{b}</option>)}
+              </Select>
+            </Field>
+          </div>
+        ) : null}
 
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Adresse IP" hint="Facultatif, ex. 192.168.1.50">

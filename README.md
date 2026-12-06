@@ -19,9 +19,7 @@ la validation des messages, la présence, les commandes acquittées et le
 simulateur sont implémentés. Diagnostics configure la connexion et peut démarrer
 Mosquitto avec authentification, compte partagé pour les ESP32 et ACL par
 clientId. La configuration désirée/appliquée et la découverte mDNS `_nexus._tcp`
-sont disponibles. La phase 5 est en cours : les mesures MQTT s’affichent en
-direct sur le tableau de bord, sont historisées dans SQLite et peuvent être
-consultées sur des graphiques locaux. Un appareil autorisé est reconnu
+sont disponibles. La phase 5 (station meteo de bout en bout) est validee : mesures MQTT reelles, historique/graphiques, commandes et configuration persistante fonctionnent. Les alertes NEXUS et la doc de branchement detaillee restent a faire. Un appareil autorisé est reconnu
 automatiquement dès sa première publication, sans projet à sélectionner.
 
 L'application est lançable et comprend :
@@ -121,6 +119,32 @@ valide.
 
 Electron, React, TypeScript et Tailwind sont des dépendances du projet installées
 par npm ; elles n'ont pas besoin d'être installées séparément dans Windows.
+
+## Changer d'ordinateur
+
+Avant le départ, ferme complètement NEXUS, puis lance
+`scripts\Exporter-Transfert.ps1` dans PowerShell. Le ZIP créé sur le Bureau
+contient le code du projet (y compris les fichiers modifiés et non suivis) et
+la base locale `nexus.db`. Copie ce ZIP sur le nouvel ordinateur avec une clé
+USB ou ton espace de stockage habituel.
+
+Sur le nouvel ordinateur, extrais le ZIP, ouvre PowerShell dans le dossier du
+projet transféré et lance :
+
+```powershell
+.\scripts\Installer-Transfert.ps1 -Archive "$HOME\Downloads\Transfert-NEXUS.zip"
+```
+
+Le script restaure la base, installe Node.js LTS, Git et Mosquitto avec `winget`
+si celui-ci est disponible, puis réinstalle les dépendances et compile NEXUS.
+Il refuse d'écraser un dossier de destination existant. Ouvre ensuite le dossier
+restauré dans Codex pour reprendre le développement, ou lance
+`Lancer-NEXUS.cmd` pour utiliser l'application.
+
+Les mots de passe MQTT sont protégés par le chiffrement Windows de l'ancien
+ordinateur et ne sont donc pas repris par le transfert. Reconfigure la connexion
+MQTT dans **Diagnostics** sur le nouvel ordinateur. Le ZIP contient ta base et
+tes fichiers de travail : conserve-le dans un emplacement privé.
 
 ---
 

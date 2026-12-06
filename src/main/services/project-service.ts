@@ -196,7 +196,10 @@ export class ProjectService {
           {
             name: device.name,
             projectId: project.id,
+            transport: 'mqtt',
             mqttClientId: device.mqttClientId,
+            serialPort: '',
+            serialBaud: 115200,
             ip: device.ip,
             mac: device.mac,
             model: device.model,

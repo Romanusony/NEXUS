@@ -68,7 +68,8 @@ const api: NexusApi = {
     get: (id) => ipcRenderer.invoke(IPC_CHANNELS.DEVICES_GET, { id }),
     create: (input) => ipcRenderer.invoke(IPC_CHANNELS.DEVICES_CREATE, input),
     update: (id, patch) => ipcRenderer.invoke(IPC_CHANNELS.DEVICES_UPDATE, { id, patch }),
-    remove: (id) => ipcRenderer.invoke(IPC_CHANNELS.DEVICES_DELETE, { id })
+    remove: (id) => ipcRenderer.invoke(IPC_CHANNELS.DEVICES_DELETE, { id }),
+    serialPorts: () => ipcRenderer.invoke(IPC_CHANNELS.DEVICES_SERIAL_PORTS)
   },
   window: {
     setTheme: (theme) => ipcRenderer.send(IPC_CHANNELS.WINDOW_SET_THEME, theme)

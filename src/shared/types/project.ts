@@ -17,12 +17,17 @@ export interface ProjectRecord {
   deviceCount: number
 }
 
+export type DeviceTransport = 'mqtt' | 'serial'
+
 export interface DeviceRecord {
   id: string
   projectId: string | null
   projectName: string | null
   name: string
+  transport: DeviceTransport
   mqttClientId: string
+  serialPort: string | null
+  serialBaud: number | null
   ip: string | null
   mac: string | null
   model: string | null

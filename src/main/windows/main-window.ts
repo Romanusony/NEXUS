@@ -113,6 +113,12 @@ export class MainWindowController {
     return this.window
   }
 
+  send(channel: string, payload: unknown): void {
+    if (this.window && !this.window.isDestroyed()) {
+      this.window.webContents.send(channel, payload)
+    }
+  }
+
   setQuitting(value: boolean): void {
     this.quitting = value
   }

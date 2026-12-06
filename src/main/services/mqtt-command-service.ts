@@ -5,6 +5,7 @@ import type { ProjectRepository } from '../repositories/project-repository'
 import type { ProjectTypeRepository } from '../repositories/project-type-repository'
 import type { DeviceService } from './device-service'
 import type { MqttManager } from './mqtt-manager'
+import type { SerialManager } from './serial-manager'
 import type { NexusDatabase } from '../db/database'
 import { deviceCapabilitiesSchema } from '@shared/schemas/mqtt'
 
@@ -14,7 +15,8 @@ export class MqttCommandService {
     private readonly devices: DeviceService,
     private readonly projects: ProjectRepository,
     private readonly types: ProjectTypeRepository,
-    private readonly db: NexusDatabase
+    private readonly db: NexusDatabase,
+    private readonly serial: SerialManager | null = null
   ) {}
 
   async send(input: MqttCommandInput): Promise<Awaited<ReturnType<MqttManager['sendCommand']>>> {
@@ -65,7 +67,11 @@ export class MqttCommandService {
       createdAt
     )
     try {
-      const ack = await this.mqtt.sendCommand(device.mqttClientId, input.command, input.args, id)
+      const ack = device.transport === 'serial'
+        ? await (this.serial
+            ? this.serial.sendCommand(device, input.command, input.args, id)
+            : Promise.reject(new Error("Le transport USB n'est pas disponible.")))
+        : await this.mqtt.sendCommand(device.mqttClientId, input.command, input.args, id)
       this.db.run(
         `UPDATE command_log SET status = ?, completed_at = ? WHERE id = ?`,
         ack.ok ? 'succeeded' : 'failed',

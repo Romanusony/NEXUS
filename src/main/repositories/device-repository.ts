@@ -8,7 +8,10 @@ interface DeviceRow {
   project_id: string | null
   project_name: string | null
   name: string
+  transport: string
   mqtt_client_id: string
+  serial_port: string | null
+  serial_baud: number | null
   ip: string | null
   mac: string | null
   model: string | null
@@ -23,7 +26,10 @@ interface DeviceRow {
 export interface DeviceCreateData {
   projectId: string | null
   name: string
+  transport: 'mqtt' | 'serial'
   mqttClientId: string
+  serialPort: string | null
+  serialBaud: number | null
   ip: string | null
   mac: string | null
   model: string | null
@@ -54,7 +60,10 @@ function mapDevice(row: DeviceRow): DeviceRecord {
     projectId: row.project_id,
     projectName: row.project_name,
     name: row.name,
+    transport: row.transport === 'serial' ? 'serial' : 'mqtt',
     mqttClientId: row.mqtt_client_id,
+    serialPort: row.serial_port,
+    serialBaud: row.serial_baud,
     ip: row.ip,
     mac: row.mac,
     model: row.model,
@@ -69,8 +78,8 @@ function mapDevice(row: DeviceRow): DeviceRecord {
 
 const SELECT_DEVICE = `
   SELECT
-    d.id, d.project_id, p.name AS project_name, d.name, d.mqtt_client_id,
-    d.ip, d.mac, d.model, d.firmware, d.status, d.last_seen_at,
+    d.id, d.project_id, p.name AS project_name, d.name, d.transport, d.mqtt_client_id,
+    d.serial_port, d.serial_baud, d.ip, d.mac, d.model, d.firmware, d.status, d.last_seen_at,
     d.last_state_json, d.created_at, d.updated_at
   FROM devices d
   LEFT JOIN projects p ON p.id = d.project_id
@@ -123,7 +132,10 @@ export class DeviceRepository {
       return this.create({
         projectId: null,
         name: mqttClientId,
+        transport: 'mqtt',
         mqttClientId,
+        serialPort: null,
+        serialBaud: null,
         ip: null,
         mac: null,
         model: null,
@@ -144,13 +156,16 @@ export class DeviceRepository {
 
     this.db.run(
       `INSERT INTO devices
-         (id, project_id, name, mqtt_client_id, ip, mac, model, firmware,
-          status, last_seen_at, last_state_json, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'unknown', NULL, NULL, ?, ?)`,
+         (id, project_id, name, transport, mqtt_client_id, serial_port, serial_baud,
+          ip, mac, model, firmware, status, last_seen_at, last_state_json, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'unknown', NULL, NULL, ?, ?)`,
       id,
       data.projectId,
       data.name,
+      data.transport,
       data.mqttClientId,
+      data.serialPort,
+      data.serialBaud,
       data.ip,
       data.mac,
       data.model,
@@ -178,9 +193,21 @@ export class DeviceRepository {
       fields.push('project_id = ?')
       params.push(patch.projectId)
     }
+    if (patch.transport !== undefined) {
+      fields.push('transport = ?')
+      params.push(patch.transport)
+    }
     if (patch.mqttClientId !== undefined) {
       fields.push('mqtt_client_id = ?')
       params.push(patch.mqttClientId)
+    }
+    if (patch.serialPort !== undefined) {
+      fields.push('serial_port = ?')
+      params.push(patch.serialPort.trim() || null)
+    }
+    if (patch.serialBaud !== undefined) {
+      fields.push('serial_baud = ?')
+      params.push(patch.serialBaud)
     }
     if (patch.ip !== undefined) {
       fields.push('ip = ?')

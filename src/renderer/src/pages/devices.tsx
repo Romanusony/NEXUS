@@ -60,7 +60,10 @@ export function DevicesPage(): React.JSX.Element {
       await createDevice({
         name: candidate.name,
         projectId: pairingProject || null,
+        transport: 'mqtt',
         mqttClientId: candidate.mqttClientId,
+        serialPort: '',
+        serialBaud: 115200,
         ip: candidate.ip ?? '',
         mac: '',
         model: candidate.model ?? '',
