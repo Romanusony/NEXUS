@@ -19,6 +19,7 @@ import { PageHeader } from '../components/page-header'
 import { ConfirmDialog } from '../components/confirm-dialog'
 import { DeviceFormModal } from '../components/device-form-modal'
 import { DeviceList } from '../components/device-list'
+import { DevicePhotoManager } from '../components/device-photo-manager'
 import { ProjectFormModal } from '../components/project-form-modal'
 import { Badge, Button, Card, CardHeader, EmptyState } from '../components/ui'
 import { PROJECT_ICONS } from '../lib/project-icons'
@@ -65,33 +66,6 @@ function deviceWidgets(device: DeviceRecord, fallback: string[]) {
   return capabilities ? capabilities.widgets ?? [] : fallback
 }
 
-async function imageFileToJpegBase64(file: File): Promise<string> {
-  const image = await createImageBitmap(file)
-  const canvas = document.createElement('canvas')
-  canvas.width = 480
-  canvas.height = 320
-  const context = canvas.getContext('2d')
-  if (!context) throw new Error('Impossible de préparer cette image.')
-  const scale = Math.max(canvas.width / image.width, canvas.height / image.height)
-  const width = image.width * scale
-  const height = image.height * scale
-  context.fillStyle = '#000'
-  context.fillRect(0, 0, canvas.width, canvas.height)
-  context.drawImage(image, (canvas.width - width) / 2, (canvas.height - height) / 2, width, height)
-  image.close()
-  const blob = await new Promise<Blob>((resolve, reject) =>
-    canvas.toBlob((result) => result ? resolve(result) : reject(new Error('Conversion JPEG impossible.')), 'image/jpeg', 0.88)
-  )
-  if (blob.size > 1_500 * 1024) throw new Error('La photo préparée dépasse la limite de 1,5 Mo.')
-  const dataUrl = await new Promise<string>((resolve, reject) => {
-    const reader = new FileReader()
-    reader.onload = () => typeof reader.result === 'string' ? resolve(reader.result) : reject(new Error('Lecture de la photo impossible.'))
-    reader.onerror = () => reject(new Error('Lecture de la photo impossible.'))
-    reader.readAsDataURL(blob)
-  })
-  return dataUrl.slice(dataUrl.indexOf(',') + 1)
-}
-
 export function ProjectDetailPage(): React.JSX.Element {
   const { id = '' } = useParams()
   const navigate = useNavigate()
@@ -125,10 +99,6 @@ export function ProjectDetailPage(): React.JSX.Element {
   const [configError, setConfigError] = useState<string | null>(null)
   const [history, setHistory] = useState<Record<string, TelemetryPoint[]>>({})
   const [historyRange, setHistoryRange] = useState<6 | 24 | 168>(24)
-  const [photosByDevice, setPhotosByDevice] = useState<Record<string, Array<{ name: string; size: number }>>>({})
-  const [photoPreview, setPhotoPreview] = useState<Record<string, string>>({})
-  const [photoBusy, setPhotoBusy] = useState<string | null>(null)
-  const [photoError, setPhotoError] = useState<string | null>(null)
 
   useEffect(() => {
     void loadProjects()
@@ -138,7 +108,6 @@ export function ProjectDetailPage(): React.JSX.Element {
   const project = projects.find((item) => item.id === id) ?? null
   const projectDevices = devices.filter((device) => device.projectId === id)
   const photoDevices = projectDevices.filter((device) => deviceCapabilities(device)?.widgets?.includes('photo-frame'))
-  const photoDeviceIds = photoDevices.map((device) => device.id).join(',')
   const type = types.find((item) => item.id === project?.typeId) ?? null
   const hasWeatherTelemetry = projectDevices.some((device) => {
     const metrics = telemetryValues(device)
@@ -146,15 +115,6 @@ export function ProjectDetailPage(): React.JSX.Element {
   })
   const showWeatherSettings = type?.id === 'weather-station' || hasWeatherTelemetry
   const projectDeviceIds = projectDevices.map((device) => device.id).join(',')
-
-  useEffect(() => {
-    for (const deviceId of photoDeviceIds ? photoDeviceIds.split(',') : []) {
-      void window.nexus.photos.list(deviceId).then((result) => {
-        if (result.ok) setPhotosByDevice((current) => ({ ...current, [deviceId]: result.data }))
-        else setPhotoError(result.error.message)
-      })
-    }
-  }, [photoDeviceIds])
 
   useEffect(() => {
     const deviceIds = projectDeviceIds ? projectDeviceIds.split(',') : []
@@ -274,60 +234,6 @@ export function ProjectDetailPage(): React.JSX.Element {
         [deviceId]: JSON.stringify({ ...settings, [key]: Number(value) }, null, 2)
       }
     })
-  }
-
-  const refreshPhotos = async (deviceId: string): Promise<void> => {
-    const result = await window.nexus.photos.list(deviceId)
-    if (!result.ok) throw new Error(result.error.message)
-    setPhotosByDevice((current) => ({ ...current, [deviceId]: result.data }))
-  }
-
-  const previewPhoto = async (deviceId: string, name: string): Promise<void> => {
-    setPhotoBusy(`${deviceId}:preview:${name}`)
-    setPhotoError(null)
-    try {
-      const result = await window.nexus.photos.preview(deviceId, name)
-      if (!result.ok) throw new Error(result.error.message)
-      setPhotoPreview((current) => ({ ...current, [deviceId]: `data:${result.data.mime};base64,${result.data.base64}` }))
-    } catch (cause) {
-      setPhotoError(cause instanceof Error ? cause.message : 'Aperçu impossible.')
-    } finally {
-      setPhotoBusy(null)
-    }
-  }
-
-  const uploadPhoto = async (deviceId: string, file?: File): Promise<void> => {
-    if (!file) return
-    setPhotoBusy(`${deviceId}:upload`)
-    setPhotoError(null)
-    try {
-      const jpegBase64 = await imageFileToJpegBase64(file)
-      const result = await window.nexus.photos.upload(deviceId, jpegBase64)
-      if (!result.ok) throw new Error(result.error.message)
-      await refreshPhotos(deviceId)
-      setNotice(`Photo « ${result.data.name} » envoyée au cadre.`)
-    } catch (cause) {
-      setPhotoError(cause instanceof Error ? cause.message : 'Envoi de la photo impossible.')
-    } finally {
-      setPhotoBusy(null)
-    }
-  }
-
-  const deletePhoto = async (deviceId: string, name: string): Promise<void> => {
-    if (!window.confirm(`Supprimer définitivement « ${name} » de la carte SD du cadre ?`)) return
-    setPhotoBusy(`${deviceId}:delete:${name}`)
-    setPhotoError(null)
-    try {
-      const result = await window.nexus.photos.delete(deviceId, name)
-      if (!result.ok) throw new Error(result.error.message)
-      setPhotoPreview((current) => ({ ...current, [deviceId]: '' }))
-      await refreshPhotos(deviceId)
-      setNotice(`Photo « ${name} » supprimée du cadre.`)
-    } catch (cause) {
-      setPhotoError(cause instanceof Error ? cause.message : 'Suppression impossible.')
-    } finally {
-      setPhotoBusy(null)
-    }
   }
 
   if (!projectsReady) {
@@ -487,6 +393,7 @@ export function ProjectDetailPage(): React.JSX.Element {
         ) : (
           <DeviceList
             devices={projectDevices}
+            onOpen={(device) => navigate(`/devices/${device.id}`)}
             onEdit={(device) => {
               setEditingDevice(device)
               setDeviceFormOpen(true)
@@ -760,36 +667,10 @@ export function ProjectDetailPage(): React.JSX.Element {
 
       {photoDevices.length > 0 ? (
         <Card>
-          <CardHeader title="Photos du cadre" description="Aperçois les photos de la carte SD, envoie une image ou supprime une photo depuis NEXUS." />
+          <CardHeader title="Photos des cadres" description="Aperçois, télécharge, envoie ou supprime les photos de la carte SD depuis NEXUS." />
           <div className="space-y-5 px-5 py-4">
-            {photoError ? <p role="alert" className="rounded-lg border border-danger/30 bg-danger/10 px-3 py-2 text-xs text-danger">{photoError}</p> : null}
             {photoDevices.map((device) => (
-              <section key={device.id} className="space-y-3 border-b border-border pb-4 last:border-0 last:pb-0">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div>
-                    <p className="text-xs font-medium">{device.name}</p>
-                    <p className="text-[11px] text-muted">{photosByDevice[device.id]?.length ?? '…'} photo(s) sur la carte SD</p>
-                  </div>
-                  <label className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-lg bg-accent px-3.5 py-2 text-xs font-semibold text-[#07131a] hover:opacity-90">
-                    {photoBusy === `${device.id}:upload` ? 'Envoi…' : 'Envoyer une photo'}
-                    <input type="file" accept="image/*" className="sr-only" disabled={photoBusy !== null} onChange={(event) => { void uploadPhoto(device.id, event.currentTarget.files?.[0]); event.currentTarget.value = '' }} />
-                  </label>
-                </div>
-                {photoPreview[device.id] ? <img src={photoPreview[device.id]} alt="Aperçu de la photo sélectionnée" className="max-h-80 max-w-full rounded-lg border border-border object-contain" /> : null}
-                {(photosByDevice[device.id] ?? []).length === 0 ? <p className="text-xs text-muted">Aucune photo reçue ou serveur photo inaccessible.</p> : (
-                  <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-                    {(photosByDevice[device.id] ?? []).map((photo) => (
-                      <div key={photo.name} className="flex min-w-0 items-center justify-between gap-2 rounded-lg border border-border bg-raised/40 px-3 py-2">
-                        <button className="min-w-0 truncate text-left text-xs text-accent hover:underline" title={`Afficher ${photo.name}`} disabled={photoBusy !== null} onClick={() => void previewPhoto(device.id, photo.name)}>
-                          {photoBusy === `${device.id}:preview:${photo.name}` ? 'Chargement…' : photo.name}
-                        </button>
-                        <span className="shrink-0 text-[10px] text-muted">{Math.max(1, Math.round(photo.size / 1024))} Ko</span>
-                        <button aria-label={`Supprimer ${photo.name}`} title="Supprimer" className="rounded p-1 text-muted hover:bg-danger/10 hover:text-danger disabled:opacity-50" disabled={photoBusy !== null} onClick={() => void deletePhoto(device.id, photo.name)}><Trash2 size={14} /></button>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </section>
+              <DevicePhotoManager key={device.id} device={device} />
             ))}
           </div>
         </Card>

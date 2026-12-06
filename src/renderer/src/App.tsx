@@ -8,6 +8,7 @@ import { Button } from './components/ui'
 import { useApplyTheme } from './hooks/use-apply-theme'
 import { useDiagnostics } from './hooks/use-diagnostics'
 import { DashboardPage } from './pages/dashboard'
+import { DeviceDetailPage } from './pages/device-detail'
 import { DevicesPage } from './pages/devices'
 import { DiagnosticsPage } from './pages/diagnostics'
 import { ProjectDetailPage } from './pages/project-detail'
@@ -90,6 +91,7 @@ export default function App(): React.JSX.Element {
               <Route path="/projects" element={<ProjectsPage />} />
               <Route path="/projects/:id" element={<ProjectDetailPage />} />
               <Route path="/devices" element={<DevicesPage />} />
+              <Route path="/devices/:id" element={<DeviceDetailPage />} />
               <Route path="/diagnostics" element={<DiagnosticsPage />} />
               <Route path="/settings" element={<SettingsPage />} />
               <Route path="*" element={<Navigate to="/" replace />} />

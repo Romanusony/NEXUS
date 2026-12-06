@@ -1,4 +1,4 @@
-import { Cpu, Pencil, Trash2 } from 'lucide-react'
+import { Cpu, Pencil, Settings2, Trash2 } from 'lucide-react'
 import type { DeviceRecord } from '@shared/types/project'
 import { DEVICE_STATUS_LABELS, DEVICE_STATUS_TONES } from '../lib/device-status'
 import { formatRelativeTime } from '../lib/format'
@@ -7,11 +7,13 @@ import { Badge } from './ui'
 export function DeviceList({
   devices,
   showProject = false,
+  onOpen,
   onEdit,
   onDelete
 }: {
   devices: DeviceRecord[]
   showProject?: boolean
+  onOpen?: (device: DeviceRecord) => void
   onEdit: (device: DeviceRecord) => void
   onDelete: (device: DeviceRecord) => void
 }): React.JSX.Element {
@@ -54,6 +56,17 @@ export function DeviceList({
           </div>
 
           <div className="flex items-center gap-1">
+            {onOpen ? (
+              <button
+                type="button"
+                aria-label={`Gérer ${device.name}`}
+                title="Gérer l’appareil"
+                onClick={() => onOpen(device)}
+                className="rounded-lg p-2 text-muted transition-colors hover:bg-accent-soft hover:text-accent"
+              >
+                <Settings2 size={15} />
+              </button>
+            ) : null}
             <button
               type="button"
               aria-label={`Modifier ${device.name}`}

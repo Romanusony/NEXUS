@@ -1,4 +1,4 @@
-import type { MetricDefinition } from '@shared/schemas/project-type'
+import type { CommandDefinition, MetricDefinition } from '@shared/schemas/project-type'
 import { deviceCapabilitiesSchema } from '@shared/schemas/mqtt'
 import type { DeviceRecord } from '@shared/types/project'
 
@@ -59,6 +59,19 @@ export function deviceMetrics(
 ): MetricDefinition[] {
   const capabilities = deviceCapabilities(device)
   return capabilities ? capabilities.metrics ?? [] : fallback
+}
+
+export function deviceCommands(
+  device: DeviceRecord,
+  fallback: CommandDefinition[] = []
+): CommandDefinition[] {
+  const capabilities = deviceCapabilities(device)
+  return capabilities ? capabilities.commands ?? [] : fallback
+}
+
+export function deviceWidgets(device: DeviceRecord, fallback: string[] = []): string[] {
+  const capabilities = deviceCapabilities(device)
+  return capabilities ? capabilities.widgets ?? [] : fallback
 }
 
 export function metricLabel(key: string, definition?: MetricDefinition): string {

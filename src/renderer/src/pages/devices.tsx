@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Cpu, Plus, Radar, Search, ShieldCheck, Wifi } from 'lucide-react'
+import { useNavigate } from 'react-router-dom'
 import type { DeviceRecord } from '@shared/types/project'
 import type { DiscoveryCandidate } from '@shared/types/ipc'
 import { PageHeader } from '../components/page-header'
@@ -11,6 +12,7 @@ import { useDeviceStore } from '../store/device-store'
 import { useProjectStore } from '../store/project-store'
 
 export function DevicesPage(): React.JSX.Element {
+  const navigate = useNavigate()
   const devices = useDeviceStore((state) => state.devices)
   const loading = useDeviceStore((state) => state.loading)
   const error = useDeviceStore((state) => state.error)
@@ -128,7 +130,7 @@ export function DevicesPage(): React.JSX.Element {
             Découverte mDNS
           </div>
           <p className="mt-1 text-xs leading-relaxed text-muted">
-            Recherche locale des annonces <code className="font-mono">_nexus._tcp</code>. Les appareils découverts doivent encore être provisionnés pour MQTT.
+            Recherche locale des annonces <code className="font-mono">_nexus._tcp</code>. La découverte aide à identifier un appareil ; sa connexion MQTT le crée automatiquement.
           </p>
           <Badge tone={discovery.error ? 'warning' : 'success'}>{discovery.error ? 'Indisponible' : `${discovery.candidates.length} trouvé(s)`}</Badge>
         </Card>
@@ -145,12 +147,12 @@ export function DevicesPage(): React.JSX.Element {
         <Card className="p-4">
           <div className="flex items-center gap-2 text-sm font-medium">
             <ShieldCheck size={16} className="text-accent" />
-            Identifiants dédiés
+            Compte partagé
           </div>
           <p className="mt-1 text-xs leading-relaxed text-muted">
-            Un utilisateur MQTT et des ACL par appareil, générés par NEXUS.
+            Un compte MQTT commun pour tous les ESP32, avec des ACL par clientId.
           </p>
-          <Badge tone="neutral">À configurer</Badge>
+          <Badge tone="neutral">Voir Diagnostics</Badge>
         </Card>
       </div>
 
@@ -259,6 +261,7 @@ export function DevicesPage(): React.JSX.Element {
           <DeviceList
             devices={filtered}
             showProject
+            onOpen={(device) => navigate(`/devices/${device.id}`)}
             onEdit={(device) => {
               setEditing(device)
               setFormOpen(true)

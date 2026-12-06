@@ -219,10 +219,13 @@ reconnexion, les garde-fous et la découverte mDNS.
 - [x] Historique SQLite avec agrégation par minute, cinq minutes ou trente minutes selon la période.
 - [x] Graphiques SVG natifs pour température et humidité, avec périodes 6 h, 24 h et 7 j.
 - [x] Sélection 6 h / 24 h / 7 j, agrégation des points selon la période et unités par métrique.
+- [x] Fiche appareil dédiée accessible depuis le tableau de bord et la liste : mesures en direct, commandes, configuration persistante et historique.
+- [x] Gestion des photos de la carte SD du cadre (aperçu, téléchargement, envoi et suppression) sans passer par un projet.
 - [ ] Alertes de base (seuils) réutilisant le moteur d'automatisations.
 - [x] Simulateur Node publiant la température et l’humidité selon le protocole NEXUS.
 - [x] Copie de firmware du cadre photo avec Wi-Fi AP + station, MQTT, présence, télémétrie et commandes NEXUS.
-- [ ] Test avec ESP32 réel si disponible.
+- [x] Premier ESP32 réel (cadre photo) connecté au compte partagé et reconnu automatiquement.
+- [ ] Test de la station météo avec ESP32 réel.
 - [ ] Documentation de branchement et de configuration.
 
 ### Critères d'acceptation

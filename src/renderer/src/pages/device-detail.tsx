@@ -1,0 +1,648 @@
+import { useEffect, useState } from 'react'
+import { Link, useNavigate, useParams } from 'react-router-dom'
+import {
+  AlertTriangle,
+  ArrowLeft,
+  Cpu,
+  Pencil,
+  Play,
+  Settings2,
+  Trash2,
+  X
+} from 'lucide-react'
+import type { MqttDeviceConfig, TelemetryPoint } from '@shared/types/ipc'
+import { PageHeader } from '../components/page-header'
+import { ConfirmDialog } from '../components/confirm-dialog'
+import { DeviceFormModal } from '../components/device-form-modal'
+import { DevicePhotoManager } from '../components/device-photo-manager'
+import { TelemetryChart } from '../components/telemetry-chart'
+import { Badge, Button, Card, CardHeader, EmptyState, Toggle } from '../components/ui'
+import { DEVICE_STATUS_LABELS, DEVICE_STATUS_TONES } from '../lib/device-status'
+import { formatDateTime, formatRelativeTime, formatUptime } from '../lib/format'
+import {
+  deviceCommands,
+  deviceMetricValues,
+  deviceMetrics,
+  deviceWidgets,
+  metricLabel,
+  metricPrecision,
+  metricUnit,
+  telemetryValues
+} from '../lib/telemetry'
+import { useDeviceStore } from '../store/device-store'
+
+const SLIDE_INTERVALS = [3, 5, 10, 15, 30, 60] as const
+
+function parseSettings(draft: string | null): Record<string, unknown> {
+  try {
+    const parsed: unknown = JSON.parse(draft ?? '{}')
+    return parsed && typeof parsed === 'object' && !Array.isArray(parsed)
+      ? (parsed as Record<string, unknown>)
+      : {}
+  } catch {
+    return {}
+  }
+}
+
+function InfoRow({ label, value }: { label: string; value: string }): React.JSX.Element {
+  return (
+    <div className="rounded-lg border border-border bg-raised/30 px-3 py-2.5">
+      <p className="text-[11px] text-muted">{label}</p>
+      <p className="mt-0.5 truncate text-xs font-medium" title={value}>
+        {value}
+      </p>
+    </div>
+  )
+}
+
+export function DeviceDetailPage(): React.JSX.Element {
+  const { id = '' } = useParams()
+  const navigate = useNavigate()
+
+  const devices = useDeviceStore((state) => state.devices)
+  const devicesReady = useDeviceStore((state) => state.ready)
+  const devicesError = useDeviceStore((state) => state.error)
+  const loadDevices = useDeviceStore((state) => state.load)
+  const removeDevice = useDeviceStore((state) => state.remove)
+
+  const [editOpen, setEditOpen] = useState(false)
+  const [deleting, setDeleting] = useState(false)
+  const [config, setConfig] = useState<MqttDeviceConfig | null>(null)
+  const [draft, setDraft] = useState<string | null>(null)
+  const [configBusy, setConfigBusy] = useState(false)
+  const [configError, setConfigError] = useState<string | null>(null)
+  const [history, setHistory] = useState<TelemetryPoint[]>([])
+  const [historyRange, setHistoryRange] = useState<6 | 24 | 168>(24)
+  const [commandValues, setCommandValues] = useState<Record<string, string>>({})
+  const [busyCommand, setBusyCommand] = useState<string | null>(null)
+  const [notice, setNotice] = useState<string | null>(null)
+  const [error, setError] = useState<string | null>(null)
+
+  useEffect(() => {
+    void loadDevices()
+  }, [loadDevices])
+
+  const device = devices.find((item) => item.id === id) ?? null
+  const deviceId = device?.id ?? ''
+
+  useEffect(() => {
+    if (!deviceId) {
+      return
+    }
+
+    let active = true
+    const refreshConfig = (): void => {
+      void window.nexus.mqtt.getDeviceConfig(deviceId).then((result) => {
+        if (!active || !result.ok) {
+          return
+        }
+        setConfig(result.data)
+        setDraft((current) => current ?? JSON.stringify(result.data.settings, null, 2))
+      })
+    }
+    const refreshHistory = (): void => {
+      void window.nexus.history.getDevice(deviceId, historyRange).then((result) => {
+        if (active && result.ok) {
+          setHistory(result.data)
+        }
+      })
+    }
+
+    refreshConfig()
+    refreshHistory()
+    const unsubscribe = window.nexus.mqtt.onDeviceUpdate((updated) => {
+      if (updated.id !== deviceId) {
+        return
+      }
+      refreshConfig()
+      refreshHistory()
+    })
+    return () => {
+      active = false
+      unsubscribe()
+    }
+  }, [deviceId, historyRange])
+
+  if (!devicesReady && !device) {
+    if (devicesError) {
+      return (
+        <Card>
+          <EmptyState
+            icon={AlertTriangle}
+            title="Impossible de charger l’appareil"
+            description={devicesError}
+            action={
+              <Button variant="primary" onClick={() => void loadDevices(true)}>
+                Réessayer
+              </Button>
+            }
+          />
+        </Card>
+      )
+    }
+    return (
+      <div className="flex items-center gap-2 text-sm text-muted">
+        <span className="size-2 animate-pulse rounded-full bg-accent" />
+        Chargement de l’appareil…
+      </div>
+    )
+  }
+
+  if (!device) {
+    return (
+      <Card>
+        <EmptyState
+          icon={Cpu}
+          title="Appareil introuvable"
+          description="Cet appareil n’existe plus ou a été supprimé. Reviens à la liste des appareils pour continuer."
+          action={
+            <Button variant="primary" onClick={() => navigate('/devices')}>
+              <ArrowLeft size={15} />
+              Retour aux appareils
+            </Button>
+          }
+        />
+      </Card>
+    )
+  }
+
+  const state = device.lastState ?? {}
+  const values = telemetryValues(device)
+  const metrics = deviceMetricValues(device)
+  const commands = deviceCommands(device)
+  const widgets = deviceWidgets(device)
+  const isPhotoFrame =
+    widgets.includes('photo-frame') ||
+    'photos_count' in values ||
+    (device.model ?? '').toLowerCase().includes('photo')
+  const configSettings = parseSettings(draft)
+  const rssi = typeof state.rssi === 'number' ? state.rssi : null
+  const uptime = typeof state.uptime === 'number' ? state.uptime : null
+
+  const brightness =
+    typeof configSettings.brightness_pct === 'number'
+      ? configSettings.brightness_pct
+      : typeof values.brightness === 'number'
+        ? values.brightness
+        : 70
+  const slideInterval =
+    typeof configSettings.slide_interval_seconds === 'number'
+      ? configSettings.slide_interval_seconds
+      : typeof values.slide_interval_s === 'number'
+        ? values.slide_interval_s
+        : 10
+  const slideshow =
+    typeof configSettings.slideshow_enabled === 'boolean'
+      ? configSettings.slideshow_enabled
+      : values.slideshow === 1
+
+  const historyKeys = [
+    ...new Set([...deviceMetrics(device).map((metric) => metric.key), ...Object.keys(values)])
+  ]
+
+  const updateConfigField = (key: string, value: string | number | boolean): void => {
+    setDraft((current) => JSON.stringify({ ...parseSettings(current), [key]: value }, null, 2))
+  }
+
+  const saveConfig = async (): Promise<void> => {
+    setConfigBusy(true)
+    setConfigError(null)
+    setNotice(null)
+    try {
+      const settings: unknown = JSON.parse(draft ?? '{}')
+      if (!settings || typeof settings !== 'object' || Array.isArray(settings)) {
+        throw new Error('La configuration doit être un objet JSON.')
+      }
+      const result = await window.nexus.mqtt.setDeviceConfig({
+        deviceId: device.id,
+        settings: settings as Record<string, string | number | boolean>
+      })
+      if (!result.ok) {
+        throw new Error(result.error.message)
+      }
+      setConfig(result.data)
+      setDraft(JSON.stringify(result.data.settings, null, 2))
+      setNotice(
+        `Configuration ${result.data.revision} publiée. En attente de confirmation de l’appareil.`
+      )
+    } catch (cause) {
+      setConfigError(cause instanceof Error ? cause.message : 'La configuration MQTT est invalide.')
+    } finally {
+      setConfigBusy(false)
+    }
+  }
+
+  const sendCommand = async (command: string, args: Record<string, unknown>): Promise<void> => {
+    const key = `${command}:${JSON.stringify(args)}`
+    setBusyCommand(key)
+    setError(null)
+    setNotice(null)
+    try {
+      const result = await window.nexus.mqtt.sendCommand({
+        deviceId: device.mqttClientId,
+        command,
+        args
+      })
+      if (!result.ok) {
+        throw new Error(result.error.message)
+      }
+      setNotice(
+        result.data.ok
+          ? `Commande « ${command} » acquittée par ${device.name}.`
+          : `Commande « ${command} » refusée : ${result.data.error ?? 'erreur de l’appareil'}`
+      )
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'La commande MQTT a échoué.')
+    } finally {
+      setBusyCommand(null)
+    }
+  }
+
+  return (
+    <div className="space-y-6">
+      <Link
+        to="/devices"
+        className="inline-flex items-center gap-1.5 text-xs text-muted transition-colors hover:text-text"
+      >
+        <ArrowLeft size={14} />
+        Tous les appareils
+      </Link>
+
+      <PageHeader
+        title={device.name}
+        description={`${device.mqttClientId} · ${device.projectName ?? 'Non associé à un projet'}`}
+        action={
+          <div className="flex flex-wrap items-center gap-2">
+            <Badge tone={DEVICE_STATUS_TONES[device.status]}>
+              {DEVICE_STATUS_LABELS[device.status]}
+            </Badge>
+            <Button variant="subtle" onClick={() => setEditOpen(true)}>
+              <Pencil size={15} />
+              Modifier
+            </Button>
+          </div>
+        }
+      />
+
+      {error ? (
+        <div className="flex items-start justify-between gap-3 rounded-lg border border-danger/30 bg-danger/10 px-4 py-3 text-xs text-danger">
+          <span>{error}</span>
+          <button
+            type="button"
+            aria-label="Fermer le message"
+            onClick={() => setError(null)}
+            className="shrink-0 rounded p-0.5 hover:bg-danger/10"
+          >
+            <X size={14} />
+          </button>
+        </div>
+      ) : null}
+
+      {notice ? (
+        <div className="flex items-start justify-between gap-3 rounded-lg border border-success/30 bg-success/10 px-4 py-3 text-xs break-all text-success">
+          <span>{notice}</span>
+          <button
+            type="button"
+            aria-label="Fermer le message"
+            onClick={() => setNotice(null)}
+            className="shrink-0 rounded p-0.5 hover:bg-success/10"
+          >
+            <X size={14} />
+          </button>
+        </div>
+      ) : null}
+
+      <Card>
+        <CardHeader
+          title="Informations de l’appareil"
+          description="Identité MQTT, réseau et dernières métadonnées reçues."
+        />
+        <div className="grid gap-2 px-5 py-4 sm:grid-cols-2 lg:grid-cols-3">
+          <InfoRow label="Identifiant MQTT (clientId)" value={device.mqttClientId} />
+          <InfoRow label="Projet" value={device.projectName ?? 'Non associé'} />
+          <InfoRow label="Adresse IP" value={device.ip ?? 'Inconnue'} />
+          <InfoRow label="Adresse MAC" value={device.mac ?? 'Inconnue'} />
+          <InfoRow
+            label="Modèle"
+            value={
+              device.model ??
+              (typeof state.model === 'string' ? state.model : 'Inconnu')
+            }
+          />
+          <InfoRow
+            label="Micrologiciel"
+            value={
+              device.firmware ??
+              (typeof state.fw === 'string' ? state.fw : 'Inconnu')
+            }
+          />
+          <InfoRow label="Signal Wi-Fi" value={rssi === null ? '—' : `${rssi} dBm`} />
+          <InfoRow
+            label="Temps de fonctionnement"
+            value={uptime === null ? '—' : formatUptime(uptime)}
+          />
+          <InfoRow
+            label="Dernière communication"
+            value={device.lastSeenAt ? formatRelativeTime(device.lastSeenAt) : 'Aucune'}
+          />
+        </div>
+      </Card>
+
+      <Card>
+        <CardHeader
+          title="Mesures en direct"
+          description="Dernières valeurs reçues par MQTT pour cet appareil."
+        />
+        <div className="px-5 py-4">
+          {metrics.length === 0 ? (
+            <p className="rounded-lg border border-dashed border-border px-3 py-4 text-center text-xs text-muted">
+              Aucune mesure reçue pour le moment.
+            </p>
+          ) : (
+            <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+              {metrics.map((metric) => (
+                <div
+                  key={metric.key}
+                  className="rounded-lg border border-border bg-raised/30 px-3 py-2.5"
+                >
+                  <p className="text-[11px] text-muted">{metric.label}</p>
+                  <p className="mt-1 text-lg font-semibold tabular-nums text-primary">
+                    {metric.value === null ? '—' : metric.value.toFixed(metric.precision)}
+                    {metric.value !== null && metric.unit ? (
+                      <span className="ml-1 text-xs font-medium text-muted">{metric.unit}</span>
+                    ) : null}
+                  </p>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </Card>
+
+      <Card>
+        <CardHeader
+          title="Commandes"
+          description="Actions immédiates annoncées par l’appareil. Chaque commande attend un acquittement MQTT."
+        />
+        <div className="space-y-3 px-5 py-4">
+          {commands.length === 0 ? (
+            <p className="text-xs text-muted">
+              Cet appareil n’annonce encore aucune commande. Les capacités apparaissent après sa
+              première publication d’état.
+            </p>
+          ) : (
+            commands.map((command) => {
+              if (command.kind === 'boolean') {
+                return (
+                  <div key={command.key} className="flex flex-wrap items-center gap-2">
+                    <span className="min-w-36 text-xs font-medium">{command.label}</span>
+                    {[true, false].map((value) => {
+                      const key = `${command.key}:${JSON.stringify({ value })}`
+                      return (
+                        <Button
+                          key={String(value)}
+                          disabled={busyCommand !== null}
+                          onClick={() => void sendCommand(command.key, { value })}
+                        >
+                          {busyCommand === key
+                            ? 'Envoi…'
+                            : `${command.label} · ${value ? 'Activer' : 'Désactiver'}`}
+                        </Button>
+                      )
+                    })}
+                  </div>
+                )
+              }
+
+              if (command.kind === 'number') {
+                const value = commandValues[command.key] ?? ''
+                const key = `${command.key}:${JSON.stringify({ value: Number(value) })}`
+                return (
+                  <div key={command.key} className="flex flex-wrap items-center gap-2">
+                    <span className="min-w-36 text-xs font-medium">
+                      {command.label}
+                      {command.unit ? <span className="text-muted"> ({command.unit})</span> : null}
+                    </span>
+                    <input
+                      aria-label={`${command.label} pour ${device.name}`}
+                      type="number"
+                      inputMode="decimal"
+                      value={value}
+                      onChange={(event) =>
+                        setCommandValues((current) => ({
+                          ...current,
+                          [command.key]: event.target.value
+                        }))
+                      }
+                      className="w-24 rounded-lg border border-border bg-raised px-2 py-2 text-xs text-text outline-none focus:border-accent"
+                    />
+                    <Button
+                      disabled={
+                        busyCommand !== null ||
+                        value.trim() === '' ||
+                        !Number.isFinite(Number(value))
+                      }
+                      onClick={() => void sendCommand(command.key, { value: Number(value) })}
+                    >
+                      <Play size={13} />
+                      {busyCommand === key ? 'Envoi…' : 'Appliquer'}
+                    </Button>
+                  </div>
+                )
+              }
+
+              const key = `${command.key}:{}`
+              return (
+                <div key={command.key} className="flex flex-wrap items-center gap-2">
+                  <span className="min-w-36 text-xs font-medium">{command.label}</span>
+                  <Button
+                    disabled={busyCommand !== null}
+                    onClick={() => void sendCommand(command.key, {})}
+                  >
+                    <Play size={13} />
+                    {busyCommand === key ? 'Envoi…' : 'Exécuter'}
+                  </Button>
+                </div>
+              )
+            })
+          )}
+        </div>
+      </Card>
+
+      <Card>
+        <CardHeader
+          title="Configuration persistante"
+          description="Paramètres enregistrés sur l’appareil et confirmés sur nexus/v1/<id>/config/state."
+          action={
+            <Badge tone={config?.inSync ? 'success' : 'neutral'}>
+              {config?.inSync
+                ? `Appliquée · révision ${config.revision}`
+                : `Désirée ${config?.revision ?? 0} · appliquée ${config?.appliedRevision ?? '—'}`}
+            </Badge>
+          }
+        />
+        <div className="space-y-4 px-5 py-4">
+          {configError ? (
+            <p role="alert" className="text-xs text-danger">
+              {configError}
+            </p>
+          ) : null}
+
+          {isPhotoFrame ? (
+            <div className="grid gap-3 sm:grid-cols-3">
+              <label className="flex flex-col gap-1 text-[11px] text-muted">
+                Luminosité (%)
+                <input
+                  type="number"
+                  min={10}
+                  max={100}
+                  step={1}
+                  value={brightness}
+                  onChange={(event) =>
+                    updateConfigField('brightness_pct', Number(event.target.value))
+                  }
+                  className="rounded-md border border-border bg-base px-2.5 py-2 text-xs text-primary outline-none focus:border-accent"
+                />
+              </label>
+              <label className="flex flex-col gap-1 text-[11px] text-muted">
+                Intervalle du diaporama
+                <select
+                  value={slideInterval}
+                  onChange={(event) =>
+                    updateConfigField('slide_interval_seconds', Number(event.target.value))
+                  }
+                  className="rounded-md border border-border bg-base px-2.5 py-2 text-xs text-primary outline-none focus:border-accent"
+                >
+                  {SLIDE_INTERVALS.map((seconds) => (
+                    <option key={seconds} value={seconds}>
+                      {seconds} s
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <div className="rounded-md border border-border bg-base px-2.5">
+                <Toggle
+                  label="Diaporama actif"
+                  checked={slideshow}
+                  onChange={(next) => updateConfigField('slideshow_enabled', next)}
+                />
+              </div>
+            </div>
+          ) : null}
+
+          <details className="rounded-lg border border-border bg-raised/20 px-3 py-2">
+            <summary className="cursor-pointer text-[11px] font-medium text-muted">
+              Configuration JSON avancée
+            </summary>
+            <textarea
+              aria-label={`Configuration MQTT de ${device.name}`}
+              className="mt-2 min-h-28 w-full rounded-md border border-border bg-base px-3 py-2 font-mono text-xs text-primary outline-none focus:border-accent"
+              spellCheck={false}
+              value={draft ?? '{}'}
+              onChange={(event) => setDraft(event.target.value)}
+            />
+          </details>
+
+          <div className="flex justify-end">
+            <Button variant="primary" disabled={configBusy} onClick={() => void saveConfig()}>
+              <Settings2 size={14} />
+              {configBusy ? 'Publication…' : 'Publier la configuration'}
+            </Button>
+          </div>
+        </div>
+      </Card>
+
+      {isPhotoFrame ? (
+        <Card>
+          <CardHeader
+            title="Photos de la carte SD"
+            description="Aperçu, téléchargement, envoi et suppression des images, directement depuis NEXUS."
+          />
+          <div className="px-5 py-4">
+            <DevicePhotoManager key={device.id} device={device} />
+          </div>
+        </Card>
+      ) : null}
+
+      <Card>
+        <CardHeader
+          title="Historique des mesures"
+          description="Relevés conservés dans la base locale SQLite."
+          action={
+            <select
+              aria-label="Période de l’historique"
+              value={historyRange}
+              onChange={(event) => setHistoryRange(Number(event.target.value) as 6 | 24 | 168)}
+              className="rounded-lg border border-border bg-bg px-2.5 py-1.5 text-xs text-primary outline-none focus:border-accent"
+            >
+              <option value={6}>6 heures</option>
+              <option value={24}>24 heures</option>
+              <option value={168}>7 jours</option>
+            </select>
+          }
+        />
+        <div className="px-5 py-4">
+          {historyKeys.length === 0 ? (
+            <p className="text-xs text-muted">Aucune métrique connue pour cet appareil.</p>
+          ) : (
+            <div className="grid gap-3 lg:grid-cols-2">
+              {historyKeys.map((key) => {
+                const definition = deviceMetrics(device).find((metric) => metric.key === key)
+                return (
+                  <TelemetryChart
+                    key={key}
+                    points={history}
+                    metricKey={key}
+                    label={metricLabel(key, definition)}
+                    unit={metricUnit(key, definition)}
+                    precision={metricPrecision(key, definition)}
+                  />
+                )
+              })}
+            </div>
+          )}
+        </div>
+      </Card>
+
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-danger/30 bg-danger/5 px-5 py-4">
+        <div>
+          <p className="text-sm font-medium">Supprimer cet appareil</p>
+          <p className="mt-0.5 text-xs text-muted">
+            L’appareil sera retiré de NEXUS. Le matériel et sa carte SD ne sont pas modifiés.
+          </p>
+        </div>
+        <Button
+          variant="ghost"
+          className="text-danger hover:bg-danger/10 hover:text-danger"
+          onClick={() => setDeleting(true)}
+        >
+          <Trash2 size={15} />
+          Supprimer l’appareil
+        </Button>
+      </div>
+
+      <p className="text-[11px] text-muted">
+        Enregistré le {formatDateTime(device.createdAt)} · Dernière mise à jour le{' '}
+        {formatDateTime(device.updatedAt)}
+      </p>
+
+      <DeviceFormModal
+        open={editOpen}
+        device={device}
+        onSaved={() => void loadDevices(true)}
+        onClose={() => setEditOpen(false)}
+      />
+
+      <ConfirmDialog
+        open={deleting}
+        title="Supprimer cet appareil ?"
+        description={`L’appareil « ${device.name} » (${device.mqttClientId}) sera définitivement supprimé de NEXUS.`}
+        onClose={() => setDeleting(false)}
+        onConfirm={async () => {
+          await removeDevice(device.id)
+          navigate('/devices')
+        }}
+      />
+    </div>
+  )
+}

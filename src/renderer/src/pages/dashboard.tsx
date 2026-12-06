@@ -192,9 +192,10 @@ export function DashboardPage(): React.JSX.Element {
             {devices.map((device) => {
               const metrics = deviceMetricValues(device)
               return (
-                <div
+                <Link
                   key={device.id}
-                  className="rounded-xl border border-border bg-raised/30 p-4"
+                  to={`/devices/${device.id}`}
+                  className="group block rounded-xl border border-border bg-raised/30 p-4 transition-colors hover:border-accent/50 hover:bg-raised/50"
                 >
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <div className="min-w-0">
@@ -245,7 +246,15 @@ export function DashboardPage(): React.JSX.Element {
                       ))}
                     </div>
                   )}
-                </div>
+
+                  <p className="mt-3 flex items-center justify-end gap-1 text-[11px] font-medium text-accent">
+                    Gérer l’appareil
+                    <ArrowRight
+                      size={12}
+                      className="transition-transform group-hover:translate-x-0.5"
+                    />
+                  </p>
+                </Link>
               )
             })}
           </div>

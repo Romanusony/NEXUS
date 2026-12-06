@@ -64,8 +64,12 @@ Fonctionnalités métier disponibles :
   l'icône;
 - fiche projet avec appareils rattachés et capacités du modèle (métriques,
   commandes, widgets prévus);
+- fiche appareil dédiée, accessible depuis le tableau de bord ou la liste, avec
+  mesures en direct, commandes, configuration persistante et historique;
 - ajout, modification et suppression d'appareils avec identifiant MQTT unique,
   adresse IP, MAC, modèle et firmware;
+- gestion des photos de la carte SD du cadre depuis NEXUS : aperçu,
+  téléchargement, envoi d'une image recadrée et suppression;
 - recherche, filtres, confirmations de suppression et états vides explicites;
 - import et export d'un projet et de ses appareils au format JSON, via les
   dialogues natifs de Windows.
