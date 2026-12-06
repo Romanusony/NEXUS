@@ -143,7 +143,9 @@ export function DevicePhotoManager({
           <p className="text-[11px] text-muted">
             {photos === null
               ? 'Lecture de la carte SD…'
-              : `${photos.length} photo(s) sur la carte SD`}
+              : error
+                ? 'Liste indisponible'
+                : `${photos.length} photo(s) sur la carte SD`}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -215,7 +217,7 @@ export function DevicePhotoManager({
         </div>
       ) : null}
 
-      {photos === null ? null : photos.length === 0 ? (
+      {photos === null || (error !== null && photos.length === 0) ? null : photos.length === 0 ? (
         <p className="rounded-lg border border-dashed border-border px-3 py-4 text-center text-xs text-muted">
           Aucune photo sur la carte SD. Envoie une image pour commencer.
         </p>

@@ -22,7 +22,8 @@ export class DevicePhotoService {
   constructor(private readonly mqtt: MqttManager, private readonly devices: DeviceService) {}
 
   private request(deviceId: string, id: string, action: string, fields: Record<string, unknown> = {}, timeoutMs = 15_000): Promise<Record<string, unknown>> {
-    this.devices.get(deviceId)
+    const device = this.devices.get(deviceId)
+    const clientId = device.mqttClientId
     return new Promise((resolve, reject) => {
       let done = false
       let unsubscribe = (): void => undefined
@@ -35,7 +36,7 @@ export class DevicePhotoService {
         else resolve(payload ?? {})
       }
       const timer = setTimeout(() => finish(new AppError('MQTT_COMMAND_FAILED', 'Le cadre n’a pas répondu à la demande photo.')), timeoutMs)
-      unsubscribe = this.mqtt.onPhotoTransfer(deviceId, id, (message: PhotoTransferMessage) => {
+      unsubscribe = this.mqtt.onPhotoTransfer(clientId, id, (message: PhotoTransferMessage) => {
         if (message.kind !== 'response' || message.payload['action'] !== action) return
         if (message.payload['ok'] !== true) {
           finish(new AppError('MQTT_COMMAND_FAILED', String(message.payload['error'] ?? 'Le cadre a refusé la demande.')))
@@ -43,7 +44,7 @@ export class DevicePhotoService {
         }
         finish(undefined, message.payload)
       })
-      void this.mqtt.publishPhoto(deviceId, 'photos/request', JSON.stringify({ schema: 1, id, action, ...fields }))
+      void this.mqtt.publishPhoto(clientId, 'photos/request', JSON.stringify({ schema: 1, id, action, ...fields }))
         .catch((error: unknown) => finish(error instanceof Error ? error : new Error('Publication MQTT impossible.')))
     })
   }
@@ -75,7 +76,8 @@ export class DevicePhotoService {
 
   async preview(deviceId: string, name: string): Promise<{ mime: string; base64: string }> {
     if (!safePhotoName(name)) throw new AppError('VALIDATION_ERROR', 'Nom de photo invalide.')
-    this.devices.get(deviceId)
+    const device = this.devices.get(deviceId)
+    const clientId = device.mqttClientId
     const id = randomUUID()
     return new Promise((resolve, reject) => {
       let done = false
@@ -94,7 +96,7 @@ export class DevicePhotoService {
         else resolve(value!)
       }
       const timer = setTimeout(() => finish(new AppError('MQTT_COMMAND_FAILED', 'Le transfert de l’aperçu a expiré.')), 120_000)
-      unsubscribe = this.mqtt.onPhotoTransfer(deviceId, id, (message) => {
+      unsubscribe = this.mqtt.onPhotoTransfer(clientId, id, (message) => {
         if (message.kind === 'chunk') {
           if (!started || message.index < 0 || message.index >= totalChunks || message.bytes.length > CHUNK_BYTES) {
             finish(new AppError('INTERNAL_ERROR', 'Bloc de photo MQTT invalide.'))
@@ -132,13 +134,14 @@ export class DevicePhotoService {
           finish(undefined, { mime, base64: bytes.toString('base64') })
         }
       })
-      void this.mqtt.publishPhoto(deviceId, 'photos/request', JSON.stringify({ schema: 1, id, action: 'preview', name }))
+      void this.mqtt.publishPhoto(clientId, 'photos/request', JSON.stringify({ schema: 1, id, action: 'preview', name }))
         .catch((error: unknown) => finish(error instanceof Error ? error : new Error('Publication MQTT impossible.')))
     })
   }
 
   async upload(deviceId: string, jpegBase64: string): Promise<{ name: string }> {
-    this.devices.get(deviceId)
+    const device = this.devices.get(deviceId)
+    const clientId = device.mqttClientId
     const bytes = Buffer.from(jpegBase64, 'base64')
     if (bytes.length < 3 || bytes.length > MAX_UPLOAD_BYTES || bytes[0] !== 0xff || bytes[1] !== 0xd8 || bytes[2] !== 0xff) {
       throw new AppError('VALIDATION_ERROR', 'Choisis une image JPEG de 1,5 Mo maximum.')
@@ -146,7 +149,7 @@ export class DevicePhotoService {
     const id = randomUUID()
     await this.request(deviceId, id, 'upload_start', { size: bytes.length, chunks: Math.ceil(bytes.length / CHUNK_BYTES) })
     for (let offset = 0, index = 0; offset < bytes.length; offset += CHUNK_BYTES, index += 1) {
-      await this.mqtt.publishPhoto(deviceId, `photos/upload/${id}/${index}`, bytes.subarray(offset, Math.min(offset + CHUNK_BYTES, bytes.length)))
+      await this.mqtt.publishPhoto(clientId, `photos/upload/${id}/${index}`, bytes.subarray(offset, Math.min(offset + CHUNK_BYTES, bytes.length)))
     }
     const response = await this.request(deviceId, id, 'upload_finish', {}, 30_000)
     const name = response['name']
