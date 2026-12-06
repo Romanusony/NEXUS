@@ -6,6 +6,9 @@ const api: NexusApi = {
   app: {
     getInfo: () => ipcRenderer.invoke(IPC_CHANNELS.APP_GET_INFO)
   },
+  clipboard: {
+    writeText: (text) => ipcRenderer.invoke(IPC_CHANNELS.CLIPBOARD_WRITE_TEXT, { text })
+  },
   settings: {
     get: () => ipcRenderer.invoke(IPC_CHANNELS.SETTINGS_GET),
     update: (patch) => ipcRenderer.invoke(IPC_CHANNELS.SETTINGS_UPDATE, patch)

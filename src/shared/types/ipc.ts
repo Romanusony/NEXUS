@@ -146,6 +146,9 @@ export interface NexusApi {
   app: {
     getInfo: () => Promise<Result<AppInfo>>
   }
+  clipboard: {
+    writeText: (text: string) => Promise<Result<null>>
+  }
   settings: {
     get: () => Promise<Result<Settings>>
     update: (patch: SettingsPatch) => Promise<Result<Settings>>

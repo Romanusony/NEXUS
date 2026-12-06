@@ -52,7 +52,7 @@ function AccessField({
     <div className="rounded-lg border border-border bg-raised/40 px-3 py-2.5">
       <p className="text-[11px] text-muted">{label}</p>
       <div className="mt-1 flex items-center gap-2">
-        <code className="min-w-0 flex-1 truncate font-mono text-xs text-primary">
+        <code className="min-w-0 flex-1 break-all font-mono text-xs text-primary">
           {secret && !revealed ? '••••••••••••••••' : value}
         </code>
         {secret ? (
@@ -111,9 +111,13 @@ export function DiagnosticsPage(): React.JSX.Element {
   }, [])
 
   const copy = (key: string, value: string): void => {
-    void navigator.clipboard
+    void window.nexus.clipboard
       .writeText(value)
-      .then(() => {
+      .then((result) => {
+        if (!result.ok) {
+          setCopied(null)
+          return
+        }
         setCopied(key)
         setTimeout(() => setCopied((current) => (current === key ? null : current)), 1500)
       })

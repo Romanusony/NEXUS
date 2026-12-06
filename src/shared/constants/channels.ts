@@ -1,5 +1,6 @@
 export const IPC_CHANNELS = {
   APP_GET_INFO: 'app:get-info',
+  CLIPBOARD_WRITE_TEXT: 'clipboard:write-text',
   SETTINGS_GET: 'settings:get',
   SETTINGS_UPDATE: 'settings:update',
   DIAGNOSTICS_GET: 'diagnostics:get',
