@@ -1,0 +1,117 @@
+import { EventEmitter } from 'node:events'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import mqtt, { type MqttClient } from 'mqtt'
+import type { DeviceRecord } from '../src/shared/types/project'
+import type { DeviceRepository } from '../src/main/repositories/device-repository'
+
+vi.mock('mqtt', () => ({ default: { connect: vi.fn() } }))
+vi.mock('../src/main/core/logger', () => ({
+  log: { info: vi.fn(), warn: vi.fn(), error: vi.fn() }
+}))
+
+class FakeMqttClient extends EventEmitter {
+  connected = true
+  subscribeAsync = vi.fn(async () => [])
+  publishAsync = vi.fn(async () => undefined)
+  endAsync = vi.fn(async () => undefined)
+}
+
+const device: DeviceRecord = {
+  id: 'bca7df48-28c6-40ce-98d9-43db786969bf',
+  projectId: null,
+  projectName: null,
+  name: 'Capteur de test',
+  mqttClientId: 'sensor-a',
+  ip: null,
+  mac: null,
+  model: null,
+  firmware: null,
+  status: 'unknown',
+  lastSeenAt: null,
+  lastState: null,
+  createdAt: 1,
+  updatedAt: 1
+}
+
+describe('MqttManager guardes les messages entrants', () => {
+  let fakeClient: FakeMqttClient
+  let repository: Pick<DeviceRepository, 'findByMqttClientId' | 'updateRuntimeState' | 'list' | 'updateStatus'>
+
+  beforeEach(() => {
+    vi.clearAllMocks()
+    fakeClient = new FakeMqttClient()
+    repository = {
+      findByMqttClientId: vi.fn(() => device),
+      updateRuntimeState: vi.fn(),
+      list: vi.fn(() => []),
+      updateStatus: vi.fn()
+    }
+    vi.mocked(mqtt.connect).mockReturnValue(fakeClient as unknown as MqttClient)
+  })
+
+  it('rejette un payload malformé sans faire tomber le client', async () => {
+    const { MqttManager } = await import('../src/main/services/mqtt-manager')
+    const manager = new MqttManager(repository as DeviceRepository)
+    manager.start({ brokerUrl: 'mqtt://localhost:1883', username: 'nexus', password: 'secret' })
+    fakeClient.emit('connect')
+    fakeClient.emit('message', 'nexus/v1/sensor-a/telemetry', Buffer.from('{'))
+
+    expect(manager.getDiagnostics().receivedMessages).toBe(1)
+    expect(manager.getDiagnostics().rejectedMessages).toBe(1)
+    expect(repository.updateRuntimeState).not.toHaveBeenCalled()
+    await manager.disconnect()
+  })
+
+  it('limite les messages par appareil sans bloquer les autres appareils', async () => {
+    const { MqttManager } = await import('../src/main/services/mqtt-manager')
+    const manager = new MqttManager(repository as DeviceRepository)
+    manager.start({ brokerUrl: 'mqtt://localhost:1883', username: 'nexus', password: 'secret' })
+    fakeClient.emit('connect')
+    const payload = Buffer.from(JSON.stringify({ schema: 1, values: { temperature: 21 } }))
+    for (let count = 0; count < 21; count += 1) {
+      fakeClient.emit('message', 'nexus/v1/sensor-a/telemetry', payload)
+    }
+
+    expect(manager.getDiagnostics().receivedMessages).toBe(21)
+    expect(manager.getDiagnostics().rejectedMessages).toBe(1)
+    expect(repository.updateRuntimeState).toHaveBeenCalledTimes(20)
+    await manager.disconnect()
+  })
+
+  it('suit les transitions de déconnexion et de reconnexion', async () => {
+    const { MqttManager } = await import('../src/main/services/mqtt-manager')
+    const manager = new MqttManager(repository as DeviceRepository)
+    manager.start({ brokerUrl: 'mqtt://localhost:1883', username: 'nexus', password: 'secret' })
+    expect(manager.getDiagnostics().status).toBe('connecting')
+    fakeClient.emit('connect')
+    expect(manager.getDiagnostics().status).toBe('connected')
+    expect(fakeClient.subscribeAsync).toHaveBeenCalledTimes(6)
+    fakeClient.emit('offline')
+    expect(manager.getDiagnostics().status).toBe('disconnected')
+    fakeClient.emit('reconnect')
+    expect(manager.getDiagnostics().status).toBe('reconnecting')
+    fakeClient.emit('connect')
+    expect(manager.getDiagnostics().status).toBe('connected')
+    await manager.disconnect()
+  })
+
+  it('échoue proprement sans ACK après deux tentatives', async () => {
+    vi.useFakeTimers()
+    const { MqttManager } = await import('../src/main/services/mqtt-manager')
+    const manager = new MqttManager(repository as DeviceRepository)
+    manager.start({ brokerUrl: 'mqtt://localhost:1883', username: 'nexus', password: 'secret' })
+    fakeClient.emit('connect')
+    const command = manager.sendCommand('sensor-a', 'restart', {})
+    const outcome = command.then(
+      () => null,
+      (error: unknown) => error
+    )
+    await vi.advanceTimersByTimeAsync(15_000)
+    const error = await outcome
+    expect(error).toBeInstanceOf(Error)
+    expect((error as Error).message).toContain('Aucun acquittement reçu après 5 secondes.')
+    expect(fakeClient.publishAsync).toHaveBeenCalledTimes(3)
+    await manager.disconnect()
+    vi.useRealTimers()
+  })
+})

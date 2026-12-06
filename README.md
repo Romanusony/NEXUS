@@ -12,7 +12,15 @@ broker Mosquitto local.
 
 ## Statut du projet
 
-**Phase 2 — socle applicatif terminé.**
+**Phase 3 — projets et appareils terminée.**
+
+**Phase 4 — intégration MQTT terminée.** Le client central, les abonnements,
+la validation des messages, la présence, les commandes acquittées et le
+simulateur sont implémentés. Diagnostics configure la connexion et peut démarrer
+Mosquitto avec authentification, ACL par appareil et identifiants individuels.
+La configuration désirée/appliquée et la découverte mDNS `_nexus._tcp` sont
+disponibles. La phase 5 est en cours : les mesures MQTT s’affichent en direct,
+sont historisées dans SQLite et peuvent être consultées sur des graphiques locaux.
 
 L'application est lançable et comprend :
 
@@ -24,15 +32,44 @@ L'application est lançable et comprend :
 - thèmes sombre, clair et « suivre Windows », avec trois accents;
 - barre de titre personnalisée et icône de notification (tray);
 - verrou d'instance unique, fermeture vers le tray, démarrage automatique;
-- base SQLite locale (`node:sqlite`, WAL, migrations) pour les réglages;
+- base SQLite locale (`node:sqlite`, WAL, migrations) pour les réglages, les
+  projets et les appareils;
 - journalisation `electron-log` avec rotation;
 - page Diagnostics avec mesures réelles (CPU, mémoire, uptime, processus,
   taille de la base);
 - CSP stricte en production.
+- client MQTT unique dans le processus principal, reconnexion automatique et
+  six abonnements versionnés;
+- identifiants MQTT chiffrés via le stockage sécurisé Windows;
+- diagnostics MQTT en direct, validation Zod, mise à jour de présence et
+  commandes QoS 1 avec accusé et tentatives;
+- simulateur ESP32 compatible avec le protocole NEXUS.
+- démarrage/arrêt supervisé du broker Mosquitto local et génération de son
+  fichier de configuration, des mots de passe et des ACL;
+- génération d’identifiants individuels par appareil, affichés une seule fois.
+- découverte mDNS des annonces NEXUS, association par projet et configuration
+  désirée/appliquée avec révisions persistées.
+- type de projet et firmware de travail MQTT pour le cadre photo ESP32-S3.
 
-Les fonctionnalités métier (projets, appareils, MQTT, station météo, widgets,
-historique) arrivent dans les phases suivantes. Rien n'est simulé dans
-l'interface : les états vides indiquent explicitement ce qui reste à connecter.
+Fonctionnalités métier disponibles :
+
+- catalogue de types de projets déclaratifs (station météo, arrosage, éclairage,
+  énergie, capteur générique);
+- création, modification et suppression de projets avec choix du modèle et de
+  l'icône;
+- fiche projet avec appareils rattachés et capacités du modèle (métriques,
+  commandes, widgets prévus);
+- ajout, modification et suppression d'appareils avec identifiant MQTT unique,
+  adresse IP, MAC, modèle et firmware;
+- recherche, filtres, confirmations de suppression et états vides explicites;
+- import et export d'un projet et de ses appareils au format JSON, via les
+  dialogues natifs de Windows.
+
+La validation avec ESP32 réel, les alertes, les widgets et les tableaux de bord
+restent à réaliser. Le simulateur applique les réglages météo et prend en charge
+les commandes d'intervalle et de redémarrage.
+Les états des appareils ne deviennent réels qu'après réception d'un message MQTT
+valide.
 
 ---
 
@@ -90,6 +127,8 @@ npm run typecheck      # vérification TypeScript stricte
 npm run lint           # ESLint
 npm run test           # tests unitaires (Vitest)
 npm run test:watch     # tests en mode surveillance
+npm run mqtt:simulate -- --username esp32-salon --id esp32-salon
+npm run mqtt:integration # Mosquitto installé requis ; teste auth, ACL, LWT et commandes
 npm run build          # typecheck + build de production
 npm start              # aperçu du build de production
 npm run build:win      # installateur Windows NSIS
@@ -112,9 +151,10 @@ scripts/      génération des ressources de branding
 tests/        tests unitaires
 ```
 
-Le processus principal est découpé en services (`settings`, `diagnostics`,
-`app-info`), fenêtres (`main-window`, `tray`), IPC validé et base de données.
-Le renderer ne reçoit que l'API exposée par `window.nexus`.
+Le processus principal est découpé en services (`settings`, `app-info`,
+`diagnostics`, `projects`, `devices`, `mqtt`), repositories SQLite, fenêtres
+(`main-window`, `tray`), IPC validé et base de données. Le renderer ne reçoit
+que l'API exposée par `window.nexus`.
 
 ---
 
@@ -128,11 +168,8 @@ réseau sortant.
 
 ## Prochaine étape
 
-1. Phase 3 : registre de types de projets, CRUD projets et appareils, validation
-   Zod, persistance SQLite.
-2. Phase 4 : connexion MQTT centrale, supervision de Mosquitto, ACL par appareil,
-   simulateur.
-3. Phase 5 : station météo de bout en bout avec historique et graphiques.
+1. Continuer la phase 5 : alertes et validation avec un ESP32 si disponible.
+2. Phase 6 : tableaux de bord personnalisables et widgets.
 
 ---
 

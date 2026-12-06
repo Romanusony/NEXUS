@@ -9,6 +9,7 @@ import { useApplyTheme } from './hooks/use-apply-theme'
 import { DashboardPage } from './pages/dashboard'
 import { DevicesPage } from './pages/devices'
 import { DiagnosticsPage } from './pages/diagnostics'
+import { ProjectDetailPage } from './pages/project-detail'
 import { ProjectsPage } from './pages/projects'
 import { SettingsPage } from './pages/settings'
 import { useSettingsStore } from './store/settings-store'
@@ -77,6 +78,7 @@ export default function App(): React.JSX.Element {
             <Routes>
               <Route path="/" element={<DashboardPage />} />
               <Route path="/projects" element={<ProjectsPage />} />
+              <Route path="/projects/:id" element={<ProjectDetailPage />} />
               <Route path="/devices" element={<DevicesPage />} />
               <Route path="/diagnostics" element={<DiagnosticsPage />} />
               <Route path="/settings" element={<SettingsPage />} />

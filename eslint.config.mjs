@@ -30,6 +30,12 @@ export default tseslint.config(
     }
   },
   {
+    files: ['scripts/**/*.mjs'],
+    languageOptions: {
+      globals: globals.node
+    }
+  },
+  {
     files: ['src/renderer/src/**/*.{ts,tsx}'],
     rules: {
       'no-console': ['warn', { allow: ['warn', 'error'] }]

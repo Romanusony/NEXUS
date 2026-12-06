@@ -1,4 +1,18 @@
 import type { Settings, SettingsPatch } from '../schemas/settings'
+import type {
+  DeviceCreateInput,
+  DeviceUpdateInput,
+  ProjectCreateInput,
+  ProjectUpdateInput
+} from '../schemas/project'
+import type { ProjectTypeDefinition } from '../schemas/project-type'
+import type {
+  DeviceRecord,
+  ProjectDetail,
+  ProjectExportResult,
+  ProjectImportResult,
+  ProjectRecord
+} from './project'
 
 export type ResolvedTheme = 'dark' | 'light'
 
@@ -52,7 +66,80 @@ export interface DiagnosticsInfo {
   processes: DiagnosticsProcess[]
   databasePath: string
   databaseSizeBytes: number
-  mqttStatus: 'not-configured' | 'disconnected' | 'connecting' | 'connected' | 'error'
+  mqttStatus:
+    'not-configured' | 'disconnected' | 'connecting' | 'connected' | 'reconnecting' | 'error'
+  mqtt: MqttDiagnostics
+}
+
+export interface MqttDiagnostics {
+  status: DiagnosticsInfo['mqttStatus']
+  brokerUrl: string | null
+  brokerInstalled: boolean
+  brokerManaged: boolean
+  receivedMessages: number
+  rejectedMessages: number
+  lastMessageAt: number | null
+  lastError: string | null
+  subscriptions: string[]
+}
+
+export interface MqttConnectionSettings {
+  brokerUrl: string
+  username: string
+  configured: boolean
+}
+
+export interface MqttConnectionInput extends Omit<MqttConnectionSettings, 'configured'> {
+  password: string
+}
+
+export interface MqttCommandAck {
+  schema: 1
+  id: string
+  ok: boolean
+  result?: Record<string, unknown> | null
+  error?: string | null
+  ts?: number
+}
+
+export interface MqttDeviceCredentials {
+  mqttClientId: string
+  host: string
+  port: number
+  password: string
+}
+
+export interface MqttDeviceConfig {
+  revision: number
+  settings: Record<string, string | number | boolean>
+  appliedRevision: number | null
+  inSync: boolean
+}
+
+export interface DiscoveryCandidate {
+  mqttClientId: string
+  name: string
+  type: string
+  model: string | null
+  firmware: string | null
+  ip: string | null
+  port: number
+}
+
+export interface DiscoveryState {
+  candidates: DiscoveryCandidate[]
+  error: string | null
+}
+
+export interface TelemetryPoint {
+  metricKey: string
+  recordedAt: number
+  value: number
+}
+
+export interface DevicePhoto {
+  name: string
+  size: number
 }
 
 export interface NexusApi {
@@ -65,6 +152,53 @@ export interface NexusApi {
   }
   diagnostics: {
     get: () => Promise<Result<DiagnosticsInfo>>
+  }
+  mqtt: {
+    getSettings: () => Promise<Result<MqttConnectionSettings>>
+    configure: (settings: MqttConnectionInput) => Promise<Result<MqttDiagnostics>>
+    disconnect: () => Promise<Result<MqttDiagnostics>>
+    getStatus: () => Promise<Result<MqttDiagnostics>>
+    sendCommand: (input: {
+      deviceId: string
+      command: string
+      args?: Record<string, unknown>
+    }) => Promise<Result<MqttCommandAck>>
+    onDeviceUpdate: (listener: (device: DeviceRecord) => void) => () => void
+    provisionDevice: (deviceId: string) => Promise<Result<MqttDeviceCredentials>>
+    getDeviceConfig: (deviceId: string) => Promise<Result<MqttDeviceConfig>>
+    setDeviceConfig: (
+      input: { deviceId: string; settings: Record<string, string | number | boolean> }
+    ) => Promise<Result<MqttDeviceConfig>>
+  }
+  discovery: {
+    getCandidates: () => Promise<Result<DiscoveryState>>
+    onCandidates: (listener: (state: DiscoveryState) => void) => () => void
+  }
+  history: {
+    getDevice: (deviceId: string, hours: 6 | 24 | 168) => Promise<Result<TelemetryPoint[]>>
+  }
+  photos: {
+    list: (deviceId: string) => Promise<Result<DevicePhoto[]>>
+    preview: (deviceId: string, name: string) => Promise<Result<{ mime: string; base64: string }>>
+    upload: (deviceId: string, jpegBase64: string) => Promise<Result<{ name: string }>>
+    delete: (deviceId: string, name: string) => Promise<Result<{ deleted: boolean }>>
+  }
+  projects: {
+    types: () => Promise<Result<ProjectTypeDefinition[]>>
+    list: () => Promise<Result<ProjectRecord[]>>
+    get: (id: string) => Promise<Result<ProjectDetail>>
+    create: (input: ProjectCreateInput) => Promise<Result<ProjectRecord>>
+    update: (id: string, patch: ProjectUpdateInput) => Promise<Result<ProjectRecord>>
+    remove: (id: string) => Promise<Result<{ deleted: boolean }>>
+    exportProject: (id: string) => Promise<Result<ProjectExportResult>>
+    importProject: () => Promise<Result<ProjectImportResult>>
+  }
+  devices: {
+    list: () => Promise<Result<DeviceRecord[]>>
+    get: (id: string) => Promise<Result<DeviceRecord>>
+    create: (input: DeviceCreateInput) => Promise<Result<DeviceRecord>>
+    update: (id: string, patch: DeviceUpdateInput) => Promise<Result<DeviceRecord>>
+    remove: (id: string) => Promise<Result<{ deleted: boolean }>>
   }
   window: {
     setTheme: (theme: ResolvedTheme) => void

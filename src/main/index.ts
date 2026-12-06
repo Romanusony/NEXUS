@@ -25,8 +25,18 @@ if (!hasSingleInstanceLock) {
     app.quit()
   })
 
-  app.on('before-quit', () => {
-    nexus.shutdown()
+  let shutdownComplete = false
+  let shutdownPromise: Promise<void> | null = null
+  app.on('before-quit', (event) => {
+    if (shutdownComplete) return
+    event.preventDefault()
+    shutdownPromise ??= nexus
+      .shutdown()
+      .catch((error: unknown) => log.error('Failed to shut down NEXUS cleanly', error))
+      .finally(() => {
+        shutdownComplete = true
+        app.quit()
+      })
   })
 
   nexus.start().catch((error) => {

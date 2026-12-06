@@ -1,5 +1,20 @@
 import { app, Menu, session } from 'electron'
 import { NexusDatabase } from '../db/database'
+import { DeviceRepository } from '../repositories/device-repository'
+import { TelemetryRepository } from '../repositories/telemetry-repository'
+import { ProjectRepository } from '../repositories/project-repository'
+import { ProjectTypeRepository } from '../repositories/project-type-repository'
+import { DeviceService } from '../services/device-service'
+import { ProjectService } from '../services/project-service'
+import { MqttManager } from '../services/mqtt-manager'
+import { MqttSettingsService } from '../services/mqtt-settings-service'
+import { MqttCommandService } from '../services/mqtt-command-service'
+import { MqttCredentialsService } from '../services/mqtt-credentials-service'
+import { MqttConfigService } from '../services/mqtt-config-service'
+import { DeviceDiscoveryService } from '../services/device-discovery-service'
+import { TelemetryHistoryService } from '../services/telemetry-history-service'
+import { DevicePhotoService } from '../services/device-photo-service'
+import { BrokerSupervisor } from '../mqtt/broker-supervisor'
 import { SettingsService } from '../services/settings-service'
 import { MainWindowController } from '../windows/main-window'
 import { TrayController } from '../windows/tray'
@@ -9,6 +24,11 @@ import { log } from '../core/logger'
 export class NexusApplication {
   private database: NexusDatabase | null = null
   private settings: SettingsService | null = null
+  private projects: ProjectService | null = null
+  private devices: DeviceService | null = null
+  private mqtt: MqttManager | null = null
+  private broker: BrokerSupervisor | null = null
+  private discovery: DeviceDiscoveryService | null = null
   private mainWindow: MainWindowController | null = null
   private tray: TrayController | null = null
   private started = false
@@ -33,11 +53,64 @@ export class NexusApplication {
       contents.on('will-attach-webview', (event) => event.preventDefault())
     })
 
-    this.database = new NexusDatabase()
-    this.settings = new SettingsService(this.database)
+    const database = new NexusDatabase()
+    this.database = database
+    this.settings = new SettingsService(database)
+    const mqttSettings = new MqttSettingsService(database)
+
+    const projectTypes = new ProjectTypeRepository(database)
+    const projects = new ProjectRepository(database)
+    const devices = new DeviceRepository(database)
+    const telemetry = new TelemetryRepository(database)
+    const mqtt = new MqttManager(devices, telemetry)
+    this.mqtt = mqtt
+    const broker = new BrokerSupervisor()
+    this.broker = broker
+
+    projectTypes.seedBuiltins()
+    this.devices = new DeviceService(devices, projects)
+    this.projects = new ProjectService(this.database, projects, devices, projectTypes, this.devices)
 
     this.mainWindow = new MainWindowController(this.settings)
-    registerIpcHandlers(this.settings)
+    const mqttCommands = new MqttCommandService(
+      mqtt,
+      this.devices,
+      projects,
+      projectTypes,
+      database
+    )
+    const mqttCredentials = new MqttCredentialsService(this.devices, broker)
+    const mqttConfig = new MqttConfigService(database, this.devices, mqtt)
+    mqttConfig.start()
+    const discovery = new DeviceDiscoveryService()
+    discovery.start()
+    this.discovery = discovery
+    const history = new TelemetryHistoryService(this.devices, telemetry)
+    const photos = new DevicePhotoService(mqtt, this.devices)
+    registerIpcHandlers(
+      this.settings,
+      this.projects,
+      this.devices,
+      mqttSettings,
+      mqtt,
+      mqttCommands,
+      broker,
+      mqttCredentials,
+      mqttConfig,
+      discovery,
+      history,
+      photos
+    )
+
+    try {
+      const credentials = await mqttSettings.getCredentials()
+      if (credentials) {
+        await broker.start(credentials)
+        mqtt.start(credentials)
+      }
+    } catch (error) {
+      log.error('Unable to restore MQTT connection settings', error)
+    }
     this.mainWindow.create()
 
     this.tray = new TrayController(this.mainWindow)
@@ -53,12 +126,20 @@ export class NexusApplication {
     this.mainWindow?.show()
   }
 
-  shutdown(): void {
+  async shutdown(): Promise<void> {
     if (!this.started) {
       return
     }
+    this.started = false
 
     this.mainWindow?.setQuitting(true)
+    try {
+      await this.mqtt?.disconnect()
+      await this.broker?.stop()
+      this.discovery?.stop()
+    } catch (error) {
+      log.error('Unable to stop MQTT cleanly', error)
+    }
     this.mainWindow?.destroy()
     this.mainWindow = null
 
@@ -68,8 +149,11 @@ export class NexusApplication {
     this.database?.close()
     this.database = null
     this.settings = null
-    this.started = false
-
+    this.projects = null
+    this.devices = null
+    this.mqtt = null
+    this.broker = null
+    this.discovery = null
     log.info('NEXUS stopped')
   }
 }

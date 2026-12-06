@@ -2,8 +2,14 @@ import { app } from 'electron'
 import { statSync } from 'node:fs'
 import type { DiagnosticsInfo, DiagnosticsProcess } from '@shared/types/ipc'
 import { getDatabasePath } from '../core/paths'
+import type { MqttManager } from './mqtt-manager'
+import { findMosquitto } from '../mqtt/mosquitto'
+import type { BrokerSupervisor } from '../mqtt/broker-supervisor'
 
-export async function getDiagnostics(): Promise<DiagnosticsInfo> {
+export async function getDiagnostics(
+  mqtt: MqttManager,
+  broker: BrokerSupervisor
+): Promise<DiagnosticsInfo> {
   const memory = await process.getProcessMemoryInfo()
   const cpu = process.getCPUUsage()
 
@@ -26,6 +32,8 @@ export async function getDiagnostics(): Promise<DiagnosticsInfo> {
     }
   }
 
+  const mqttInfo = mqtt.getDiagnostics(Boolean(findMosquitto()), broker.isManaged())
+
   return {
     timestamp: Date.now(),
     uptimeSeconds: process.uptime(),
@@ -38,6 +46,7 @@ export async function getDiagnostics(): Promise<DiagnosticsInfo> {
     processes,
     databasePath,
     databaseSizeBytes,
-    mqttStatus: 'not-configured'
+    mqttStatus: mqttInfo.status,
+    mqtt: mqttInfo
   }
 }

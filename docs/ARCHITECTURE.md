@@ -6,7 +6,11 @@
 
 ---
 
-## 1. Audit initial
+## 1. Audit initial (historique, avant l’implémentation)
+
+Cette section décrit l’état du dossier avant le démarrage du développement ;
+elle ne reflète plus l’état actuel. Voir `README.md` et `docs/ROADMAP.md` pour
+l’avancement présent.
 
 ### 1.1 État du dossier
 
@@ -333,7 +337,7 @@ nexus/
 | MQTT                | `mqtt` (MQTT.js)                     | Client unique, reconnexion, QoS, LWT                    |
 | Broker              | Mosquitto                            | Demandé, léger, éprouvé, local                          |
 | SQLite              | `node:sqlite` (intégré)              | Synchrone, transactions, WAL, aucune compilation native |
-| Graphiques          | Recharts (chargé à la demande)       | Composants React, intégration simple                    |
+| Graphiques          | SVG natif pour séries temporelles    | Évite une dépendance de graphe pour les premières vues  |
 | Grille dashboard    | `react-grid-layout`                  | Déplacement/redimensionnement fiables                   |
 | Découverte          | `bonjour-service`                    | mDNS en Node, sans service externe                      |
 | Journal             | `electron-log`                       | Rotation, fichiers, erreurs renderer                    |
@@ -473,6 +477,36 @@ routeur central reste le seul point d'entrée.
 - Surveillance : test TCP, redémarrage avec backoff, arrêt propre à la fermeture.
 - Port par défaut 1883, modifiable. Détection de conflit de port.
 - Mode « broker externe » prévu pour un service Windows existant.
+
+### 7.4 Implémentation de la phase 4
+
+- Diagnostics enregistre l’URL, le nom d’utilisateur et le mot de passe MQTT ;
+  le mot de passe est chiffré par `safeStorage` (DPAPI) et n’est jamais renvoyé
+  au renderer après l’enregistrement.
+- Si l’adresse est loopback et que le port est libre, `BrokerSupervisor`
+  démarre Mosquitto avec `allow_anonymous false`, un `password_file`, un fichier
+  ACL et une écoute limitée à loopback et aux IPv4 privées détectées. Il ne
+  modifie pas le pare-feu Windows.
+- Si le port est déjà utilisé, NEXUS considère le broker comme externe et tente
+  de s’y connecter avec les identifiants saisis. Son démarrage et ses comptes
+  ne sont alors pas gérés par NEXUS.
+- Le compte applicatif peut lire/écrire `nexus/v1/#`. Depuis une fiche projet,
+  un compte appareil peut être créé ou renouvelé ; son mot de passe aléatoire
+  est affiché une seule fois. L’ACL `pattern readwrite nexus/v1/%u/#` limite cet
+  utilisateur à ses propres topics.
+- `MqttManager` centralise la connexion, les six abonnements, la validation
+  Zod, les compteurs, le débit maximal de 20 messages/s par appareil et la
+  mise à jour des appareils dans SQLite. Les commandes attendent un ACK QoS 1,
+  réessaient deux fois et journalisent le résultat sans les arguments.
+- L’interface Diagnostics affiche la connexion, l’état de Mosquitto, les
+  compteurs, les erreurs, le dernier message et les abonnements.
+
+La configuration désirée/appliquée est persistée par appareil et republiée à la
+reconnexion ; l’interface suit la révision confirmée. La découverte mDNS annonce
+les candidats dans Appareils et permet leur association à un projet avant le
+provisionnement MQTT. La phase 4 est terminée sur le simulateur ; la validation
+avec ESP32 réel et la gestion d’historique de télémétrie relèvent des phases
+suivantes.
 
 ---
 
@@ -624,7 +658,7 @@ PRAGMA temp_store = MEMORY;
 | Table                | Rôle                                    |
 | -------------------- | --------------------------------------- |
 | `schema_migrations`  | Version du schéma                       |
-| `settings`           | Paramètres clé/valeur                   |
+| `app_settings`       | Paramètres clé/valeur                   |
 | `project_types`      | Types intégrés et personnalisés         |
 | `projects`           | Projets                                 |
 | `devices`            | Appareils physiques                     |
@@ -644,6 +678,10 @@ PRAGMA temp_store = MEMORY;
 | `backups`            | Sauvegardes                             |
 | `mdns_candidates`    | Appareils découverts non associés       |
 
+Implémentées à ce jour : `schema_migrations`, `app_settings`, `project_types`,
+`projects` et `devices`. Les autres tables suivent leur phase respective ; les
+migrations sont versionnées et appliquées automatiquement au démarrage.
+
 ### 10.3 Extrait de schéma
 
 ```sql
@@ -652,7 +690,7 @@ CREATE TABLE projects (
   type_id       TEXT NOT NULL REFERENCES project_types(id),
   name          TEXT NOT NULL,
   description   TEXT NOT NULL DEFAULT '',
-  icon          TEXT NOT NULL DEFAULT 'generic',
+  icon          TEXT NOT NULL DEFAULT 'cpu',
   config_json   TEXT NOT NULL DEFAULT '{}',
   created_at    INTEGER NOT NULL,
   updated_at    INTEGER NOT NULL,
@@ -851,7 +889,7 @@ Ces chiffres sont des cibles. La page diagnostic affichera les valeurs réelles.
 - **IPC groupé** : les valeurs live sont envoyées par lots de 100 ms maximum.
 - **Sélecteurs Zustand** et `useSyncExternalStore` avec égalité personnalisée.
 - **Widgets mémoïsés**, grille non interactive hors mode édition.
-- **Chargement paresseux** des routes, de Recharts, des pages lourdes.
+- **Chargement paresseux** des routes et des pages lourdes.
 - **Bundle widget séparé**.
 - **Historique décimé** avant envoi au renderer (max 500 points par graphique).
 - **SQLite** : WAL, index, transactions groupées, rétention.
@@ -1046,6 +1084,7 @@ une base validée.
 7. **Widgets Windows** : fenêtres flottantes + panneau tray, sans intégration
    native au bureau Windows 11 (limite technique). **Retenu par défaut.**
 
-Les points 2 à 7 restent révisables avant leur phase respective. Le socle de la
-phase 2 est implémenté : Electron + React + TypeScript strict + Tailwind,
-preload sécurisé, IPC validé, SQLite, thèmes, tray, réglages et diagnostics.
+Les points 2 à 7 restent révisables avant leur phase respective. Les phases 2
+et 3 sont implémentées : Electron + React + TypeScript strict + Tailwind,
+preload sécurisé, IPC validé, SQLite, thèmes, tray, réglages, diagnostics, ainsi
+que le registre de types, les projets et les appareils avec import/export JSON.

@@ -1,0 +1,110 @@
+import type { DatabaseSync } from 'node:sqlite'
+
+export interface Migration {
+  version: number
+  name: string
+  up: (db: DatabaseSync) => void
+}
+
+export const migrations: Migration[] = [
+  {
+    version: 1,
+    name: 'app_settings',
+    up: (db) => {
+      db.exec(`
+        CREATE TABLE IF NOT EXISTS app_settings (
+          key TEXT PRIMARY KEY,
+          value TEXT NOT NULL,
+          updated_at INTEGER NOT NULL
+        );
+      `)
+    }
+  },
+  {
+    version: 2,
+    name: 'projects_and_devices',
+    up: (db) => {
+      db.exec(`
+        CREATE TABLE IF NOT EXISTS project_types (
+          id              TEXT PRIMARY KEY,
+          version         INTEGER NOT NULL,
+          name            TEXT NOT NULL,
+          description     TEXT NOT NULL DEFAULT '',
+          icon            TEXT NOT NULL,
+          category        TEXT NOT NULL,
+          definition_json TEXT NOT NULL,
+          builtin         INTEGER NOT NULL DEFAULT 0,
+          created_at      INTEGER NOT NULL,
+          updated_at      INTEGER NOT NULL
+        );
+
+        CREATE TABLE IF NOT EXISTS projects (
+          id           TEXT PRIMARY KEY,
+          type_id      TEXT NOT NULL REFERENCES project_types(id),
+          name         TEXT NOT NULL,
+          description  TEXT NOT NULL DEFAULT '',
+          icon         TEXT NOT NULL DEFAULT 'cpu',
+          config_json  TEXT NOT NULL DEFAULT '{}',
+          created_at   INTEGER NOT NULL,
+          updated_at   INTEGER NOT NULL,
+          archived_at  INTEGER
+        );
+
+        CREATE TABLE IF NOT EXISTS devices (
+          id              TEXT PRIMARY KEY,
+          project_id      TEXT REFERENCES projects(id) ON DELETE SET NULL,
+          name            TEXT NOT NULL,
+          mqtt_client_id  TEXT NOT NULL UNIQUE,
+          ip              TEXT,
+          mac             TEXT,
+          model           TEXT,
+          firmware        TEXT,
+          status          TEXT NOT NULL DEFAULT 'unknown',
+          last_seen_at    INTEGER,
+          last_state_json TEXT,
+          created_at      INTEGER NOT NULL,
+          updated_at      INTEGER NOT NULL
+        );
+
+        CREATE INDEX IF NOT EXISTS idx_devices_project ON devices(project_id);
+        CREATE INDEX IF NOT EXISTS idx_devices_status ON devices(status);
+        CREATE INDEX IF NOT EXISTS idx_projects_type ON projects(type_id);
+      `)
+    }
+  },
+  {
+    version: 3,
+    name: 'mqtt_command_log',
+    up: (db) => {
+      db.exec(`
+        CREATE TABLE IF NOT EXISTS command_log (
+          id           TEXT PRIMARY KEY,
+          device_id    TEXT REFERENCES devices(id) ON DELETE SET NULL,
+          command      TEXT NOT NULL,
+          status       TEXT NOT NULL CHECK (status IN ('pending', 'succeeded', 'failed')),
+          created_at   INTEGER NOT NULL,
+          completed_at INTEGER
+        );
+        CREATE INDEX IF NOT EXISTS idx_command_log_device_created
+          ON command_log(device_id, created_at DESC);
+      `)
+    }
+  },
+  {
+    version: 4,
+    name: 'telemetry_history',
+    up: (db) => {
+      db.exec(`
+        CREATE TABLE IF NOT EXISTS telemetry_history (
+          device_id   TEXT NOT NULL REFERENCES devices(id) ON DELETE CASCADE,
+          metric_key  TEXT NOT NULL,
+          value       REAL NOT NULL,
+          recorded_at INTEGER NOT NULL,
+          PRIMARY KEY (device_id, metric_key, recorded_at)
+        );
+        CREATE INDEX IF NOT EXISTS idx_telemetry_history_device_time
+          ON telemetry_history(device_id, recorded_at DESC);
+      `)
+    }
+  }
+]

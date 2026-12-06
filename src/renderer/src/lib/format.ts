@@ -34,6 +34,33 @@ export function formatTime(timestamp: number): string {
   }).format(timestamp)
 }
 
+export function formatDateTime(timestamp: number): string {
+  return new Intl.DateTimeFormat('fr-FR', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit'
+  }).format(timestamp)
+}
+
+export function formatRelativeTime(timestamp: number): string {
+  const deltaSeconds = Math.round((Date.now() - timestamp) / 1000)
+  if (deltaSeconds < 60) {
+    return "à l'instant"
+  }
+  const minutes = Math.round(deltaSeconds / 60)
+  if (minutes < 60) {
+    return `il y a ${minutes} min`
+  }
+  const hours = Math.round(minutes / 60)
+  if (hours < 24) {
+    return `il y a ${hours} h`
+  }
+  const days = Math.round(hours / 24)
+  return `il y a ${days} j`
+}
+
 export function formatDate(timestamp: number): string {
   return new Intl.DateTimeFormat('fr-FR', {
     weekday: 'long',

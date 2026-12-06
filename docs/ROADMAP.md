@@ -1,7 +1,7 @@
 # NEXUS — Feuille de route de développement
 
-> **Statut : Phase 2 terminée — socle applicatif lançable.**
-> Prochaine étape : phase 3 (projets et appareils), puis phase 4 (MQTT).
+> **Statut : Phase 5 en cours.** La phase 4 est terminée ; les mesures MQTT,
+> leur historique local et les premiers graphiques météo sont implémentés.
 > Les critères d'acceptation ci-dessous servent de contrat pour chaque étape.
 
 ---
@@ -112,25 +112,30 @@ production.
 
 ---
 
-## Phase 3 — Projets et appareils
+## Phase 3 - Projets et appareils
 
-**Objectif :** gérer le cycle de vie complet des projets et appareils, sans MQTT.
+**Statut : terminée.** Gestion locale complète des projets et appareils, sans MQTT.
 
 ### Tâches
 
-- [ ] Registre de types de projets (intégrés + personnalisés).
-- [ ] CRUD projets : créer, modifier, archiver, supprimer.
-- [ ] CRUD appareils : ajouter, modifier, associer à un projet, supprimer.
-- [ ] Fiche projet avec les champs définis.
-- [ ] Fiche appareil avec états et « non disponible » explicite.
-- [ ] Validation Zod de toutes les entrées.
-- [ ] Persistance SQLite et migrations.
-- [ ] Page liste avec recherche, filtres et états vides.
-- [ ] Formulaire de création avec choix du type et de l'icône.
-- [ ] Suppression avec confirmation et conséquences expliquées.
-- [ ] Import/export JSON d'un projet (structure de base).
-- [ ] Tests unitaires des repositories et des schémas.
-- [ ] Tests d'intégration SQLite en mémoire.
+- [x] Registre de types de projets intégrés (les types personnalisés arrivent en
+      phase 8).
+- [x] CRUD projets : créer, modifier, supprimer. L'archivage est reporté à la
+      phase d'historique.
+- [x] CRUD appareils : ajouter, modifier, associer à un projet, supprimer.
+- [x] Fiche projet avec description, type, dates, appareils et capacités du
+      modèle.
+- [x] Fiche appareil avec identifiant MQTT, réseau, modèle, firmware et état
+      explicite (« Inconnu » tant que MQTT n'est pas connecté).
+- [x] Validation Zod de toutes les entrées IPC.
+- [x] Persistance SQLite et migrations versionnées (`schema_migrations`).
+- [x] Page liste avec recherche, filtre par projet et états vides.
+- [x] Formulaire de création avec choix du type et de l'icône.
+- [x] Suppression avec confirmation et conséquences expliquées.
+- [x] Import/export JSON d'un projet avec ses appareils (dialogue natif).
+- [x] Tests unitaires des schémas, du catalogue et des migrations.
+- [x] Tests d'intégration SQLite en mémoire (contraintes et `ON DELETE SET
+NULL`).
 
 ### Critères d'acceptation
 
@@ -141,6 +146,12 @@ production.
 - Aucune donnée inventée n'est affichée.
 - Les tests passent.
 
+**Vérifié le 5 décembre 2026 :** typecheck, lint, 29 tests et build passent. Un
+test de bout en bout par le protocole DevTools a validé la création, la mise à
+jour, les conflits d'identifiant MQTT, la validation d'IP, le détail de projet,
+la navigation et le nettoyage via l'API IPC réelle. Le parcours de création par
+les formulaires (projet puis appareil) a également été validé dans l'interface.
+
 ---
 
 ## Phase 4 — Gestionnaire MQTT central et broker
@@ -148,22 +159,32 @@ production.
 **Objectif :** connecter NEXUS à Mosquitto et valider le contrat avec un
 simulateur, avant tout ESP32.
 
+**Statut : terminée.** Les vérifications locales couvrent le broker, les ACL,
+les flux simulés, les commandes, les configurations versionnées, le LWT, la
+reconnexion, les garde-fous et la découverte mDNS.
+
 ### Tâches
 
-- [ ] Assistant de détection/configuration de Mosquitto.
-- [ ] Génération de la configuration, du fichier `passwd` et des ACL.
-- [ ] `BrokerSupervisor` : démarrage, arrêt, surveillance, redémarrage.
-- [ ] `MqttManager` : connexion unique, reconnexion, états, compteurs.
-- [ ] Abonnements de base par wildcards.
-- [ ] Routeur de topics et registre de handlers.
-- [ ] Validation Zod des payloads.
-- [ ] `PresenceService` : LWT, `lastSeen`, stale/offline, tick unique.
-- [ ] `CommandService` : UUID, QoS 1, ACK, timeout, tentatives.
-- [ ] Gestion de la configuration désirée/appliquée.
-- [ ] Simulateur d'appareil (Node ou Python) avec scénarios.
-- [ ] Journalisation MQTT avec secrets masqués.
-- [ ] Page Diagnostic MQTT : état, messages, erreurs, dernier message.
-- [ ] Tests : connexion, perte, reconnexion, message invalide, saturation.
+- [x] Assistant de détection/configuration de Mosquitto dans Diagnostics.
+- [x] Génération de la configuration, du fichier `passwd` et des ACL.
+- [x] `BrokerSupervisor` : démarrage/arrêt, détection de port occupé et cinq reprises progressives.
+- [x] `MqttManager` : connexion unique, reconnexion, états, compteurs.
+- [x] Abonnements de base par wildcards.
+- [x] Routage des cinq topics principaux et des échanges photo MQTT.
+- [x] Validation Zod des payloads et garde-fous de taille, profondeur et débit.
+- [x] Présence : LWT, `lastSeen`, états stale/offline, tick unique.
+- [x] Commandes : UUID, QoS 1, ACK, timeout, deux tentatives et trace sans arguments.
+- [x] Configuration désirée/appliquée : JSON borné, révision persistée, publication QoS 1 retenue, republication à la reconnexion, interface et rapprochement des révisions confirmées.
+- [x] Simulateur ESP32 Node avec télémétrie, LWT, commandes et configuration.
+- [x] Journalisation MQTT sans identifiants ni payloads.
+- [x] Page Diagnostic MQTT : état, messages, erreurs, abonnements et dernier message.
+- [x] Tests unitaires des schémas MQTT.
+- [x] Contrôle d’intégration Mosquitto : authentification, ACL, télémétrie, commande/ACK, configuration désirée/appliquée, LWT et reconnexion après redémarrage du broker.
+- [x] Tests unitaires runtime du rejet JSON invalide/trop volumineux et de la limite de 20 messages/s/appareil.
+- [x] Garde-fous vérifiés sur le routage de `MqttManager` ; le contrôle Mosquitto valide les échanges de protocole et la reconnexion.
+- [x] Provisionnement d’un compte par appareil, avec ACL `nexus/v1/%u/#` et mot de passe présenté une seule fois.
+- [x] Découverte mDNS `_nexus._tcp` et association d’un candidat à un projet avant provisionnement MQTT.
+- [x] Test local d’annonce et découverte d’un service `_nexus._tcp` simulé.
 
 ### Critères d'acceptation
 
@@ -174,7 +195,7 @@ simulateur, avant tout ESP32.
 - Une commande reçoit un ACK et est journalisée.
 - Une commande sans ACK échoue proprement après timeout.
 - Les messages invalides sont rejetés sans crash.
-- Les cinq abonnements de base sont visibles dans le diagnostic.
+- Les six abonnements de base sont visibles dans le diagnostic.
 - Aucune connexion MQTT n'est créée dans le renderer.
 
 ---
@@ -183,18 +204,23 @@ simulateur, avant tout ESP32.
 
 **Objectif :** premier projet réel validant toute l'architecture.
 
+**Statut : en cours — affichage des mesures MQTT en direct.**
+
 ### Tâches
 
-- [ ] Type de projet `weather-station` intégré.
-- [ ] Métriques : température, humidité, pression, luminosité (selon capteurs).
-- [ ] Page dédiée : valeurs actuelles, état des capteurs, dernière communication.
-- [ ] Configuration : intervalle, offsets, topics.
-- [ ] Commandes : intervalle, redémarrage, calibration (selon firmware).
-- [ ] Historique SQLite et agrégats.
-- [ ] Graphiques Recharts chargés à la demande.
-- [ ] Sélection de plage horaire, décimation, unités.
+- [x] Type de projet `weather-station` intégré au catalogue.
+- [x] Type `photo-frame` pour le cadre ESP32-S3, avec état, télémétrie et commandes déclarées.
+- [x] Métriques déclarées : température, humidité, pression, luminosité (selon capteurs).
+- [x] Valeurs reçues et heure de dernière mesure affichées dans la fiche projet ; état du capteur visible dans la liste des appareils.
+- [x] Réglages météo : intervalle de mesure et corrections température/humidité ; topics fixes versionnés par le protocole.
+- [x] Commandes simulées : intervalle et redémarrage avec ACK ; les réglages persistants passent par `config`.
+- [ ] Calibration par commande, à définir selon le firmware réel.
+- [x] Historique SQLite avec agrégation par minute, cinq minutes ou trente minutes selon la période.
+- [x] Graphiques SVG natifs pour température et humidité, avec périodes 6 h, 24 h et 7 j.
+- [x] Sélection 6 h / 24 h / 7 j, agrégation des points selon la période et unités par métrique.
 - [ ] Alertes de base (seuils) réutilisant le moteur d'automatisations.
-- [ ] Firmware ESP32 de référence (ou simulator si matériel indisponible).
+- [x] Simulateur Node publiant la température et l’humidité selon le protocole NEXUS.
+- [x] Copie de firmware du cadre photo avec Wi-Fi AP + station, MQTT, présence, télémétrie et commandes NEXUS.
 - [ ] Test avec ESP32 réel si disponible.
 - [ ] Documentation de branchement et de configuration.
 

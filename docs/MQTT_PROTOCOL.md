@@ -1,6 +1,6 @@
 # NEXUS — Protocole MQTT
 
-> **Statut : spécification à valider — Phase 1.**
+> **Statut : contrat versionné v1 — phase 4 terminée, phase 5 en cours.**
 > Ce document définit le contrat entre NEXUS, le broker Mosquitto local et les
 > appareils ESP32. Il est volontairement versionné pour permettre des évolutions
 > sans casser les appareils déjà déployés.
@@ -91,7 +91,7 @@ configuration, sans attendre la prochaine publication.
 
 ## 4. Abonnements de NEXUS
 
-NEXUS ne crée pas un abonnement par appareil. Il utilise cinq abonnements de
+NEXUS ne crée pas un abonnement par appareil. Il utilise six abonnements de
 base par wildcards :
 
 | Abonnement                | QoS | Usage                         |
@@ -101,10 +101,11 @@ base par wildcards :
 | `nexus/v1/+/event`        | 1   | Boutons, alertes, événements  |
 | `nexus/v1/+/command/ack`  | 1   | Acquittements                 |
 | `nexus/v1/+/config/state` | 1   | Configuration appliquée       |
+| `nexus/v1/+/photos/#`     | 1   | Réponses et transfert photo   |
 
 Un type de projet peut déclarer des topics supplémentaires. Ils sont ajoutés au
 routeur avec un compteur de références, puis désabonnés après 30 secondes sans
-utilisation. Les cinq abonnements de base restent actifs tant que MQTT est
+utilisation. Les six abonnements de base restent actifs tant que MQTT est
 connecté.
 
 ---
@@ -165,11 +166,37 @@ Message de connexion (retenu) :
   "mac": "AA:BB:CC:DD:EE:FF",
   "model": "ESP32-WROOM-32",
   "fw": "1.2.0",
+  "capabilities": {
+    "metrics": [
+      { "key": "temperature", "label": "Température", "unit": "°C", "precision": 1 }
+    ],
+    "commands": [
+      { "key": "set_interval", "label": "Intervalle", "kind": "number", "unit": "s" },
+      { "key": "restart", "label": "Redémarrer", "kind": "action" }
+    ],
+    "widgets": ["temperature"]
+  },
   "rssi": -62,
   "uptime": 12345,
   "ts": 1764940800000
 }
 ```
+
+`capabilities` est facultatif. Lorsqu'il est publié, il décrit les capacités de
+l'appareil lui-même, sans dépendre du projet auquel il est associé :
+
+- `metrics` décrit les clés envoyées dans `telemetry.values` (`key`, `label`,
+  `unit`, `precision`) ;
+- `commands` décrit les commandes auxquelles l'appareil sait répondre (`key`,
+  `label`, `kind` : `action`, `boolean` ou `number`, et `unit` facultative) ;
+- `widgets` décrit les widgets adaptés à son interface.
+
+NEXUS affiche ces capacités annoncées par l'appareil en priorité. Les projets
+continuent de fournir des valeurs par défaut pour les anciens appareils qui ne
+publient pas encore ce champ. Pour ajouter un nouveau matériel, son firmware
+publie ses propres capacités dans `state`, ses valeurs dans `telemetry` et
+s'abonne à `command` pour exécuter les commandes annoncées. Le même contrat
+fonctionne pour les capteurs, écrans, boutons et actionneurs.
 
 Last Will (retenu, publié par le broker en cas de déconnexion brutale) :
 
@@ -224,6 +251,12 @@ Topic : `nexus/v1/<deviceId>/command`
   la commande comme échouée ;
 - une commande peut être « fire-and-forget » si le type le déclare, mais l'ACK
   est recommandé.
+
+Pour le type `weather-station`, `set_interval` attend `args.seconds` en secondes
+(le formulaire NEXUS peut aussi envoyer `args.value`). La valeur doit être un
+entier de 1 à 3600. `restart` demande un redémarrage du firmware. Ces commandes
+ne sont appliquées que si le firmware les prend en charge ; les réglages
+persistants utilisent de préférence le topic `config`.
 
 ### 5.5 Acquittement
 
@@ -286,10 +319,46 @@ Topic appliqué (retenu) : `nexus/v1/<deviceId>/config/state`
 }
 ```
 
-La structure de `settings` est définie par le type de projet. NEXUS valide avant
-publication. L'appareil applique, puis republie l'état avec la même révision. Si
-la révision ne correspond pas, NEXUS considère la configuration comme non
-appliquée.
+NEXUS stocke la configuration désirée et sa révision par appareil. L'interface
+permet de modifier un objet plat contenant au plus 50 valeurs (chaînes, nombres
+finis ou booléens), puis publie le message en QoS 1 retenu. La connexion
+MQTT republie aussi les configurations désirées après reconnexion. L'appareil
+applique, puis republie l'état avec `applied: true` et la même révision. NEXUS
+affiche la configuration comme synchronisée uniquement si cette révision
+correspond à la révision désirée.
+
+Pour un projet `weather-station`, la fiche propose les clés `report_interval_seconds`
+(1 à 3600), `temperature_offset_c` (-50 à 50) et `humidity_offset_pct` (-100 à
+100). Les topics restent ceux du protocole versionné et ne sont pas modifiables
+par appareil.
+
+### 5.7 Gestion des photos sur MQTT
+
+La gestion des photos du cadre utilise le broker MQTT local. NEXUS ne contacte
+pas de serveur HTTP sur l'ESP32. Les appareils sans stockage d'images n'ont pas
+à implémenter ces topics.
+
+NEXUS envoie les opérations sur `nexus/v1/<deviceId>/photos/request` avec un
+identifiant UUID `id`, `schema: 1` et une action :
+
+```json
+{"schema":1,"id":"<uuid>","action":"list","offset":0,"limit":8}
+```
+
+Le cadre répond sur `photos/response`. La liste est paginée (8 photos par page)
+et contient le nom et la taille de chaque fichier. `delete` prend un champ
+`name`; `preview` prend le même champ et répond d'abord avec la taille, le format
+et le nombre de blocs, puis avec les blocs binaires sur
+`photos/preview/<uuid>/<index>`, puis un message `phase: "done"`. Les blocs font
+au plus 768 octets et les aperçus sont limités à 8 Mo.
+
+Pour l'envoi, NEXUS commence par envoyer `action: "upload_start"` avec la taille
+et le nombre de blocs. Après l'acquittement, les blocs JPEG bruts de 768 octets
+maximum sont envoyés en QoS 1 sur `photos/upload/<uuid>/<index>`. NEXUS termine
+par `action: "upload_finish"`; le cadre vérifie la taille et la signature JPEG,
+enregistre sur la carte SD et confirme le nom du fichier. La taille maximale
+d'envoi est de 1,5 Mo. Les réponses des opérations reviennent sur
+`photos/response` avec le même UUID et `ok: true` ou `ok: false`.
 
 ---
 
@@ -364,7 +433,7 @@ L'interface affiche toujours un libellé en plus de la couleur :
 ### 7.3 Reconnexion
 
 - Backoff exponentiel avec jitter : 1 s, 2 s, 4 s… jusqu'à 60 s.
-- Réabonnement explicite des cinq topics de base après connexion.
+- Réabonnement explicite des six topics de base après connexion.
 - Les commandes en attente sont annulées et marquées échouées si la connexion
   tombe ; l'utilisateur peut les relancer.
 - L'état de connexion est publié dans l'interface (connecté, reconnexion,
@@ -395,6 +464,12 @@ découverte ne remplace pas l'authentification MQTT : un appareil découvert doi
 être associé à un projet et recevoir des identifiants. L'ajout manuel (ID,
 adresse IP) reste disponible si mDNS est bloqué par le réseau ou le pare-feu.
 
+L’application écoute `_nexus._tcp` dans le processus principal et lit les TXT
+`id`, `type`, `model` et `fw`. Un candidat n’est pas enregistré automatiquement :
+l’utilisateur l’associe à un projet dans Appareils, puis génère ses identifiants
+MQTT depuis la fiche du projet. Si mDNS est filtré par Windows ou le point
+d’accès, l’ajout manuel reste disponible.
+
 ---
 
 ## 9. Sécurité du broker
@@ -402,8 +477,6 @@ adresse IP) reste disponible si mDNS est bloqué par le réseau ou le pare-feu.
 ### 9.1 Configuration Mosquitto type
 
 ```conf
-per_listener_settings true
-
 listener 1883 0.0.0.0
 allow_anonymous false
 password_file C:/ProgramData/NEXUS/mosquitto/passwd
@@ -532,6 +605,26 @@ Avant de disposer d'un ESP32, un simulateur Node ou Python permettra de tester :
 
 Le simulateur utilisera exactement les mêmes topics et payloads que le firmware,
 afin de valider le contrat avant le matériel réel.
+
+Le simulateur disponible est `scripts/mqtt-simulator.mjs`. Il accepte le nom
+d'utilisateur par option ou variable d'environnement et demande le mot de passe
+sans l'afficher dans un terminal interactif (ou le lit depuis
+`NEXUS_MQTT_PASSWORD` en mode non interactif), jamais depuis les arguments de commande. Il publie un état
+retenu avec LWT et une télémétrie périodique. Il applique les corrections et
+l'intervalle de la configuration météo, ainsi que les commandes `set_interval`
+et `restart`, puis renvoie un ACK de succès ou d'erreur. Le redémarrage est
+simulé dans le processus (réinitialisation du compteur et de l'uptime), sans
+redémarrer le processus Node.
+
+Le broker géré par NEXUS utilise un compte applicatif chiffré, un mot de passe
+Mosquitto haché, et une ACL qui limite chaque utilisateur d’appareil à
+`nexus/v1/%u/#`. NEXUS n’ajoute aucune règle au pare-feu Windows. L’utilisateur
+doit vérifier l’autorisation du profil réseau privé avant de connecter un ESP32.
+
+**Limites restantes :** la validation avec un ESP32 réel reste à faire. Les
+garde-fous sont vérifiés par tests unitaires sur le routage de `MqttManager`, et
+le protocole par intégration Mosquitto avec des clients simulés. Pour un broker
+externe, la gestion des comptes reste à la charge de l’administrateur du broker.
 
 ---
 

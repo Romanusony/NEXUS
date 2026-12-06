@@ -2,6 +2,7 @@ import { ipcMain, type IpcMainInvokeEvent } from 'electron'
 import { ZodError, type ZodType } from 'zod'
 import type { IpcChannel } from '@shared/constants/channels'
 import type { Result } from '@shared/types/ipc'
+import { AppError } from '../core/errors'
 import { log } from '../core/logger'
 import { isTrustedSender } from './guard'
 
@@ -31,6 +32,13 @@ export function handle<TInput, TOutput>(
             code: 'VALIDATION_ERROR',
             message: error.issues.map((issue) => issue.message).join(' ')
           }
+        }
+      }
+
+      if (error instanceof AppError) {
+        return {
+          ok: false,
+          error: { code: error.code, message: error.message }
         }
       }
 
