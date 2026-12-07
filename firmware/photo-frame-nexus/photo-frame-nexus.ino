@@ -81,9 +81,9 @@ constexpr size_t NEXUS_PHOTO_CHUNK_BYTES = 768;
 // Le compte MQTT est partagé : recopie l’utilisateur et le mot de passe affichés
 // dans NEXUS → Diagnostics → Compte MQTT partagé des ESP32.
 // Seul FRAME_DEVICE_ID doit être unique pour chaque appareil.
-#define FRAME_WIFI_SSID "Livebox-9530"
+#define FRAME_WIFI_SSID "REMPLACE_PAR_LE_NOM_DU_WIFI"
 #define FRAME_WIFI_PASSWORD "REMPLACE_PAR_LE_MOT_DE_PASSE_WIFI"
-#define FRAME_MQTT_HOST "192.168.1.21" // IP locale du PC NEXUS, pas localhost
+#define FRAME_MQTT_HOST "192.168.1.100" // IP locale du PC NEXUS, pas localhost
 #define FRAME_MQTT_PORT 1884
 #define FRAME_DEVICE_ID "cadre-photo-01"
 #define FRAME_MQTT_USERNAME "REMPLACE_PAR_L_UTILISATEUR_PARTAGE"
