@@ -22,6 +22,8 @@ import type { DevicePhotoService } from '../services/device-photo-service'
 import type { SerialManager } from '../services/serial-manager'
 import { registerDashboardHandlers } from './handlers/dashboards'
 import type { DashboardService } from '../services/dashboard-service'
+import { registerAlertHandlers } from './handlers/alerts'
+import type { AlertService } from '../services/alert-service'
 
 export function registerIpcHandlers(
   settings: SettingsService,
@@ -37,7 +39,8 @@ export function registerIpcHandlers(
   history: TelemetryHistoryService,
   photos: DevicePhotoService,
   serial: SerialManager,
-  dashboards: DashboardService
+  dashboards: DashboardService,
+  alerts: AlertService
 ): void {
   registerAppHandlers(mqtt, broker)
   registerSettingsHandlers(settings)
@@ -49,4 +52,5 @@ export function registerIpcHandlers(
   registerHistoryHandlers(history)
   registerPhotoHandlers(photos)
   registerDashboardHandlers(dashboards)
+  registerAlertHandlers(alerts)
 }

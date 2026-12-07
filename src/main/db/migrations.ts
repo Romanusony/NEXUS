@@ -137,5 +137,39 @@ export const migrations: Migration[] = [
         CREATE INDEX IF NOT EXISTS idx_dashboards_default ON dashboards(is_default);
       `);
     }
+  },
+  {
+    version: 7,
+    name: 'alert_rules_and_events',
+    up: (db) => {
+      db.exec(`
+        CREATE TABLE IF NOT EXISTS alert_rules (
+          id          TEXT PRIMARY KEY,
+          device_id   TEXT NOT NULL REFERENCES devices(id) ON DELETE CASCADE,
+          metric_key  TEXT NOT NULL,
+          operator    TEXT NOT NULL CHECK (operator IN ('gt', 'gte', 'lt', 'lte')),
+          threshold   REAL NOT NULL,
+          enabled     INTEGER NOT NULL DEFAULT 1,
+          created_at  INTEGER NOT NULL,
+          updated_at  INTEGER NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS idx_alert_rules_device ON alert_rules(device_id);
+
+        CREATE TABLE IF NOT EXISTS alert_events (
+          id           TEXT PRIMARY KEY,
+          rule_id      TEXT NOT NULL REFERENCES alert_rules(id) ON DELETE CASCADE,
+          device_id    TEXT NOT NULL REFERENCES devices(id) ON DELETE CASCADE,
+          metric_key   TEXT NOT NULL,
+          operator     TEXT NOT NULL,
+          threshold    REAL NOT NULL,
+          value        REAL NOT NULL,
+          triggered_at INTEGER NOT NULL,
+          resolved_at  INTEGER
+        );
+        CREATE INDEX IF NOT EXISTS idx_alert_events_rule ON alert_events(rule_id, triggered_at DESC);
+        CREATE INDEX IF NOT EXISTS idx_alert_events_time ON alert_events(triggered_at DESC);
+        CREATE INDEX IF NOT EXISTS idx_alert_events_device ON alert_events(device_id, triggered_at DESC);
+      `);
+    }
   }
 ]

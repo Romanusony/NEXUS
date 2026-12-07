@@ -70,6 +70,21 @@ const api: NexusApi = {
     update: (id, patch) => ipcRenderer.invoke(IPC_CHANNELS.DASHBOARDS_UPDATE, { id, patch }),
     remove: (id) => ipcRenderer.invoke(IPC_CHANNELS.DASHBOARDS_DELETE, { id })
   },
+  alerts: {
+    listRules: (deviceId) => ipcRenderer.invoke(IPC_CHANNELS.ALERTS_RULES_LIST, deviceId ? { deviceId } : {}),
+    createRule: (input) => ipcRenderer.invoke(IPC_CHANNELS.ALERTS_RULES_CREATE, input),
+    updateRule: (id, patch) => ipcRenderer.invoke(IPC_CHANNELS.ALERTS_RULES_UPDATE, { id, patch }),
+    removeRule: (id) => ipcRenderer.invoke(IPC_CHANNELS.ALERTS_RULES_DELETE, { id }),
+    listEvents: (query) => ipcRenderer.invoke(IPC_CHANNELS.ALERTS_EVENTS_LIST, query ?? {}),
+    onEvent: (listener) => {
+      const wrapped = (
+        _event: Electron.IpcRendererEvent,
+        notification: Parameters<typeof listener>[0]
+      ): void => listener(notification)
+      ipcRenderer.on(IPC_CHANNELS.ALERTS_EVENT, wrapped)
+      return () => ipcRenderer.removeListener(IPC_CHANNELS.ALERTS_EVENT, wrapped)
+    }
+  },
   devices: {
     list: () => ipcRenderer.invoke(IPC_CHANNELS.DEVICES_LIST),
     get: (id) => ipcRenderer.invoke(IPC_CHANNELS.DEVICES_GET, { id }),

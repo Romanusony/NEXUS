@@ -77,7 +77,13 @@ export function DashboardPage(): React.JSX.Element {
   const selected = useMemo(() => dashboards.find((d) => d.id === selectedId) ?? dashboards[0] ?? null, [dashboards, selectedId])
   const activeLayout = editing && draftLayout ? draftLayout : (selected?.layout ?? [])
 
-  useEffect(() => { setEditing(false); setDraftLayout(null); setShowLibrary(false); setShowSettings(false) }, [selectedId])
+  const changeDashboard = useCallback((id: string) => {
+    setEditing(false)
+    setDraftLayout(null)
+    setShowLibrary(false)
+    setShowSettings(false)
+    selectDashboard(id)
+  }, [selectDashboard])
 
   const persistLayout = useCallback(async (dashboardId: string, layout: DashboardLayoutItem[]) => {
     try {
@@ -190,7 +196,14 @@ export function DashboardPage(): React.JSX.Element {
 
   const handleDelete = async (): Promise<void> => {
     if (!selected) return
-    try { await removeDashboard(selected.id); setDeleteConfirm(false) } catch { /* store */ }
+    try {
+      await removeDashboard(selected.id)
+      setEditing(false)
+      setDraftLayout(null)
+      setShowLibrary(false)
+      setShowSettings(false)
+      setDeleteConfirm(false)
+    } catch { /* store */ }
   }
 
   const handleRename = async (name: string): Promise<void> => {
@@ -252,7 +265,7 @@ export function DashboardPage(): React.JSX.Element {
       <div className="flex flex-wrap items-center gap-2">
         <div className="flex min-w-0 flex-1 flex-wrap gap-2">
           {dashboards.map((d) => (
-            <button key={d.id} type="button" onClick={() => selectDashboard(d.id)}
+            <button key={d.id} type="button" onClick={() => changeDashboard(d.id)}
               className={`rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors ${d.id === selected?.id ? 'border-accent bg-accent-soft text-accent' : 'border-border bg-raised text-muted hover:text-text'}`}>
               {d.name}{d.isDefault ? ' *' : ''}
             </button>
@@ -383,7 +396,7 @@ export function DashboardPage(): React.JSX.Element {
         </div>
       )}
 
-      <ConfirmDialog open={deleteConfirm} title="Supprimer ce tableau ?" description={selected ? `Le tableau \"${selected.name}\" sera supprime.` : ''}
+      <ConfirmDialog open={deleteConfirm} title="Supprimer ce tableau ?" description={selected ? `Le tableau "${selected.name}" sera supprime.` : ''}
         onClose={() => setDeleteConfirm(false)} onConfirm={async () => { await handleDelete() }} />
     </div>
   )

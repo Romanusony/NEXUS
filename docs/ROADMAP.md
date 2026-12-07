@@ -205,10 +205,10 @@ reconnexion, les garde-fous et la découverte mDNS.
 
 **Objectif :** premier projet reel validant toute l'architecture.
 
-**Statut : validee (socle bout en bout).** Les mesures reelles ESP32 remontent
-dans NEXUS, l'historique/les graphiques fonctionnent, et les commandes/config
-MQTT sont operationnelles. Les alertes NEXUS et la doc de branchement detaillee
-restent des ameliorations de phase suivante.
+**Statut : terminée.** Les mesures réelles ESP32 remontent dans NEXUS,
+l'historique/les graphiques fonctionnent, les commandes/config MQTT sont
+opérationnelles, les alertes de seuil NEXUS sont persistées et le branchement est
+documenté. Les automatisations complètes restent en phase 9.
 
 ### Taches
 
@@ -224,12 +224,12 @@ restent des ameliorations de phase suivante.
 - [x] Selection 6 h / 24 h / 7 j, agregation des points selon la periode et unites par metrique.
 - [x] Fiche appareil dediee accessible depuis le tableau de bord et la liste : mesures en direct, commandes, configuration persistante et historique.
 - [x] Gestion des photos de la carte SD du cadre (apercu, telechargement, envoi et suppression) sans passer par un projet.
-- [ ] Alertes NEXUS de base (seuils) branchees sur le moteur d'automatisations (le firmware station gere deja ses propres alertes NTFY locales).
+- [x] Alertes NEXUS de base (seuils) : regles persistantes, evaluation a chaque telemetrie MQTT/serie, evenements actifs/resolus (socle du moteur d'automatisations de la phase 9 ; le firmware station conserve ses alertes NTFY locales).
 - [x] Simulateur Node publiant la temperature et l'humidite selon le protocole NEXUS.
 - [x] Copie de firmware du cadre photo avec Wi-Fi AP + station, MQTT, presence, telemetrie et commandes NEXUS.
 - [x] Premier ESP32 reel (cadre photo) connecte au compte partage et reconnu automatiquement.
 - [x] Test de la station meteo avec ESP32 reel (telemetrie MQTT NEXUS validee, commandes/config testables).
-- [ ] Documentation de branchement et de configuration (complementaire).
+- [x] Documentation de branchement et de configuration (`docs/STATION_METEO.md`).
 
 ### Criteres d'acceptation
 
@@ -244,9 +244,10 @@ restent des ameliorations de phase suivante.
 
 **Objectif :** grille personnalisable, plusieurs tableaux, persistance.
 
-**Statut : terminée (socle).** Grille 12 colonnes, widgets de base, persistance
-SQLite/IPC et édition explicite opérationnels. Les widgets métier avancés
-viendront avec la phase 7 (créateur de widgets).
+**Statut : terminée.** Grille 12 colonnes, widgets de base, persistance
+SQLite/IPC et édition explicite opérationnels. Les tests couvrent la persistance
+et le rendu des widgets ; les widgets métier avancés viendront avec la phase 7
+(créateur de widgets).
 
 ### Taches
 
@@ -258,7 +259,7 @@ viendront avec la phase 7 (créateur de widgets).
 - [x] Sauvegarde debounced des dispositions.
 - [x] Widgets memoises et selecteurs cibles.
 - [x] Etats vides, annulation des modifications, confirmation.
-- [x] Tests de persistance (rendu/UX a completer en QA).
+- [x] Tests de persistance et de rendu des widgets (`tests/dashboards.test.ts`, `tests/dashboard-widgets.test.tsx`).
 
 ### Criteres d'acceptation
 

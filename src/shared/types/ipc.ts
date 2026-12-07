@@ -15,6 +15,12 @@ import type {
 } from './project'
 import type { DashboardRecord } from './dashboard'
 import type { DashboardCreateInput, DashboardUpdateInput } from '../schemas/dashboard'
+import type { AlertEvent, AlertNotification, AlertRule } from './alert'
+import type {
+  AlertEventsQueryInput,
+  AlertRuleCreateInput,
+  AlertRuleUpdateInput
+} from '../schemas/alert'
 
 export type ResolvedTheme = 'dark' | 'light'
 
@@ -212,6 +218,14 @@ export interface NexusApi {
     create: (input: DashboardCreateInput) => Promise<Result<DashboardRecord>>
     update: (id: string, patch: DashboardUpdateInput) => Promise<Result<DashboardRecord>>
     remove: (id: string) => Promise<Result<{ deleted: boolean }>>
+  }
+  alerts: {
+    listRules: (deviceId?: string) => Promise<Result<AlertRule[]>>
+    createRule: (input: AlertRuleCreateInput) => Promise<Result<AlertRule>>
+    updateRule: (id: string, patch: AlertRuleUpdateInput) => Promise<Result<AlertRule>>
+    removeRule: (id: string) => Promise<Result<{ deleted: boolean }>>
+    listEvents: (query?: AlertEventsQueryInput) => Promise<Result<AlertEvent[]>>
+    onEvent: (listener: (notification: AlertNotification) => void) => () => void
   }
   devices: {
     list: () => Promise<Result<DeviceRecord[]>>

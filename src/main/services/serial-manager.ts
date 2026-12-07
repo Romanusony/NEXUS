@@ -8,6 +8,7 @@ import { log } from '../core/logger'
 import type { DeviceRepository } from '../repositories/device-repository'
 import type { TelemetryRepository } from '../repositories/telemetry-repository'
 import { MqttMessageGuard } from './mqtt-message-guard'
+import type { TelemetrySample } from './alert-service'
 
 type AckPayload = ReturnType<typeof mqttPayloadSchemas.ack.parse>
 
@@ -35,6 +36,7 @@ export class SerialManager {
   private readonly ports = new Map<string, PortEntry>()
   private readonly pendingAcks = new Map<string, PendingAck>()
   private readonly deviceListeners = new Set<(device: DeviceRecord) => void>()
+  private readonly telemetryListeners = new Set<(sample: TelemetrySample) => void>()
   private readonly guard = new MqttMessageGuard()
   private scanTimer: ReturnType<typeof setInterval> | null = null
 
@@ -57,6 +59,11 @@ export class SerialManager {
   onDeviceUpdate(listener: (device: DeviceRecord) => void): () => void {
     this.deviceListeners.add(listener)
     return () => this.deviceListeners.delete(listener)
+  }
+
+  onTelemetry(listener: (sample: TelemetrySample) => void): () => void {
+    this.telemetryListeners.add(listener)
+    return () => this.telemetryListeners.delete(listener)
   }
 
   async listPorts(): Promise<SerialPortInfo[]> {
@@ -186,6 +193,7 @@ export class SerialManager {
         const receivedAt = Date.now()
         try { this.telemetry?.record(device.id, receivedAt, parsed.values) } catch (error) { log.error('Unable to persist serial telemetry', { mqttClientId, error }) }
         this.persist(device, 'online', { telemetry: parsed.values, ...(parsed.meta ? { meta: parsed.meta } : {}), receivedAt, ...(parsed.seq !== undefined ? { seq: parsed.seq } : {}) })
+        this.emitTelemetry({ deviceId: device.id, values: parsed.values, receivedAt })
         return
       }
       if (type === 'state' || ('online' in payload && type !== 'event')) {
@@ -245,6 +253,16 @@ export class SerialManager {
     this.devices.updateRuntimeState(device.mqttClientId, status, Date.now(), state)
     const updated = this.devices.findByMqttClientId(device.mqttClientId)
     if (updated) for (const listener of this.deviceListeners) listener(updated)
+  }
+
+  private emitTelemetry(sample: TelemetrySample): void {
+    for (const listener of this.telemetryListeners) {
+      try {
+        listener(sample)
+      } catch (error) {
+        log.error('Serial telemetry listener failed', { deviceId: sample.deviceId, error })
+      }
+    }
   }
 
   private markOffline(mqttClientId: string, reason: string): void {

@@ -8,6 +8,7 @@ import type { DeviceRepository } from '../repositories/device-repository'
 import { log } from '../core/logger'
 import { MqttMessageGuard } from './mqtt-message-guard'
 import type { TelemetryRepository } from '../repositories/telemetry-repository'
+import type { TelemetrySample } from './alert-service'
 
 const BASE_SUBSCRIPTIONS = [
   { topic: 'nexus/v1/+/telemetry', qos: 0 as const },
@@ -43,6 +44,7 @@ export class MqttManager {
   private readonly photoListeners = new Map<string, { deviceId: string; listener: (message: PhotoTransferMessage) => void }>()
   private readonly statusListeners = new Set<(status: MqttDiagnostics) => void>()
   private readonly deviceListeners = new Set<(device: DeviceRecord) => void>()
+  private readonly telemetryListeners = new Set<(sample: TelemetrySample) => void>()
   private readonly messageGuard = new MqttMessageGuard()
   private presenceTimer: ReturnType<typeof setInterval> | null = null
   private stopping = false
@@ -135,6 +137,11 @@ export class MqttManager {
   onDeviceUpdate(listener: (device: DeviceRecord) => void): () => void {
     this.deviceListeners.add(listener)
     return () => this.deviceListeners.delete(listener)
+  }
+
+  onTelemetry(listener: (sample: TelemetrySample) => void): () => void {
+    this.telemetryListeners.add(listener)
+    return () => this.telemetryListeners.delete(listener)
   }
 
   async sendCommand(
@@ -251,6 +258,7 @@ export class MqttManager {
             receivedAt,
             ...(parsed.seq !== undefined ? { seq: parsed.seq } : {})
           })
+          this.emitTelemetry({ deviceId: device.id, values: parsed.values, receivedAt })
           break
         }
         case 'state': {
@@ -398,6 +406,16 @@ export class MqttManager {
 
   private notifyDevice(device: DeviceRecord): void {
     for (const listener of this.deviceListeners) listener(device)
+  }
+
+  private emitTelemetry(sample: TelemetrySample): void {
+    for (const listener of this.telemetryListeners) {
+      try {
+        listener(sample)
+      } catch (error) {
+        log.error('Telemetry listener failed', { deviceId: sample.deviceId, error })
+      }
+    }
   }
 
   private rejectMessage(message: string): void {

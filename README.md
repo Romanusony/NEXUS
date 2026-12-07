@@ -19,8 +19,16 @@ la validation des messages, la présence, les commandes acquittées et le
 simulateur sont implémentés. Diagnostics configure la connexion et peut démarrer
 Mosquitto avec authentification, compte partagé pour les ESP32 et ACL par
 clientId. La configuration désirée/appliquée et la découverte mDNS `_nexus._tcp`
-sont disponibles. La phase 5 (station meteo de bout en bout) est validee : mesures MQTT reelles, historique/graphiques, commandes et configuration persistante fonctionnent. Les alertes NEXUS et la doc de branchement detaillee restent a faire. Un appareil autorisé est reconnu
-automatiquement dès sa première publication, sans projet à sélectionner.
+sont disponibles. Un appareil autorisé est reconnu automatiquement dès sa
+première publication, sans projet à sélectionner.
+
+**Phase 5 — station météo de bout en bout terminée.** Mesures MQTT réelles,
+historique/graphiques, commandes, configuration persistante, transport USB/série
+et alertes de seuil NEXUS fonctionnent. Le branchement et la configuration sont
+documentés dans [`docs/STATION_METEO.md`](docs/STATION_METEO.md).
+
+**Phase 6 — tableaux de bord terminée.** Grille 12 colonnes, plusieurs tableaux,
+widgets de base, édition explicite et persistance SQLite sont opérationnels.
 
 L'application est lançable et comprend :
 
@@ -63,7 +71,14 @@ Fonctionnalités métier disponibles :
 - fiche projet avec appareils rattachés et capacités du modèle (métriques,
   commandes, widgets prévus);
 - fiche appareil dédiée, accessible depuis le tableau de bord ou la liste, avec
-  mesures en direct, commandes, configuration persistante et historique;
+  mesures en direct, alertes de seuil, commandes, configuration persistante et
+  historique;
+- alertes de seuil persistantes par appareil (>, ≥, <, ≤), déclenchées par la
+  télémétrie MQTT ou USB/série, avec événements actifs/résolus;
+- tableaux de bord personnalisables : grille 12 colonnes, widgets de base,
+  plusieurs tableaux, tableau par défaut, association à un projet, édition
+  explicite et sauvegarde automatique;
+- transport USB/série natif configurable depuis NEXUS, en complément de MQTT;
 - ajout, modification et suppression d'appareils avec identifiant MQTT unique,
   adresse IP, MAC, modèle et firmware;
 - gestion des photos de la carte SD du cadre depuis NEXUS : aperçu,
@@ -72,11 +87,8 @@ Fonctionnalités métier disponibles :
 - import et export d'un projet et de ses appareils au format JSON, via les
   dialogues natifs de Windows.
 
-La validation avec ESP32 réel, les alertes, les widgets et les tableaux de bord
-restent à réaliser. Le simulateur applique les réglages météo et prend en charge
-les commandes d'intervalle et de redémarrage.
 Les états des appareils ne deviennent réels qu'après réception d'un message MQTT
-valide.
+ou série valide.
 
 ---
 
@@ -86,6 +98,7 @@ valide.
 | ------------------------------------------------ | -------------------------------------------------------------------------------- |
 | [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)   | Architecture technique complète, sécurité, performance, base de données, risques |
 | [`docs/MQTT_PROTOCOL.md`](docs/MQTT_PROTOCOL.md) | Topics, payloads, présence, commandes, ACL, configuration Mosquitto              |
+| [`docs/STATION_METEO.md`](docs/STATION_METEO.md) | Câblage capteurs, configuration Wi-Fi/MQTT, seuils et alertes                    |
 | [`docs/BRANDING.md`](docs/BRANDING.md)           | Palette, logo, typographie, règles d'interface                                   |
 | [`docs/ROADMAP.md`](docs/ROADMAP.md)             | Phases, tâches, critères d'acceptation                                           |
 
@@ -211,8 +224,9 @@ réseau sortant.
 
 ## Prochaine étape
 
-1. Continuer la phase 5 : alertes et validation avec un ESP32 si disponible.
-2. Phase 6 : tableaux de bord personnalisables et widgets.
+1. Phase 7 : créateur de widgets déclaratifs (registre fermé, schémas Zod,
+   éditeur visuel, aperçu).
+2. Phase 11 : mesure de performance avec 50 widgets et validation de la charge.
 
 ---
 

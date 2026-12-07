@@ -39,7 +39,13 @@ export const IPC_CHANNELS = {
   DASHBOARDS_GET: 'dashboards:get',
   DASHBOARDS_CREATE: 'dashboards:create',
   DASHBOARDS_UPDATE: 'dashboards:update',
-  DASHBOARDS_DELETE: 'dashboards:delete'
+  DASHBOARDS_DELETE: 'dashboards:delete',
+  ALERTS_RULES_LIST: 'alerts:rules:list',
+  ALERTS_RULES_CREATE: 'alerts:rules:create',
+  ALERTS_RULES_UPDATE: 'alerts:rules:update',
+  ALERTS_RULES_DELETE: 'alerts:rules:delete',
+  ALERTS_EVENTS_LIST: 'alerts:events:list',
+  ALERTS_EVENT: 'alerts:event'
 } as const
 
 export type IpcChannel = (typeof IPC_CHANNELS)[keyof typeof IPC_CHANNELS]

@@ -15,6 +15,7 @@ import { PageHeader } from '../components/page-header'
 import { ConfirmDialog } from '../components/confirm-dialog'
 import { DeviceFormModal } from '../components/device-form-modal'
 import { DevicePhotoManager } from '../components/device-photo-manager'
+import { DeviceAlerts } from '../components/device-alerts'
 import { TelemetryChart } from '../components/telemetry-chart'
 import { Badge, Button, Card, CardHeader, EmptyState, Toggle } from '../components/ui'
 import { DEVICE_STATUS_LABELS, DEVICE_STATUS_TONES } from '../lib/device-status'
@@ -378,6 +379,8 @@ export function DeviceDetailPage(): React.JSX.Element {
           )}
         </div>
       </Card>
+
+      <DeviceAlerts device={device} metrics={metrics} />
 
       <Card>
         <CardHeader

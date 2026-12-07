@@ -17,12 +17,15 @@ import { TelemetryHistoryService } from '../services/telemetry-history-service'
 import { DevicePhotoService } from '../services/device-photo-service'
 import { DashboardService } from '../services/dashboard-service'
 import { SerialManager } from '../services/serial-manager'
+import { AlertRepository } from '../repositories/alert-repository'
+import { AlertService } from '../services/alert-service'
 import { BrokerSupervisor } from '../mqtt/broker-supervisor'
 import { SettingsService } from '../services/settings-service'
 import { MainWindowController } from '../windows/main-window'
 import { TrayController } from '../windows/tray'
 import { registerIpcHandlers } from '../ipc'
 import { log } from '../core/logger'
+import { IPC_CHANNELS } from '@shared/constants/channels'
 
 export class NexusApplication {
   private database: NexusDatabase | null = null
@@ -69,6 +72,8 @@ export class NexusApplication {
     const dashboardsRepo = new DashboardRepository(database)
     const dashboards = new DashboardService(dashboardsRepo, projects)
     dashboards.ensureDefault()
+    const alertsRepo = new AlertRepository(database)
+    const alerts = new AlertService(alertsRepo, devices)
     const mqtt = new MqttManager(devices, telemetry)
     this.mqtt = mqtt
     const broker = new BrokerSupervisor()
@@ -97,6 +102,11 @@ export class NexusApplication {
     this.discovery = discovery
     const history = new TelemetryHistoryService(this.devices, telemetry)
     const photos = new DevicePhotoService(mqtt, this.devices)
+    alerts.onEvent((notification) =>
+      this.mainWindow?.send(IPC_CHANNELS.ALERTS_EVENT, notification)
+    )
+    mqtt.onTelemetry((sample) => alerts.handleTelemetry(sample))
+    serial.onTelemetry((sample) => alerts.handleTelemetry(sample))
     registerIpcHandlers(
       this.settings,
       this.projects,
@@ -111,7 +121,8 @@ export class NexusApplication {
       history,
       photos,
       serial,
-      dashboards
+      dashboards,
+      alerts
     )
 
     serial.onDeviceUpdate((device) => this.mainWindow?.send('mqtt:device-update', device))
