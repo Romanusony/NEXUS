@@ -96,7 +96,7 @@ Valeurs par défaut du firmware local :
 - **Corrections** : offsets de température et d'humidité pour ajuster le BME280.
 - **NTFY** : la station peut envoyer ses propres alertes locales via un topic et
   un serveur NTFY configurables. Les alertes NEXUS ci-dessous sont indépendantes
-  et gérées côté application.
+  et gérées côté application (voir la section suivante).
 
 ## Alertes de seuil dans NEXUS
 
@@ -127,6 +127,27 @@ Exemples utiles pour la station :
 | Humidité    | `>`       | 80 %   | Risque de condensation         |
 | Pression    | `<`       | 990 hPa| Dégradation météo              |
 | Luminosité  | `<`       | 20 lx  | Pièce anormalement sombre      |
+
+## Notifications téléphone via NTFY
+
+En plus de l'affichage dans NEXUS, une alerte déclenchée peut être envoyée sur
+un téléphone avec [NTFY](https://ntfy.sh). Les notifications sont optionnelles
+et désactivées par défaut.
+
+1. Installe l'application **NTFY** sur le téléphone (Android/iOS) et abonne-toi
+   à un serveur et à un topic.
+2. Dans NEXUS, ouvre **Paramètres → Notifications téléphone (NTFY)**.
+3. Renseigne le **serveur** (`https://ntfy.sh` ou ton serveur auto-hébergé) et
+   le **topic** exact, puis **Enregistrer**.
+4. Active **Envoyer les alertes par NTFY**, puis clique **Tester l'envoi** : le
+   téléphone doit recevoir une notification de test.
+5. Les prochains déclenchements d'alerte envoient l'appareil, la mesure, le
+   seuil, la valeur mesurée et la date.
+
+> Le topic NTFY sert de clé d'accès : choisis-le long et difficile à deviner.
+> Seuls les déclenchements sont envoyés pour éviter le spam ; la résolution de
+> l'alerte reste visible dans la fiche appareil. Le topic NTFY de NEXUS est
+> indépendant de celui configuré dans le firmware de la station.
 
 ## Transport USB/série (alternative au Wi-Fi)
 

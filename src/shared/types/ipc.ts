@@ -168,6 +168,7 @@ export interface NexusApi {
   settings: {
     get: () => Promise<Result<Settings>>
     update: (patch: SettingsPatch) => Promise<Result<Settings>>
+    testNtfy: () => Promise<Result<{ ok: boolean }>>
   }
   diagnostics: {
     get: () => Promise<Result<DiagnosticsInfo>>

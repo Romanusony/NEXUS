@@ -3,6 +3,7 @@ export const IPC_CHANNELS = {
   CLIPBOARD_WRITE_TEXT: 'clipboard:write-text',
   SETTINGS_GET: 'settings:get',
   SETTINGS_UPDATE: 'settings:update',
+  SETTINGS_TEST_NTFY: 'settings:test-ntfy',
   DIAGNOSTICS_GET: 'diagnostics:get',
   MQTT_SETTINGS_GET: 'mqtt:settings:get',
   MQTT_CONFIGURE: 'mqtt:configure',

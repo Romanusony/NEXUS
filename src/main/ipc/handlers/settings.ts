@@ -3,8 +3,9 @@ import { IPC_CHANNELS } from '@shared/constants/channels'
 import { settingsPatchSchema, type Settings, type SettingsPatch } from '@shared/schemas/settings'
 import { handle } from '../handle'
 import type { SettingsService } from '../../services/settings-service'
+import type { NtfyService } from '../../services/ntfy-service'
 
-export function registerSettingsHandlers(settings: SettingsService): void {
+export function registerSettingsHandlers(settings: SettingsService, ntfy: NtfyService): void {
   handle<undefined, Settings>(IPC_CHANNELS.SETTINGS_GET, null, () => settings.get())
 
   handle<SettingsPatch, Settings>(IPC_CHANNELS.SETTINGS_UPDATE, settingsPatchSchema, (patch) => {
@@ -16,4 +17,6 @@ export function registerSettingsHandlers(settings: SettingsService): void {
 
     return next
   })
+
+  handle<undefined, { ok: boolean }>(IPC_CHANNELS.SETTINGS_TEST_NTFY, null, () => ntfy.sendTest())
 }

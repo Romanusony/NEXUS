@@ -224,7 +224,7 @@ documenté. Les automatisations complètes restent en phase 9.
 - [x] Selection 6 h / 24 h / 7 j, agregation des points selon la periode et unites par metrique.
 - [x] Fiche appareil dediee accessible depuis le tableau de bord et la liste : mesures en direct, commandes, configuration persistante et historique.
 - [x] Gestion des photos de la carte SD du cadre (apercu, telechargement, envoi et suppression) sans passer par un projet.
-- [x] Alertes NEXUS de base (seuils) : regles persistantes, evaluation a chaque telemetrie MQTT/serie, evenements actifs/resolus (socle du moteur d'automatisations de la phase 9 ; le firmware station conserve ses alertes NTFY locales).
+- [x] Alertes NEXUS de base (seuils) : regles persistantes, evaluation a chaque telemetrie MQTT/serie, evenements actifs/resolus (socle du moteur d'automatisations de la phase 9 ; le firmware station conserve ses alertes NTFY locales). Notifications telephone NTFY configurables dans Parametres.
 - [x] Simulateur Node publiant la temperature et l'humidite selon le protocole NEXUS.
 - [x] Copie de firmware du cadre photo avec Wi-Fi AP + station, MQTT, presence, telemetrie et commandes NEXUS.
 - [x] Premier ESP32 reel (cadre photo) connecte au compte partage et reconnu automatiquement.

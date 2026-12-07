@@ -24,7 +24,7 @@ export class SettingsService {
     }
 
     try {
-      const parsed = settingsSchema.safeParse(JSON.parse(raw))
+      const parsed = settingsSchema.safeParse({ ...DEFAULT_SETTINGS, ...JSON.parse(raw) })
       if (parsed.success) {
         return parsed.data
       }

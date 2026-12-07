@@ -4,9 +4,10 @@ Application Windows locale pour centraliser, surveiller et contrôler des projet
 électroniques connectés (ESP32, capteurs, stations météo, macropads, modules
 domotiques, etc.).
 
-NEXUS fonctionne uniquement sur le réseau local. Aucun cloud, aucun compte, aucun
+NEXUS fonctionne en priorité sur le réseau local. Aucun cloud, aucun compte, aucun
 serveur distant obligatoire. La communication principale utilise MQTT via un
-broker Mosquitto local.
+broker Mosquitto local. Seules les notifications NTFY, optionnelles et
+désactivées par défaut, peuvent sortir vers un serveur externe.
 
 ---
 
@@ -75,6 +76,8 @@ Fonctionnalités métier disponibles :
   historique;
 - alertes de seuil persistantes par appareil (>, ≥, <, ≤), déclenchées par la
   télémétrie MQTT ou USB/série, avec événements actifs/résolus;
+- notifications téléphone via NTFY lorsqu'une alerte se déclenche, configurables
+  dans **Paramètres** (serveur, topic, activation, envoi de test);
 - tableaux de bord personnalisables : grille 12 colonnes, widgets de base,
   plusieurs tableaux, tableau par défaut, association à un projet, édition
   explicite et sauvegarde automatique;
@@ -217,8 +220,9 @@ que l'API exposée par `window.nexus`.
 ## Données et vie privée
 
 Les données sont stockées dans `%APPDATA%/NEXUS/nexus.db`. Les journaux sont
-dans `%APPDATA%/NEXUS/logs/`. Aucune télémétrie, aucun compte, aucun appel
-réseau sortant.
+dans `%APPDATA%/NEXUS/logs/`. Aucune télémétrie, aucun compte. Aucun appel
+réseau sortant par défaut ; si tu actives les notifications NTFY, seuls les
+événements d'alerte sont envoyés au serveur NTFY configuré.
 
 ---
 

@@ -24,6 +24,7 @@ import { registerDashboardHandlers } from './handlers/dashboards'
 import type { DashboardService } from '../services/dashboard-service'
 import { registerAlertHandlers } from './handlers/alerts'
 import type { AlertService } from '../services/alert-service'
+import type { NtfyService } from '../services/ntfy-service'
 
 export function registerIpcHandlers(
   settings: SettingsService,
@@ -40,10 +41,11 @@ export function registerIpcHandlers(
   photos: DevicePhotoService,
   serial: SerialManager,
   dashboards: DashboardService,
-  alerts: AlertService
+  alerts: AlertService,
+  ntfy: NtfyService
 ): void {
   registerAppHandlers(mqtt, broker)
-  registerSettingsHandlers(settings)
+  registerSettingsHandlers(settings, ntfy)
   registerProjectHandlers(projects)
   registerDeviceHandlers(devices, serial)
   registerWindowHandlers()

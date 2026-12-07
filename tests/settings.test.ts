@@ -33,6 +33,21 @@ describe('settings schema', () => {
     expect(settingsPatchSchema.parse({ theme: 'light' })).toEqual({ theme: 'light' })
   })
 
+  it('valide la configuration NTFY', () => {
+    expect(settingsPatchSchema.safeParse({ ntfyServer: 'pas-une-url' }).success).toBe(false)
+    expect(settingsPatchSchema.safeParse({ ntfyTopic: 'topic invalide!' }).success).toBe(false)
+    expect(
+      settingsSchema.safeParse({ ...DEFAULT_SETTINGS, ntfyEnabled: true, ntfyTopic: '' }).success
+    ).toBe(false)
+    expect(
+      settingsSchema.safeParse({
+        ...DEFAULT_SETTINGS,
+        ntfyEnabled: true,
+        ntfyTopic: 'nexus-alertes-test'
+      }).success
+    ).toBe(true)
+  })
+
   it('résout le thème système selon la préférence de Windows', () => {
     expect(resolveTheme('system', true)).toBe('dark')
     expect(resolveTheme('system', false)).toBe('light')

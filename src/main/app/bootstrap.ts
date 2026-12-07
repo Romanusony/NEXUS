@@ -19,6 +19,7 @@ import { DashboardService } from '../services/dashboard-service'
 import { SerialManager } from '../services/serial-manager'
 import { AlertRepository } from '../repositories/alert-repository'
 import { AlertService } from '../services/alert-service'
+import { NtfyService } from '../services/ntfy-service'
 import { BrokerSupervisor } from '../mqtt/broker-supervisor'
 import { SettingsService } from '../services/settings-service'
 import { MainWindowController } from '../windows/main-window'
@@ -74,6 +75,7 @@ export class NexusApplication {
     dashboards.ensureDefault()
     const alertsRepo = new AlertRepository(database)
     const alerts = new AlertService(alertsRepo, devices)
+    const ntfy = new NtfyService(this.settings, devices)
     const mqtt = new MqttManager(devices, telemetry)
     this.mqtt = mqtt
     const broker = new BrokerSupervisor()
@@ -102,9 +104,10 @@ export class NexusApplication {
     this.discovery = discovery
     const history = new TelemetryHistoryService(this.devices, telemetry)
     const photos = new DevicePhotoService(mqtt, this.devices)
-    alerts.onEvent((notification) =>
+    alerts.onEvent((notification) => {
       this.mainWindow?.send(IPC_CHANNELS.ALERTS_EVENT, notification)
-    )
+      void ntfy.notify(notification)
+    })
     mqtt.onTelemetry((sample) => alerts.handleTelemetry(sample))
     serial.onTelemetry((sample) => alerts.handleTelemetry(sample))
     registerIpcHandlers(
@@ -122,7 +125,8 @@ export class NexusApplication {
       photos,
       serial,
       dashboards,
-      alerts
+      alerts,
+      ntfy
     )
 
     serial.onDeviceUpdate((device) => this.mainWindow?.send('mqtt:device-update', device))
