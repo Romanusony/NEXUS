@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { GridLayout, useContainerWidth, verticalCompactor, type Layout } from 'react-grid-layout'
+import { GridLayout, noCompactor, useContainerWidth, type Layout } from 'react-grid-layout'
 import {
   ArrowRight,
   Check,
@@ -30,6 +30,13 @@ import type {
   DashboardWidgetType
 } from '@shared/types/dashboard'
 import { formatDate } from '../lib/format'
+
+/**
+ * Placement libre : les widgets restent exactement là où ils sont déposés.
+ * `preventCollision` empêche react-grid-layout de pousser les autres widgets
+ * (ce qui provoquait des décalages en cascade vers la gauche).
+ */
+const FREE_COMPACTOR = { ...noCompactor, preventCollision: true }
 
 function nextId(): string {
   return `w-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`
@@ -575,7 +582,7 @@ export function DashboardPage(): React.JSX.Element {
               gridConfig={{ cols: 12, rowHeight: 42, margin: [12, 12] }}
               dragConfig={{ enabled: editing }}
               resizeConfig={{ enabled: editing }}
-              compactor={verticalCompactor}
+              compactor={FREE_COMPACTOR}
               onLayoutChange={onLayoutChange}
             >
               {activeLayout.map((item) => (
