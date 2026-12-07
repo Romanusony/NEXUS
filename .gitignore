@@ -41,6 +41,8 @@ resources/mosquitto/passwd
 resources/mosquitto/acl
 resources/mosquitto/certs/
 src/main/**/secrets.*
+firmware/**/secrets.h
+!firmware/**/secrets.example.h
 
 # Données locales
 data/

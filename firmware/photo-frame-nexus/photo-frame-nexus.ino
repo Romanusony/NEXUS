@@ -77,20 +77,41 @@ constexpr size_t NEXUS_PHOTO_CHUNK_BYTES = 768;
 #define AP_PASS "12345678"
 
 // ===== Connexion au Wi-Fi de la maison et à NEXUS =====
-// Remplace les valeurs ci-dessous avant de compiler le sketch.
+// Les identifiants réels vivent dans secrets.h, ignoré par Git.
+// Copie secrets.example.h vers secrets.h et renseigne tes valeurs locales.
 // Le compte MQTT est partagé : recopie l’utilisateur et le mot de passe affichés
 // dans NEXUS → Diagnostics → Compte MQTT partagé des ESP32.
 // Seul FRAME_DEVICE_ID doit être unique pour chaque appareil.
+#if __has_include("secrets.h")
+#include "secrets.h"
+#endif
+
+#ifndef FRAME_WIFI_SSID
 #define FRAME_WIFI_SSID "REMPLACE_PAR_LE_NOM_DU_WIFI"
+#endif
+#ifndef FRAME_WIFI_PASSWORD
 #define FRAME_WIFI_PASSWORD "REMPLACE_PAR_LE_MOT_DE_PASSE_WIFI"
+#endif
+#ifndef FRAME_MQTT_HOST
 #define FRAME_MQTT_HOST "192.168.1.100" // IP locale du PC NEXUS, pas localhost
+#endif
+#ifndef FRAME_MQTT_PORT
 #define FRAME_MQTT_PORT 1884
+#endif
+#ifndef FRAME_DEVICE_ID
 #define FRAME_DEVICE_ID "cadre-photo-01"
+#endif
+#ifndef FRAME_MQTT_USERNAME
 #define FRAME_MQTT_USERNAME "REMPLACE_PAR_L_UTILISATEUR_PARTAGE"
+#endif
+#ifndef FRAME_MQTT_PASSWORD
 #define FRAME_MQTT_PASSWORD "REMPLACE_PAR_LE_MOT_DE_PASSE_PARTAGE"
+#endif
 // Obligatoire : le clientId MQTT doit être identique à FRAME_DEVICE_ID
 // pour que les ACL du broker autorisent les topics de cet appareil.
+#ifndef FRAME_MQTT_CLIENT_ID
 #define FRAME_MQTT_CLIENT_ID FRAME_DEVICE_ID
+#endif
 
 // ======================================================================
 // SettingsManager.h

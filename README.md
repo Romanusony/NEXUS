@@ -188,6 +188,9 @@ npm run format         # Prettier
 
 1. Dans NEXUS, ouvre **Diagnostics → Compte MQTT partagé des ESP32**.
 2. Recopie l'adresse, le port, l'utilisateur et le mot de passe dans le firmware.
+   Pour le cadre photo fourni, copie `firmware/photo-frame-nexus/secrets.example.h`
+   vers `firmware/photo-frame-nexus/secrets.h` : ce fichier local est ignoré par
+   Git et n'est jamais publié.
 3. Change uniquement l'identifiant MQTT de l'appareil. Il doit être **identique
    au `deviceId` du topic** (`nexus/v1/<deviceId>/...`) pour que les ACL `%c`
    autorisent l'appareil.
