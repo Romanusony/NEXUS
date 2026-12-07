@@ -274,18 +274,24 @@ et le rendu des widgets ; les widgets métier avancés viendront avec la phase 7
 
 **Objectif :** créer des widgets déclaratifs sans code.
 
+**Statut : terminée.** Registre fermé de dix composants, configuration JSON
+validée par Zod, éditeur visuel avec aperçu en direct, duplication et réutilisation
+opérationnels. Aucun script utilisateur n'est chargé : seuls les composants du
+registre et les URL d'image http(s) sans identifiants sont acceptés.
+
 ### Tâches
 
-- [ ] Registre fermé de composants de widgets.
-- [ ] Schémas Zod par type de widget.
-- [ ] Éditeur visuel : type, source de données, format, style, seuils.
-- [ ] Aperçu en direct.
-- [ ] Liaison à une métrique d'appareil ou à une valeur interne.
-- [ ] Boutons de commande avec confirmation et retour d'état.
-- [ ] Graphiques, jauges, indicateurs, tableaux, images.
-- [ ] Validation stricte des styles et des images.
-- [ ] Duplication, suppression, réutilisation.
-- [ ] Tests de validation et de rendu.
+- [x] Registre fermé de composants de widgets.
+- [x] Schémas Zod par type de widget.
+- [x] Éditeur visuel : type, source de données, format, style, seuils.
+- [x] Aperçu en direct.
+- [x] Liaison à une métrique d'appareil ou à une valeur interne.
+- [x] Boutons de commande avec confirmation et retour d'état.
+- [x] Graphiques, jauges, indicateurs, tableaux, images.
+- [x] Validation stricte des styles et des images.
+- [x] Duplication, suppression, réutilisation.
+- [x] Tests de validation et de rendu (`tests/widget-schema.test.ts`,
+      `tests/dashboard-widgets.test.tsx`).
 
 ### Critères d'acceptation
 

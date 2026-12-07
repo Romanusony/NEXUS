@@ -1,0 +1,671 @@
+import { useMemo, useState, type ReactNode } from 'react'
+import { Check, Eye, Palette, SlidersHorizontal, X } from 'lucide-react'
+import {
+  dashboardWidgetConfigSchema,
+  validateWidgetConfig,
+  type DashboardWidgetConfig,
+  type DashboardWidgetType
+} from '@shared/schemas/dashboard'
+import type { DeviceRecord } from '@shared/types/project'
+import type { DiagnosticsInfo } from '@shared/types/ipc'
+import { Button, Card, Toggle } from './ui'
+import { Modal } from './modal'
+import { WIDGET_LIST, WIDGET_REGISTRY, seedWidgetConfig } from './widget-registry'
+import { deviceCommands } from '../lib/telemetry'
+import { INTERNAL_VALUE_OPTIONS, widgetMetricOptions } from '../lib/widget-data'
+
+const inputClass =
+  'rounded-md border border-border bg-base px-2.5 py-2 text-xs text-primary outline-none focus:border-accent'
+
+const accentOptions: Array<{ value: NonNullable<DashboardWidgetConfig['accent']>; label: string; color: string }> = [
+  { value: 'cyan', label: 'Cyan', color: '#22D3EE' },
+  { value: 'blue', label: 'Bleu', color: '#1D7FD6' },
+  { value: 'teal', label: 'Turquoise', color: '#0D9488' },
+  { value: 'success', label: 'Vert', color: '#15803D' },
+  { value: 'warning', label: 'Orange', color: '#B45309' },
+  { value: 'danger', label: 'Rouge', color: '#B91C1C' }
+]
+
+function Field({
+  label,
+  hint,
+  children
+}: {
+  label: string
+  hint?: string
+  children: ReactNode
+}): React.JSX.Element {
+  return (
+    <label className="flex flex-col gap-1 text-[11px] text-muted">
+      <span>{label}</span>
+      {children}
+      {hint ? <span className="text-[10px] text-muted/80">{hint}</span> : null}
+    </label>
+  )
+}
+
+export interface WidgetEditorProps {
+  mode: 'add' | 'edit'
+  initialType: DashboardWidgetType
+  initialConfig?: DashboardWidgetConfig
+  devices: DeviceRecord[]
+  diagnostics: DiagnosticsInfo | null
+  onClose: () => void
+  onSubmit: (type: DashboardWidgetType, config: DashboardWidgetConfig) => void
+}
+
+export function WidgetEditor({
+  mode,
+  initialType,
+  initialConfig,
+  devices,
+  diagnostics,
+  onClose,
+  onSubmit
+}: WidgetEditorProps): React.JSX.Element {
+  const [type, setType] = useState<DashboardWidgetType>(initialType)
+  const [config, setConfig] = useState<DashboardWidgetConfig>(() =>
+    mode === 'edit' && initialConfig
+      ? { ...initialConfig }
+      : seedWidgetConfig(initialType, devices)
+  )
+  const [error, setError] = useState<string | null>(null)
+
+  const definition = WIDGET_REGISTRY[type]
+  const supportsInternal = type === 'metric' || type === 'gauge' || type === 'indicator'
+  const device = devices.find((entry) => entry.id === config.deviceId)
+  const metricOptions = widgetMetricOptions(device)
+  const commandOptions = device ? deviceCommands(device) : []
+  const commandDefinition = commandOptions.find((command) => command.key === config.command)
+
+  const setField = (key: keyof DashboardWidgetConfig, value: unknown): void => {
+    setConfig((previous) => {
+      const next: DashboardWidgetConfig = { ...previous }
+      if (value === undefined || value === null || value === '') {
+        delete (next as Record<string, unknown>)[key]
+      } else {
+        ;(next as Record<string, unknown>)[key] = value
+      }
+      return next
+    })
+    setError(null)
+  }
+
+  const changeType = (nextType: DashboardWidgetType): void => {
+    setType(nextType)
+    setConfig(seedWidgetConfig(nextType, devices))
+    setError(null)
+  }
+
+  const changeDevice = (deviceId: string): void => {
+    const nextDevice = devices.find((entry) => entry.id === deviceId)
+    setConfig((previous) => {
+      const next: DashboardWidgetConfig = { ...previous }
+      if (deviceId) next.deviceId = deviceId
+      else delete next.deviceId
+      if (definition.dataSource === 'device-metric' || definition.dataSource === 'device-table') {
+        const metric = nextDevice ? widgetMetricOptions(nextDevice)[0]?.key : undefined
+        if (metric) next.metricKey = metric
+      }
+      if (definition.dataSource === 'device-command') {
+        const command = nextDevice ? deviceCommands(nextDevice)[0]?.key : undefined
+        if (command) next.command = command
+        else delete next.command
+      }
+      return next
+    })
+    setError(null)
+  }
+
+  const validation = useMemo(() => {
+    const parsed = dashboardWidgetConfigSchema.safeParse(config)
+    if (!parsed.success) {
+      return {
+        config: null,
+        errors: parsed.error.issues.map((issue) => issue.message)
+      }
+    }
+    return { config: parsed.data, errors: validateWidgetConfig(type, parsed.data) }
+  }, [config, type])
+
+  const submit = (): void => {
+    if (!validation.config || validation.errors.length > 0) {
+      setError(validation.errors[0] ?? 'Widget invalide : vérifie les champs.')
+      return
+    }
+    onSubmit(type, validation.config)
+  }
+
+  const Preview = definition.Component
+  const previewConfig = validation.config ?? config
+
+  return (
+    <Modal
+      open
+      onClose={onClose}
+      title={mode === 'add' ? 'Ajouter un widget' : 'Modifier le widget'}
+      description="Compose un widget déclaratif : aucune ligne de code et aucun JavaScript utilisateur."
+      size="lg"
+      footer={
+        <>
+          <Button type="button" variant="ghost" onClick={onClose}>
+            Annuler
+          </Button>
+          <Button
+            type="button"
+            variant="primary"
+            onClick={submit}
+            disabled={validation.errors.length > 0}
+          >
+            <Check size={14} />
+            {mode === 'add' ? 'Ajouter au tableau' : 'Enregistrer'}
+          </Button>
+        </>
+      }
+    >
+      <div className="space-y-5">
+        {mode === 'add' ? (
+          <section className="space-y-2">
+            <p className="text-[11px] font-medium tracking-wide text-muted uppercase">Type de widget</p>
+            <div className="grid gap-2 sm:grid-cols-2">
+              {WIDGET_LIST.map((entry) => {
+                const Icon = entry.icon
+                const active = entry.type === type
+                return (
+                  <button
+                    key={entry.type}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => changeType(entry.type)}
+                    className={`flex items-start gap-2.5 rounded-lg border p-2.5 text-left transition-colors ${
+                      active
+                        ? 'border-accent bg-accent-soft/30'
+                        : 'border-border bg-raised/30 hover:border-accent/40'
+                    }`}
+                  >
+                    <Icon size={16} className={active ? 'mt-0.5 text-accent' : 'mt-0.5 text-muted'} />
+                    <span className="min-w-0">
+                      <span className="block text-xs font-medium text-text">{entry.label}</span>
+                      <span className="mt-0.5 block text-[10px] leading-snug text-muted">
+                        {entry.description}
+                      </span>
+                    </span>
+                  </button>
+                )
+              })}
+            </div>
+          </section>
+        ) : (
+          <Field label="Type de widget" hint="Changer de type réinitialise les champs spécifiques.">
+            <select
+              className={inputClass}
+              value={type}
+              onChange={(event) => changeType(event.target.value as DashboardWidgetType)}
+            >
+              {WIDGET_LIST.map((entry) => (
+                <option key={entry.type} value={entry.type}>
+                  {entry.label}
+                </option>
+              ))}
+            </select>
+          </Field>
+        )}
+
+        <section className="grid gap-6 lg:grid-cols-[1.15fr_0.85fr]">
+          <div className="space-y-5">
+            <div className="space-y-3">
+              <p className="flex items-center gap-1.5 text-[11px] font-medium tracking-wide text-muted uppercase">
+                <SlidersHorizontal size={12} /> Source de données
+              </p>
+
+              {definition.dataSource === 'device-metric' ? (
+                <>
+                  {supportsInternal ? (
+                    <div className="flex gap-2">
+                      <button
+                        type="button"
+                        aria-pressed={(config.source ?? 'device') === 'device'}
+                        onClick={() => setField('source', 'device')}
+                        className={`rounded-md border px-2.5 py-1.5 text-[11px] ${
+                          (config.source ?? 'device') === 'device'
+                            ? 'border-accent bg-accent-soft text-accent'
+                            : 'border-border text-muted'
+                        }`}
+                      >
+                        Métrique d’appareil
+                      </button>
+                      <button
+                        type="button"
+                        aria-pressed={config.source === 'internal'}
+                        onClick={() => setField('source', 'internal')}
+                        className={`rounded-md border px-2.5 py-1.5 text-[11px] ${
+                          config.source === 'internal'
+                            ? 'border-accent bg-accent-soft text-accent'
+                            : 'border-border text-muted'
+                        }`}
+                      >
+                        Valeur interne NEXUS
+                      </button>
+                    </div>
+                  ) : null}
+
+                  {supportsInternal && config.source === 'internal' ? (
+                    <Field label="Valeur interne">
+                      <select
+                        className={inputClass}
+                        value={config.internalKey ?? ''}
+                        onChange={(event) => setField('internalKey', event.target.value)}
+                      >
+                        <option value="">Sélectionner…</option>
+                        {INTERNAL_VALUE_OPTIONS.map((option) => (
+                          <option key={option.key} value={option.key}>
+                            {option.label}
+                          </option>
+                        ))}
+                      </select>
+                    </Field>
+                  ) : (
+                    <>
+                      <Field label="Appareil">
+                        <select
+                          className={inputClass}
+                          value={config.deviceId ?? ''}
+                          onChange={(event) => changeDevice(event.target.value)}
+                        >
+                          <option value="">Sélectionner…</option>
+                          {devices.map((entry) => (
+                            <option key={entry.id} value={entry.id}>
+                              {entry.name}
+                            </option>
+                          ))}
+                        </select>
+                      </Field>
+                      <Field label="Métrique">
+                        <select
+                          className={inputClass}
+                          value={config.metricKey ?? ''}
+                          onChange={(event) => setField('metricKey', event.target.value)}
+                        >
+                          <option value="">Sélectionner…</option>
+                          {metricOptions.map((option) => (
+                            <option key={option.key} value={option.key}>
+                              {option.label}
+                              {option.unit ? ` (${option.unit})` : ''}
+                            </option>
+                          ))}
+                        </select>
+                      </Field>
+                    </>
+                  )}
+                </>
+              ) : null}
+
+              {definition.dataSource === 'device-table' ? (
+                <>
+                  <Field label="Appareil">
+                    <select
+                      className={inputClass}
+                      value={config.deviceId ?? ''}
+                      onChange={(event) => changeDevice(event.target.value)}
+                    >
+                      <option value="">Sélectionner…</option>
+                      {devices.map((entry) => (
+                        <option key={entry.id} value={entry.id}>
+                          {entry.name}
+                        </option>
+                      ))}
+                    </select>
+                  </Field>
+                  <div className="space-y-1.5">
+                    <p className="text-[11px] text-muted">
+                      Mesures affichées (toutes si aucune n’est cochée)
+                    </p>
+                    <div className="flex flex-wrap gap-1.5">
+                      {metricOptions.map((option) => {
+                        const selected = config.metrics?.includes(option.key) ?? false
+                        return (
+                          <button
+                            key={option.key}
+                            type="button"
+                            aria-pressed={selected}
+                            onClick={() => {
+                              const current = config.metrics ?? []
+                              const next = selected
+                                ? current.filter((key) => key !== option.key)
+                                : [...current, option.key]
+                              setField('metrics', next.length > 0 ? next : undefined)
+                            }}
+                            className={`rounded-md border px-2 py-1 text-[11px] ${
+                              selected
+                                ? 'border-accent bg-accent-soft text-accent'
+                                : 'border-border text-muted hover:text-text'
+                            }`}
+                          >
+                            {option.label}
+                          </button>
+                        )
+                      })}
+                    </div>
+                  </div>
+                </>
+              ) : null}
+
+              {definition.dataSource === 'device-command' ? (
+                <>
+                  <Field label="Appareil">
+                    <select
+                      className={inputClass}
+                      value={config.deviceId ?? ''}
+                      onChange={(event) => changeDevice(event.target.value)}
+                    >
+                      <option value="">Sélectionner…</option>
+                      {devices.map((entry) => (
+                        <option key={entry.id} value={entry.id}>
+                          {entry.name}
+                        </option>
+                      ))}
+                    </select>
+                  </Field>
+                  <Field
+                    label="Commande"
+                    hint={
+                      device && commandOptions.length === 0
+                        ? 'Cet appareil n’annonce encore aucune commande.'
+                        : 'Les commandes proviennent des capacités annoncées par l’appareil.'
+                    }
+                  >
+                    <select
+                      className={inputClass}
+                      value={config.command ?? ''}
+                      onChange={(event) => setField('command', event.target.value)}
+                    >
+                      <option value="">Sélectionner…</option>
+                      {commandOptions.map((command) => (
+                        <option key={command.key} value={command.key}>
+                          {command.label}
+                        </option>
+                      ))}
+                    </select>
+                  </Field>
+                  {commandDefinition?.kind === 'boolean' ? (
+                    <Field label="Valeur envoyée">
+                      <select
+                        className={inputClass}
+                        value={String(config.commandValue ?? false)}
+                        onChange={(event) => setField('commandValue', event.target.value === 'true')}
+                      >
+                        <option value="true">true (activer)</option>
+                        <option value="false">false (désactiver)</option>
+                      </select>
+                    </Field>
+                  ) : null}
+                  {commandDefinition?.kind === 'number' ? (
+                    <Field label={`Valeur envoyée${commandDefinition.unit ? ` (${commandDefinition.unit})` : ''}`}>
+                      <input
+                        type="number"
+                        className={inputClass}
+                        value={typeof config.commandValue === 'number' ? config.commandValue : 0}
+                        onChange={(event) => setField('commandValue', Number(event.target.value))}
+                      />
+                    </Field>
+                  ) : null}
+                  <Toggle
+                    label="Demander confirmation"
+                    description="Une boîte de dialogue précède l’envoi de la commande."
+                    checked={config.confirm !== false}
+                    onChange={(checked) => setField('confirm', checked)}
+                  />
+                </>
+              ) : null}
+
+              {definition.dataSource === 'image' ? (
+                <>
+                  <Field
+                    label="URL de l’image"
+                    hint="http(s) uniquement. Les fichiers locaux et data: sont refusés."
+                  >
+                    <input
+                      type="url"
+                      className={inputClass}
+                      value={config.imageUrl ?? ''}
+                      maxLength={500}
+                      placeholder="https://exemple.fr/photo.jpg"
+                      onChange={(event) => setField('imageUrl', event.target.value)}
+                    />
+                  </Field>
+                  <Field label="Légende (optionnel)">
+                    <input
+                      type="text"
+                      className={inputClass}
+                      value={config.caption ?? ''}
+                      maxLength={120}
+                      placeholder="Vue du salon"
+                      onChange={(event) => setField('caption', event.target.value)}
+                    />
+                  </Field>
+                </>
+              ) : null}
+
+              {definition.dataSource === 'none' ? (
+                <p className="text-xs text-muted">
+                  Ce widget utilise une valeur interne de NEXUS et ne demande aucune configuration.
+                </p>
+              ) : null}
+            </div>
+
+            <div className="space-y-3 border-t border-border pt-4">
+              <p className="flex items-center gap-1.5 text-[11px] font-medium tracking-wide text-muted uppercase">
+                <Eye size={12} /> Affichage
+              </p>
+              <Field label="Titre personnalisé (optionnel)">
+                <input
+                  type="text"
+                  className={inputClass}
+                  value={config.title ?? ''}
+                  maxLength={80}
+                  placeholder="Titre du widget"
+                  onChange={(event) => setField('title', event.target.value)}
+                />
+              </Field>
+              {['metric', 'gauge', 'indicator', 'telemetry-chart'].includes(type) ? (
+                <div className="grid grid-cols-2 gap-3">
+                  <Field label="Décimales">
+                    <input
+                      type="number"
+                      min={0}
+                      max={4}
+                      className={inputClass}
+                      value={config.precision ?? ''}
+                      placeholder={
+                        type === 'telemetry-chart' && config.metricKey
+                          ? String(metricOptions.find((option) => option.key === config.metricKey)?.precision ?? '')
+                          : 'auto'
+                      }
+                      onChange={(event) =>
+                        setField(
+                          'precision',
+                          event.target.value === '' ? undefined : Number(event.target.value)
+                        )
+                      }
+                    />
+                  </Field>
+                  <Field label="Unité (optionnel)">
+                    <input
+                      type="text"
+                      className={inputClass}
+                      value={config.unit ?? ''}
+                      maxLength={12}
+                      placeholder={
+                        metricOptions.find((option) => option.key === config.metricKey)?.unit || 'auto'
+                      }
+                      onChange={(event) => setField('unit', event.target.value)}
+                    />
+                  </Field>
+                </div>
+              ) : null}
+              {type !== 'image' ? (
+                <Field label="Densité">
+                  <select
+                    className={inputClass}
+                    value={config.variant ?? 'default'}
+                    onChange={(event) =>
+                      setField('variant', event.target.value === 'compact' ? 'compact' : undefined)
+                    }
+                  >
+                    <option value="default">Normale</option>
+                    <option value="compact">Compacte</option>
+                  </select>
+                </Field>
+              ) : null}
+            </div>
+
+            {type !== 'image' ? (
+              <div className="space-y-3 border-t border-border pt-4">
+                <p className="flex items-center gap-1.5 text-[11px] font-medium tracking-wide text-muted uppercase">
+                  <Palette size={12} /> Style et seuils
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  {accentOptions.map((accent) => {
+                    const active = (config.accent ?? 'cyan') === accent.value
+                    return (
+                      <button
+                        key={accent.value}
+                        type="button"
+                        aria-pressed={active}
+                        onClick={() => setField('accent', accent.value)}
+                        className={`flex items-center gap-1.5 rounded-lg border px-2 py-1.5 text-[11px] ${
+                          active
+                            ? 'border-accent bg-accent-soft font-semibold text-accent'
+                            : 'border-border text-muted hover:text-text'
+                        }`}
+                      >
+                        <span
+                          className="size-3 rounded-full"
+                          style={{ backgroundColor: accent.color }}
+                        />
+                        {accent.label}
+                      </button>
+                    )
+                  })}
+                </div>
+
+                {['metric', 'gauge', 'indicator'].includes(type) ? (
+                  <div className="grid grid-cols-2 gap-3">
+                    <Field label="Sens des seuils">
+                      <select
+                        className={inputClass}
+                        value={config.direction ?? 'above'}
+                        onChange={(event) =>
+                          setField(
+                            'direction',
+                            event.target.value === 'below' ? 'below' : undefined
+                          )
+                        }
+                      >
+                        <option value="above">Alerte au-dessus</option>
+                        <option value="below">Alerte en dessous</option>
+                      </select>
+                    </Field>
+                    <div />
+                    <Field label="Seuil d’avertissement">
+                      <input
+                        type="number"
+                        className={inputClass}
+                        value={config.warning ?? ''}
+                        placeholder="aucun"
+                        onChange={(event) =>
+                          setField(
+                            'warning',
+                            event.target.value === '' ? undefined : Number(event.target.value)
+                          )
+                        }
+                      />
+                    </Field>
+                    <Field label="Seuil de danger">
+                      <input
+                        type="number"
+                        className={inputClass}
+                        value={config.danger ?? ''}
+                        placeholder="aucun"
+                        onChange={(event) =>
+                          setField(
+                            'danger',
+                            event.target.value === '' ? undefined : Number(event.target.value)
+                          )
+                        }
+                      />
+                    </Field>
+                  </div>
+                ) : null}
+
+                {type === 'gauge' ? (
+                  <div className="grid grid-cols-2 gap-3">
+                    <Field label="Minimum">
+                      <input
+                        type="number"
+                        className={inputClass}
+                        value={config.min ?? ''}
+                        onChange={(event) =>
+                          setField(
+                            'min',
+                            event.target.value === '' ? undefined : Number(event.target.value)
+                          )
+                        }
+                      />
+                    </Field>
+                    <Field label="Maximum">
+                      <input
+                        type="number"
+                        className={inputClass}
+                        value={config.max ?? ''}
+                        onChange={(event) =>
+                          setField(
+                            'max',
+                            event.target.value === '' ? undefined : Number(event.target.value)
+                          )
+                        }
+                      />
+                    </Field>
+                  </div>
+                ) : null}
+              </div>
+            ) : null}
+          </div>
+
+          <div className="space-y-2">
+            <p className="text-[11px] font-medium tracking-wide text-muted uppercase">Aperçu en direct</p>
+            <Card className="h-52 overflow-hidden p-2">
+              <div className="h-full">
+                <Preview config={previewConfig} devices={devices} diagnostics={diagnostics} />
+              </div>
+            </Card>
+            <p className="text-[10px] leading-relaxed text-muted">
+              L’aperçu utilise exactement le composant du registre. Aucun script utilisateur n’est
+              exécuté et l’image reste limitée aux URL http(s).
+            </p>
+          </div>
+        </section>
+
+        {validation.errors.length > 0 ? (
+          <div className="rounded-lg border border-warning/30 bg-warning/10 px-3 py-2 text-xs text-warning">
+            <p className="font-medium">Le widget n’est pas encore valide :</p>
+            <ul className="mt-1 list-inside list-disc">
+              {validation.errors.map((message) => (
+                <li key={message}>{message}</li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
+
+        {error ? (
+          <div className="flex items-start justify-between gap-2 rounded-lg border border-danger/30 bg-danger/10 px-3 py-2 text-xs text-danger">
+            <span>{error}</span>
+            <button type="button" aria-label="Fermer" onClick={() => setError(null)}>
+              <X size={13} />
+            </button>
+          </div>
+        ) : null}
+      </div>
+    </Modal>
+  )
+}

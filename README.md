@@ -31,6 +31,10 @@ documentés dans [`docs/STATION_METEO.md`](docs/STATION_METEO.md).
 **Phase 6 — tableaux de bord terminée.** Grille 12 colonnes, plusieurs tableaux,
 widgets de base, édition explicite et persistance SQLite sont opérationnels.
 
+**Phase 7 — créateur de widgets terminée.** Registre fermé de composants,
+schémas Zod par type, éditeur visuel avec aperçu en direct, duplication et
+réutilisation. Aucun JavaScript utilisateur n'est exécuté.
+
 L'application est lançable et comprend :
 
 - fenêtre Electron sécurisée (`contextIsolation`, `sandbox`, `nodeIntegration`
@@ -78,9 +82,13 @@ Fonctionnalités métier disponibles :
   télémétrie MQTT ou USB/série, avec événements actifs/résolus;
 - notifications téléphone via NTFY lorsqu'une alerte se déclenche, configurables
   dans **Paramètres** (serveur, topic, activation, envoi de test);
-- tableaux de bord personnalisables : grille 12 colonnes, widgets de base,
-  plusieurs tableaux, tableau par défaut, association à un projet, édition
-  explicite et sauvegarde automatique;
+- tableaux de bord personnalisables : grille 12 colonnes, plusieurs tableaux,
+  tableau par défaut, association à un projet, édition explicite et sauvegarde
+  automatique;
+- créateur de widgets déclaratifs : mesure, jauge, indicateur, graphique
+  historique, tableau, image, bouton de commande et statistiques internes,
+  avec source appareil ou valeur NEXUS, unité, précision, seuils, style et
+  aperçu en direct, sans aucun code utilisateur;
 - transport USB/série natif configurable depuis NEXUS, en complément de MQTT;
 - ajout, modification et suppression d'appareils avec identifiant MQTT unique,
   adresse IP, MAC, modèle et firmware;
@@ -231,8 +239,8 @@ réseau sortant par défaut ; si tu actives les notifications NTFY, seuls les
 
 ## Prochaine étape
 
-1. Phase 7 : créateur de widgets déclaratifs (registre fermé, schémas Zod,
-   éditeur visuel, aperçu).
+1. Phase 8 : types de projets personnalisés (définition JSON versionnée,
+   éditeur de type, import/export).
 2. Phase 11 : mesure de performance avec 50 widgets et validation de la charge.
 
 ---

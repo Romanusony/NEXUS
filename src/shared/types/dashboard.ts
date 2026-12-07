@@ -1,10 +1,9 @@
-export type DashboardWidgetType = 'metric' | 'device-status' | 'telemetry-chart' | 'stat-devices' | 'stat-mqtt'
+export type {
+  DashboardWidgetConfig,
+  DashboardWidgetType
+} from '../schemas/dashboard'
 
-export interface DashboardWidgetConfig {
-  deviceId?: string
-  metricKey?: string
-  title?: string
-}
+import type { DashboardWidgetConfig, DashboardWidgetType } from '../schemas/dashboard'
 
 export interface DashboardLayoutItem {
   i: string
