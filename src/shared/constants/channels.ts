@@ -34,7 +34,12 @@ export const IPC_CHANNELS = {
   DEVICES_CREATE: 'devices:create',
   DEVICES_UPDATE: 'devices:update',
   DEVICES_DELETE: 'devices:delete',
-  DEVICES_SERIAL_PORTS: 'devices:serial-ports'
+  DEVICES_SERIAL_PORTS: 'devices:serial-ports',
+  DASHBOARDS_LIST: 'dashboards:list',
+  DASHBOARDS_GET: 'dashboards:get',
+  DASHBOARDS_CREATE: 'dashboards:create',
+  DASHBOARDS_UPDATE: 'dashboards:update',
+  DASHBOARDS_DELETE: 'dashboards:delete'
 } as const
 
 export type IpcChannel = (typeof IPC_CHANNELS)[keyof typeof IPC_CHANNELS]

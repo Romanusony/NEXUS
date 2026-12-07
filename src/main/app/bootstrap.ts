@@ -4,6 +4,7 @@ import { DeviceRepository } from '../repositories/device-repository'
 import { TelemetryRepository } from '../repositories/telemetry-repository'
 import { ProjectRepository } from '../repositories/project-repository'
 import { ProjectTypeRepository } from '../repositories/project-type-repository'
+import { DashboardRepository } from '../repositories/dashboard-repository'
 import { DeviceService } from '../services/device-service'
 import { ProjectService } from '../services/project-service'
 import { MqttManager } from '../services/mqtt-manager'
@@ -14,6 +15,7 @@ import { MqttConfigService } from '../services/mqtt-config-service'
 import { DeviceDiscoveryService } from '../services/device-discovery-service'
 import { TelemetryHistoryService } from '../services/telemetry-history-service'
 import { DevicePhotoService } from '../services/device-photo-service'
+import { DashboardService } from '../services/dashboard-service'
 import { SerialManager } from '../services/serial-manager'
 import { BrokerSupervisor } from '../mqtt/broker-supervisor'
 import { SettingsService } from '../services/settings-service'
@@ -64,6 +66,9 @@ export class NexusApplication {
     const projects = new ProjectRepository(database)
     const devices = new DeviceRepository(database)
     const telemetry = new TelemetryRepository(database)
+    const dashboardsRepo = new DashboardRepository(database)
+    const dashboards = new DashboardService(dashboardsRepo, projects)
+    dashboards.ensureDefault()
     const mqtt = new MqttManager(devices, telemetry)
     this.mqtt = mqtt
     const broker = new BrokerSupervisor()
@@ -105,7 +110,8 @@ export class NexusApplication {
       discovery,
       history,
       photos,
-      serial
+      serial,
+      dashboards
     )
 
     serial.onDeviceUpdate((device) => this.mainWindow?.send('mqtt:device-update', device))

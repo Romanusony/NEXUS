@@ -63,6 +63,13 @@ const api: NexusApi = {
     exportProject: (id) => ipcRenderer.invoke(IPC_CHANNELS.PROJECTS_EXPORT, { id }),
     importProject: () => ipcRenderer.invoke(IPC_CHANNELS.PROJECTS_IMPORT)
   },
+  dashboards: {
+    list: () => ipcRenderer.invoke(IPC_CHANNELS.DASHBOARDS_LIST),
+    get: (id) => ipcRenderer.invoke(IPC_CHANNELS.DASHBOARDS_GET, { id }),
+    create: (input) => ipcRenderer.invoke(IPC_CHANNELS.DASHBOARDS_CREATE, input),
+    update: (id, patch) => ipcRenderer.invoke(IPC_CHANNELS.DASHBOARDS_UPDATE, { id, patch }),
+    remove: (id) => ipcRenderer.invoke(IPC_CHANNELS.DASHBOARDS_DELETE, { id })
+  },
   devices: {
     list: () => ipcRenderer.invoke(IPC_CHANNELS.DEVICES_LIST),
     get: (id) => ipcRenderer.invoke(IPC_CHANNELS.DEVICES_GET, { id }),

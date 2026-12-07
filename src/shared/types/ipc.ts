@@ -13,6 +13,8 @@ import type {
   ProjectImportResult,
   ProjectRecord
 } from './project'
+import type { DashboardRecord } from './dashboard'
+import type { DashboardCreateInput, DashboardUpdateInput } from '../schemas/dashboard'
 
 export type ResolvedTheme = 'dark' | 'light'
 
@@ -203,6 +205,13 @@ export interface NexusApi {
     remove: (id: string) => Promise<Result<{ deleted: boolean }>>
     exportProject: (id: string) => Promise<Result<ProjectExportResult>>
     importProject: () => Promise<Result<ProjectImportResult>>
+  }
+  dashboards: {
+    list: () => Promise<Result<DashboardRecord[]>>
+    get: (id: string) => Promise<Result<DashboardRecord>>
+    create: (input: DashboardCreateInput) => Promise<Result<DashboardRecord>>
+    update: (id: string, patch: DashboardUpdateInput) => Promise<Result<DashboardRecord>>
+    remove: (id: string) => Promise<Result<{ deleted: boolean }>>
   }
   devices: {
     list: () => Promise<Result<DeviceRecord[]>>

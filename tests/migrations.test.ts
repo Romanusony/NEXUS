@@ -39,7 +39,7 @@ describe('migrations SQLite', () => {
       .map((row) => (row as { name: string }).name)
 
     expect(tables).toEqual(
-      expect.arrayContaining(['app_settings', 'project_types', 'projects', 'devices'])
+      expect.arrayContaining(['app_settings', 'project_types', 'projects', 'devices', 'dashboards'])
     )
     db.close()
   })

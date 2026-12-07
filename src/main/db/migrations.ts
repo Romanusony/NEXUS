@@ -118,5 +118,24 @@ export const migrations: Migration[] = [
         CREATE INDEX IF NOT EXISTS idx_devices_transport ON devices(transport);
       `)
     }
+  },
+  {
+    version: 6,
+    name: 'dashboards',
+    up: (db) => {
+      db.exec(`
+        CREATE TABLE IF NOT EXISTS dashboards (
+          id          TEXT PRIMARY KEY,
+          name        TEXT NOT NULL,
+          is_default  INTEGER NOT NULL DEFAULT 0,
+          project_id  TEXT REFERENCES projects(id) ON DELETE SET NULL,
+          layout_json TEXT NOT NULL DEFAULT '[]',
+          created_at  INTEGER NOT NULL,
+          updated_at  INTEGER NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS idx_dashboards_project ON dashboards(project_id);
+        CREATE INDEX IF NOT EXISTS idx_dashboards_default ON dashboards(is_default);
+      `);
+    }
   }
 ]

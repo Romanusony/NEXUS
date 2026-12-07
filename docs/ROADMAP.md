@@ -240,30 +240,33 @@ restent des ameliorations de phase suivante.
 - La reconnexion de l'ESP32 retablit les donnees sans action manuelle.
 - Aucune valeur n'est affichee si elle n'a pas ete recue.
 
-## Phase 6 — Tableaux de bord
+## Phase 6 - Tableaux de bord
 
 **Objectif :** grille personnalisable, plusieurs tableaux, persistance.
 
-### Tâches
+**Statut : terminée (socle).** Grille 12 colonnes, widgets de base, persistance
+SQLite/IPC et édition explicite opérationnels. Les widgets métier avancés
+viendront avec la phase 7 (créateur de widgets).
 
-- [ ] Grille 12 colonnes avec `react-grid-layout`.
-- [ ] Mode édition explicite : déplacer, redimensionner, supprimer.
-- [ ] Ajout de widgets depuis une bibliothèque.
-- [ ] Plusieurs tableaux de bord, tableau par défaut.
-- [ ] Association d'un tableau à un projet.
-- [ ] Sauvegarde débouncée des dispositions.
-- [ ] Widgets mémoïsés et sélecteurs ciblés.
-- [ ] États vides, annulation des modifications, confirmation.
-- [ ] Tests de persistance et de rendu.
+### Taches
 
-### Critères d'acceptation
+- [x] Grille 12 colonnes avec `react-grid-layout`.
+- [x] Mode edition explicite : deplacer, redimensionner, supprimer.
+- [x] Ajout de widgets depuis une bibliotheque (widgets de base).
+- [x] Plusieurs tableaux de bord, tableau par defaut.
+- [x] Association d'un tableau a un projet.
+- [x] Sauvegarde debounced des dispositions.
+- [x] Widgets memoises et selecteurs cibles.
+- [x] Etats vides, annulation des modifications, confirmation.
+- [x] Tests de persistance (rendu/UX a completer en QA).
 
-- Créer deux tableaux, y placer des widgets, redémarrer, retrouver les dispositions.
-- Déplacer et redimensionner sans casser les autres widgets.
-- La grille n'est pas éditable hors mode édition.
-- 50 widgets restent utilisables (mesure réelle).
-- Aucun re-rendu global à chaque valeur.
+### Criteres d'acceptation
 
+- Creer deux tableaux, y placer des widgets, redemarrer, retrouver les dispositions.
+- Deplacer et redimensionner sans casser les autres widgets.
+- La grille n'est pas editable hors mode edition.
+- 50 widgets restent utilisables (mesure reelle a faire en phase 11).
+- Aucun re-rendu global a chaque valeur (a mesurer en phase 11).
 ---
 
 ## Phase 7 — Créateur de widgets
