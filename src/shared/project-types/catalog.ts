@@ -1,4 +1,4 @@
-import type { ProjectTypeDefinition } from '../schemas/project-type'
+﻿import type { ProjectTypeDefinition } from '../schemas/project-type'
 
 export const BUILTIN_PROJECT_TYPES: ProjectTypeDefinition[] = [
   {
@@ -19,13 +19,24 @@ export const BUILTIN_PROJECT_TYPES: ProjectTypeDefinition[] = [
       { key: 'restart', label: 'Redémarrer', kind: 'action' },
       { key: 'set_interval', label: 'Intervalle de mesure', kind: 'number', unit: 's' }
     ],
-    widgets: ['temperature', 'humidity', 'pressure', 'gauge', 'chart']
+    settings: [
+      { key: 'report_interval_seconds', label: 'Intervalle des mesures', kind: 'number', unit: 's', min: 1, max: 3600, step: 1, default: 30 },
+      { key: 'temperature_offset_c', label: 'Correction température', kind: 'number', unit: '°C', min: -50, max: 50, step: 0.1, default: 0 },
+      { key: 'humidity_offset_pct', label: 'Correction humidité', kind: 'number', unit: '%', min: -100, max: 100, step: 0.1, default: 0 }
+    ],
+    topics: [
+      { key: 'telemetry', label: 'Télémétrie', suffix: 'telemetry', direction: 'subscribe' },
+      { key: 'state', label: 'État', suffix: 'state', direction: 'subscribe' },
+      { key: 'command', label: 'Commande', suffix: 'command', direction: 'publish' },
+      { key: 'config', label: 'Configuration', suffix: 'config', direction: 'publish' }
+    ],
+    widgets: ['metric', 'gauge', 'telemetry-chart']
   },
   {
     id: 'plant-watering',
     version: 1,
     name: 'Arrosage intelligent',
-    description: 'Surveillance de l’humidité du sol et pilotage local d’une pompe.',
+    description: "Surveillance de l'humidité du sol et pilotage local d'une pompe.",
     icon: 'droplets',
     category: 'Jardin',
     page: 'generic',
@@ -37,7 +48,9 @@ export const BUILTIN_PROJECT_TYPES: ProjectTypeDefinition[] = [
       { key: 'pump', label: 'Pompe', kind: 'boolean' },
       { key: 'water_now', label: 'Arroser maintenant', kind: 'action' }
     ],
-    widgets: ['humidity', 'indicator', 'button']
+    settings: [],
+    topics: [],
+    widgets: ['metric', 'indicator', 'command']
   },
   {
     id: 'smart-light',
@@ -56,13 +69,15 @@ export const BUILTIN_PROJECT_TYPES: ProjectTypeDefinition[] = [
       { key: 'power', label: 'Marche / arrêt', kind: 'boolean' },
       { key: 'set_brightness', label: 'Niveau', kind: 'number', unit: '%' }
     ],
-    widgets: ['indicator', 'button', 'numeric-value']
+    settings: [],
+    topics: [],
+    widgets: ['indicator', 'command', 'metric']
   },
   {
     id: 'energy-monitor',
     version: 1,
     name: 'Suivi énergétique',
-    description: 'Mesure de tension, courant et puissance d’un circuit.',
+    description: "Mesure de tension, courant et puissance d'un circuit.",
     icon: 'zap',
     category: 'Énergie',
     page: 'generic',
@@ -72,7 +87,9 @@ export const BUILTIN_PROJECT_TYPES: ProjectTypeDefinition[] = [
       { key: 'power', label: 'Puissance', unit: 'W', precision: 1 }
     ],
     commands: [],
-    widgets: ['numeric-value', 'chart', 'gauge']
+    settings: [],
+    topics: [],
+    widgets: ['metric', 'telemetry-chart', 'gauge']
   },
   {
     id: 'photo-frame',
@@ -97,7 +114,9 @@ export const BUILTIN_PROJECT_TYPES: ProjectTypeDefinition[] = [
       { key: 'set_interval', label: 'Intervalle du diaporama', kind: 'number', unit: 's' },
       { key: 'restart', label: 'Redémarrer le cadre', kind: 'action' }
     ],
-    widgets: ['photo-viewer', 'gallery', 'brightness-control']
+    settings: [],
+    topics: [],
+    widgets: ['image', 'command', 'metric']
   },
   {
     id: 'generic-sensor',
@@ -109,6 +128,8 @@ export const BUILTIN_PROJECT_TYPES: ProjectTypeDefinition[] = [
     page: 'generic',
     metrics: [],
     commands: [],
-    widgets: ['numeric-value', 'text', 'indicator']
+    settings: [],
+    topics: [],
+    widgets: ['metric', 'indicator', 'table']
   }
 ]

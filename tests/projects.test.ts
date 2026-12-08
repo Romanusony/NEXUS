@@ -7,7 +7,7 @@ import {
   projectExportSchema,
   projectUpdateSchema
 } from '../src/shared/schemas/project'
-import { projectTypeDefinitionSchema } from '../src/shared/schemas/project-type'
+import { projectTypeDefinitionSchema, projectTypeCreateSchema } from '../src/shared/schemas/project-type'
 
 describe('catalogue de types de projets', () => {
   it('contient uniquement des définitions valides', () => {
@@ -140,5 +140,110 @@ describe('bundle d’export', () => {
         devices: []
       }).success
     ).toBe(false)
+  })
+})
+
+
+describe('phase 8 - types de projets personnalis?s', () => {
+  it('accepte un type personnalis? complet (m?triques, commandes, r?glages, topics, widgets)', () => {
+    const parsed = projectTypeCreateSchema.parse({
+      id: 'capteur-luminosite',
+      version: 1,
+      name: 'Capteur de luminosit?',
+      description: 'Mesure la lumi?re ambiante.',
+      icon: 'sun',
+      category: 'Environnement',
+      page: 'generic',
+      metrics: [
+        { key: 'luminosity', label: 'Luminosit?', unit: 'lx', precision: 0 },
+        { key: 'battery', label: 'Batterie', unit: '%', precision: 0 }
+      ],
+      commands: [
+        { key: 'restart', label: 'Red?marrer', kind: 'action' },
+        { key: 'set_threshold', label: 'Seuil', kind: 'number', unit: 'lx' }
+      ],
+      settings: [
+        { key: 'report_interval_s', label: 'Intervalle', kind: 'number', unit: 's', min: 1, max: 3600, step: 1, default: 60 },
+        { key: 'auto_mode', label: 'Mode auto', kind: 'boolean', default: true },
+        { key: 'location', label: 'Emplacement', kind: 'string', default: 'salon' }
+      ],
+      topics: [
+        { key: 'telemetry', label: 'T?l?m?trie', suffix: 'telemetry', direction: 'subscribe' },
+        { key: 'command', label: 'Commande', suffix: 'command', direction: 'publish' }
+      ],
+      widgets: ['metric', 'gauge', 'telemetry-chart']
+    })
+
+    expect(parsed.id).toBe('capteur-luminosite')
+    expect(parsed.page).toBe('generic')
+    expect(parsed.settings).toHaveLength(3)
+    expect(parsed.topics).toHaveLength(2)
+  })
+
+  it('refuse un type personnalis? avec une cl? dupliqu?e dans la m?me collection', () => {
+    const result = projectTypeCreateSchema.safeParse({
+      id: 'type-invalide',
+      version: 1,
+      name: 'Type invalide',
+      description: '',
+      icon: 'cpu',
+      category: 'Test',
+      page: 'generic',
+      metrics: [
+        { key: 'temp', label: 'Temp A', unit: 'C', precision: 1 },
+        { key: 'temp', label: 'Temp B', unit: 'C', precision: 1 }
+      ],
+      commands: [],
+      settings: [],
+      topics: [],
+      widgets: []
+    })
+    expect(result.success).toBe(false)
+  })
+
+  it('refuse un r?glage dont la valeur par d?faut ne correspond pas au type', () => {
+    const result = projectTypeCreateSchema.safeParse({
+      id: 'type-bad-default',
+      version: 1,
+      name: 'Type invalide',
+      description: '',
+      icon: 'cpu',
+      category: 'Test',
+      page: 'generic',
+      metrics: [],
+      commands: [],
+      settings: [
+        { key: 'interval', label: 'Intervalle', kind: 'number', default: 'rapide' }
+      ],
+      topics: [],
+      widgets: []
+    })
+    expect(result.success).toBe(false)
+  })
+
+  it("refuse un type personnalis? qui n'est pas sur la page g?n?rique", () => {
+    const result = projectTypeCreateSchema.safeParse({
+      id: 'type-generique',
+      version: 1,
+      name: 'Type g?n?rique',
+      description: '',
+      icon: 'cpu',
+      category: 'Test',
+      page: 'weather-station',
+      metrics: [],
+      commands: [],
+      settings: [],
+      topics: [],
+      widgets: []
+    })
+    expect(result.success).toBe(false)
+  })
+
+  it('les types int?gr?s restent valides et non modifi?s structurellement', () => {
+    const weather = BUILTIN_PROJECT_TYPES.find((t) => t.id === 'weather-station')
+    expect(weather).toBeDefined()
+    expect(weather?.settings?.length).toBeGreaterThan(0)
+    expect(weather?.topics?.length).toBeGreaterThan(0)
+    expect(projectTypeDefinitionSchema.safeParse(weather).success).toBe(true)
   })
 })

@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto'
+﻿import { randomUUID } from 'node:crypto'
 import { projectIconSchema, type ProjectIcon } from '@shared/schemas/project-type'
 import type { ProjectUpdateInput } from '@shared/schemas/project'
 import type { ProjectRecord } from '@shared/types/project'
@@ -129,5 +129,13 @@ export class ProjectRepository {
 
   delete(id: string): boolean {
     return this.db.run('DELETE FROM projects WHERE id = ?', id).changes > 0
+  }
+
+  countByType(typeId: string): number {
+    const row = this.db.get<{ count: number }>(
+      'SELECT COUNT(*) AS count FROM projects WHERE type_id = ? AND archived_at IS NULL',
+      typeId
+    )
+    return row?.count ?? 0
   }
 }

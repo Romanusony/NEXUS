@@ -1,7 +1,7 @@
-import { create } from 'zustand'
+﻿import { create } from 'zustand'
 import type { ProjectCreateInput, ProjectUpdateInput } from '@shared/schemas/project'
 import type { ProjectTypeDefinition } from '@shared/schemas/project-type'
-import type { ProjectExportResult, ProjectImportResult, ProjectRecord } from '@shared/types/project'
+import type { ProjectExportResult, ProjectImportResult, ProjectRecord, ProjectTypeExportResult, ProjectTypeImportResult } from '@shared/types/project'
 import { errorMessage, unwrap } from '../lib/api'
 
 interface ProjectState {
@@ -16,6 +16,12 @@ interface ProjectState {
   remove: (id: string) => Promise<void>
   importProject: () => Promise<ProjectImportResult>
   exportProject: (id: string) => Promise<ProjectExportResult>
+  createType: (input: ProjectTypeDefinition) => Promise<ProjectTypeDefinition>
+  updateType: (id: string, input: ProjectTypeDefinition) => Promise<ProjectTypeDefinition>
+  removeType: (id: string) => Promise<void>
+  duplicateType: (id: string) => Promise<ProjectTypeDefinition>
+  importType: () => Promise<ProjectTypeImportResult>
+  exportType: (id: string) => Promise<ProjectTypeExportResult>
 }
 
 function sortProjects(projects: ProjectRecord[]): ProjectRecord[] {
@@ -107,6 +113,76 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
     } catch (error) {
       set({ error: errorMessage(error) })
       throw error
+    }
+  },
+
+  createType: async (input) => {
+    set({ error: null })
+    try {
+      const type = await unwrap(window.nexus.projects.createType(input))
+      set((state) => ({ types: [...state.types, type].sort((a, b) => a.name.localeCompare(b.name, 'fr')) }))
+      return type
+    } catch (error) {
+      set({ error: errorMessage(error) }); throw error
+    }
+  },
+
+  updateType: async (id, input) => {
+    set({ error: null })
+    try {
+      const type = await unwrap(window.nexus.projects.updateType(id, input))
+      set((state) => ({ types: state.types.map((t) => (t.id === id ? type : t)).sort((a, b) => a.name.localeCompare(b.name, 'fr')) }))
+      return type
+    } catch (error) {
+      set({ error: errorMessage(error) }); throw error
+    }
+  },
+
+  removeType: async (id) => {
+    set({ error: null })
+    try {
+      await unwrap(window.nexus.projects.removeType(id))
+      set((state) => ({ types: state.types.filter((t) => t.id !== id) }))
+    } catch (error) {
+      set({ error: errorMessage(error) }); throw error
+    }
+  },
+
+  duplicateType: async (id) => {
+    set({ error: null })
+    try {
+      const type = await unwrap(window.nexus.projects.duplicateType(id))
+      set((state) => ({ types: [...state.types, type].sort((a, b) => a.name.localeCompare(b.name, 'fr')) }))
+      return type
+    } catch (error) {
+      set({ error: errorMessage(error) }); throw error
+    }
+  },
+
+  importType: async () => {
+    set({ error: null })
+    try {
+      const result = await unwrap(window.nexus.projects.importType())
+      if (result.imported && result.type) {
+        const type = result.type
+        set((state) => ({
+          types: state.types.some((t) => t.id === type.id)
+            ? state.types.map((t) => (t.id === type.id ? type : t))
+            : [...state.types, type].sort((a, b) => a.name.localeCompare(b.name, 'fr'))
+        }))
+      }
+      return result
+    } catch (error) {
+      set({ error: errorMessage(error) }); throw error
+    }
+  },
+
+  exportType: async (id) => {
+    set({ error: null })
+    try {
+      return await unwrap(window.nexus.projects.exportType(id))
+    } catch (error) {
+      set({ error: errorMessage(error) }); throw error
     }
   }
 }))

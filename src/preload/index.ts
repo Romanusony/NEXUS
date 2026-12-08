@@ -56,6 +56,12 @@ const api: NexusApi = {
   },
   projects: {
     types: () => ipcRenderer.invoke(IPC_CHANNELS.PROJECT_TYPES_LIST),
+    createType: (input) => ipcRenderer.invoke(IPC_CHANNELS.PROJECT_TYPES_CREATE, input),
+    updateType: (id, input) => ipcRenderer.invoke(IPC_CHANNELS.PROJECT_TYPES_UPDATE, { id, definition: input }),
+    removeType: (id) => ipcRenderer.invoke(IPC_CHANNELS.PROJECT_TYPES_DELETE, { id }),
+    duplicateType: (id) => ipcRenderer.invoke(IPC_CHANNELS.PROJECT_TYPES_DUPLICATE, { id }),
+    exportType: (id) => ipcRenderer.invoke(IPC_CHANNELS.PROJECT_TYPES_EXPORT, { id }),
+    importType: () => ipcRenderer.invoke(IPC_CHANNELS.PROJECT_TYPES_IMPORT),
     list: () => ipcRenderer.invoke(IPC_CHANNELS.PROJECTS_LIST),
     get: (id) => ipcRenderer.invoke(IPC_CHANNELS.PROJECTS_GET, { id }),
     create: (input) => ipcRenderer.invoke(IPC_CHANNELS.PROJECTS_CREATE, input),

@@ -53,3 +53,13 @@ export interface ProjectImportResult {
   imported: boolean
   project: ProjectRecord | null
 }
+
+export interface ProjectTypeExportResult {
+  exported: boolean
+  path: string | null
+}
+
+export interface ProjectTypeImportResult {
+  imported: boolean
+  type: import('../schemas/project-type').ProjectTypeDefinition | null
+}

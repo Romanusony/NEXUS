@@ -1,16 +1,40 @@
+import { z } from 'zod'
 import { readFile, writeFile } from 'node:fs/promises'
-import { BrowserWindow, dialog } from 'electron'
+
+type DialogApi = {
+  BrowserWindow: { getFocusedWindow: () => Electron.BrowserWindow | null }
+  dialog: {
+    showSaveDialog: {
+      (win: Electron.BrowserWindow, options: Electron.SaveDialogOptions): Promise<Electron.SaveDialogReturnValue>
+      (options: Electron.SaveDialogOptions): Promise<Electron.SaveDialogReturnValue>
+    }
+    showOpenDialog: {
+      (win: Electron.BrowserWindow, options: Electron.OpenDialogOptions): Promise<Electron.OpenDialogReturnValue>
+      (options: Electron.OpenDialogOptions): Promise<Electron.OpenDialogReturnValue>
+    }
+  }
+}
+
+async function getElectronDialog(): Promise<DialogApi> {
+  return (await import('electron')) as unknown as DialogApi
+}
 import {
   projectExportSchema,
   type ProjectCreateInput,
   type ProjectUpdateInput
 } from '@shared/schemas/project'
-import type { ProjectTypeDefinition } from '@shared/schemas/project-type'
+import {
+  projectTypeCreateSchema,
+  projectTypeDefinitionSchema,
+  type ProjectTypeDefinition
+} from '@shared/schemas/project-type'
 import type {
   ProjectDetail,
   ProjectExportResult,
   ProjectImportResult,
-  ProjectRecord
+  ProjectRecord,
+  ProjectTypeExportResult,
+  ProjectTypeImportResult
 } from '@shared/types/project'
 import { AppError } from '../core/errors'
 import { log } from '../core/logger'
@@ -32,6 +56,16 @@ function slugify(value: string): string {
   )
 }
 
+function uniqueTypeId(base: string, exists: (id: string) => boolean): string {
+  const clean = slugify(base).slice(0, 45) || 'type-personnalise'
+  let candidate = clean
+  let n = 2
+  while (exists(candidate)) {
+    candidate = `${clean}-${n++}`.slice(0, 49)
+  }
+  return candidate
+}
+
 export class ProjectService {
   constructor(
     private readonly db: NexusDatabase,
@@ -43,6 +77,133 @@ export class ProjectService {
 
   listTypes(): ProjectTypeDefinition[] {
     return this.types.list()
+  }
+
+  createType(input: ProjectTypeDefinition): ProjectTypeDefinition {
+    const parsed = projectTypeCreateSchema.parse(input)
+    if (this.types.exists(parsed.id)) {
+      throw new AppError('CONFLICT', 'Un type avec cet identifiant existe dÃƒÂ©jÃƒÂ .')
+    }
+    return this.types.create(parsed)
+  }
+
+  updateType(id: string, input: ProjectTypeDefinition): ProjectTypeDefinition {
+    const parsed = projectTypeCreateSchema.parse(input)
+    if (parsed.id !== id) {
+      throw new AppError('VALIDATION_ERROR', "L'identifiant du type ne peut pas ÃƒÂªtre modifiÃƒÂ©.")
+    }
+    if (this.types.isBuiltin(id)) {
+      throw new AppError('FORBIDDEN', 'Les types intÃƒÂ©grÃƒÂ©s ne sont pas modifiables. Dupliquez-les pour crÃƒÂ©er une variante.')
+    }
+    const updated = this.types.update(id, parsed)
+    if (!updated) {
+      throw new AppError('NOT_FOUND', 'Type de projet introuvable.')
+    }
+    return updated
+  }
+
+  deleteType(id: string): { deleted: boolean } {
+    if (this.types.isBuiltin(id)) {
+      throw new AppError('FORBIDDEN', 'Les types intÃƒÂ©grÃƒÂ©s ne peuvent pas ÃƒÂªtre supprimÃƒÂ©s.')
+    }
+    const used = this.projects.countByType(id)
+    if (used > 0) {
+      throw new AppError('CONFLICT', `Ce type est utilisÃƒÂ© par ${used} projet(s). Supprimez ou modifiez ces projets d'abord.`)
+    }
+    const deleted = this.types.delete(id)
+    if (!deleted) {
+      throw new AppError('NOT_FOUND', 'Type de projet introuvable.')
+    }
+    return { deleted: true }
+  }
+
+  duplicateType(id: string): ProjectTypeDefinition {
+    const source = this.types.get(id)
+    if (!source) {
+      throw new AppError('NOT_FOUND', 'Type de projet introuvable.')
+    }
+    const copyId = uniqueTypeId(`${source.id}-copie`, (candidate) => this.types.exists(candidate))
+    const copy: ProjectTypeDefinition = {
+      ...source,
+      id: copyId,
+      name: `${source.name} (copie)`.slice(0, 60),
+      page: 'generic',
+      version: 1
+    }
+    return this.types.create(projectTypeCreateSchema.parse(copy))
+  }
+
+  async exportType(id: string): Promise<ProjectTypeExportResult> {
+    const definition = this.types.get(id)
+    if (!definition) {
+      throw new AppError('NOT_FOUND', 'Type de projet introuvable.')
+    }
+    const { BrowserWindow, dialog } = await getElectronDialog()
+    const window = BrowserWindow.getFocusedWindow()
+    const options: Electron.SaveDialogOptions = {
+      title: 'Exporter le type de projet',
+      defaultPath: `${slugify(definition.name)}.nexus-type.json`,
+      filters: [{ name: 'Type NEXUS', extensions: ['json'] }]
+    }
+    const result = window ? await dialog.showSaveDialog(window, options) : await dialog.showSaveDialog(options)
+    if (result.canceled || !result.filePath) {
+      return { exported: false, path: null }
+    }
+    const bundle = {
+      format: 'nexus-project-type' as const,
+      version: 1 as const,
+      exportedAt: Date.now(),
+      type: definition
+    }
+    await writeFile(result.filePath, `${JSON.stringify(bundle, null, 2)}\n`, 'utf8')
+    log.info('Project type exported', { id })
+    return { exported: true, path: result.filePath }
+  }
+
+  async importType(): Promise<ProjectTypeImportResult> {
+    const { BrowserWindow, dialog } = await getElectronDialog()
+    const window = BrowserWindow.getFocusedWindow()
+    const options: Electron.OpenDialogOptions = {
+      title: 'Importer un type de projet',
+      properties: ['openFile'],
+      filters: [{ name: 'Type NEXUS', extensions: ['json'] }]
+    }
+    const result = window ? await dialog.showOpenDialog(window, options) : await dialog.showOpenDialog(options)
+    if (result.canceled || result.filePaths.length === 0) {
+      return { imported: false, type: null }
+    }
+    const filePath = result.filePaths[0]
+    if (!filePath) return { imported: false, type: null }
+
+    let raw: string
+    try {
+      raw = await readFile(filePath, 'utf8')
+    } catch {
+      throw new AppError('VALIDATION_ERROR', 'Le fichier sÃƒÂ©lectionnÃƒÂ© est illisible.')
+    }
+
+    let parsedJson: unknown
+    try {
+      parsedJson = JSON.parse(raw)
+    } catch {
+      throw new AppError('VALIDATION_ERROR', 'Le fichier ne contient pas un JSON valide.')
+    }
+
+    const bundleSchema = z.object({
+      format: z.literal('nexus-project-type'),
+      version: z.literal(1),
+      exportedAt: z.number().int().nonnegative(),
+      type: projectTypeDefinitionSchema
+    }).strict()
+
+    const bundle = bundleSchema.parse(parsedJson)
+    let definition = projectTypeCreateSchema.parse(bundle.type)
+    if (this.types.isBuiltin(definition.id) || this.types.exists(definition.id)) {
+      definition = { ...definition, id: uniqueTypeId(definition.id, (id) => this.types.exists(id) || this.types.isBuiltin(id)), page: 'generic' }
+    }
+    const created = this.types.create(definition)
+    log.info('Project type imported', { id: created.id })
+    return { imported: true, type: created }
   }
 
   list(): ProjectRecord[] {
@@ -90,6 +251,7 @@ export class ProjectService {
 
   async exportProject(id: string): Promise<ProjectExportResult> {
     const detail = this.getDetail(id)
+    const { BrowserWindow, dialog } = await getElectronDialog()
     const window = BrowserWindow.getFocusedWindow()
     const options: Electron.SaveDialogOptions = {
       title: 'Exporter le projet',
@@ -133,6 +295,7 @@ export class ProjectService {
   }
 
   async importProject(): Promise<ProjectImportResult> {
+    const { BrowserWindow, dialog } = await getElectronDialog()
     const window = BrowserWindow.getFocusedWindow()
     const options: Electron.OpenDialogOptions = {
       title: 'Importer un projet',
@@ -157,7 +320,7 @@ export class ProjectService {
     try {
       raw = await readFile(filePath, 'utf8')
     } catch {
-      throw new AppError('VALIDATION_ERROR', 'Le fichier sélectionné est illisible.')
+      throw new AppError('VALIDATION_ERROR', 'Le fichier sÃƒÂ©lectionnÃƒÂ© est illisible.')
     }
 
     let parsedJson: unknown
@@ -169,13 +332,13 @@ export class ProjectService {
 
     const bundle = projectExportSchema.parse(parsedJson)
 
-    // Un type inconnu (version plus récente ou type personnalisé absent de ce
-    // poste) ne doit pas bloquer l'import : on retombe sur le type générique.
+    // Un type inconnu (version plus rÃƒÂ©cente ou type personnalisÃƒÂ© absent de ce
+    // poste) ne doit pas bloquer l'import : on retombe sur le type gÃƒÂ©nÃƒÂ©rique.
     let typeId = bundle.project.typeId
     if (!this.types.exists(typeId)) {
       typeId = 'generic-sensor'
       if (!this.types.exists(typeId)) {
-        throw new AppError('VALIDATION_ERROR', 'Aucun type de projet compatible n’est installé.')
+        throw new AppError('VALIDATION_ERROR', "Aucun type de projet compatible n'est installÃƒÂ©.")
       }
       log.warn('Imported project type fallback to generic-sensor', {
         requested: bundle.project.typeId

@@ -1,10 +1,11 @@
-import { useEffect, useMemo, useState } from 'react'
+﻿import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Boxes, Download, Pencil, Plus, Search, Trash2, Upload, X } from 'lucide-react'
 import type { ProjectRecord } from '@shared/types/project'
 import { PageHeader } from '../components/page-header'
 import { ConfirmDialog } from '../components/confirm-dialog'
 import { ProjectFormModal } from '../components/project-form-modal'
+import { ProjectTypeManager } from '../components/project-type-manager'
 import { Badge, Button, Card, EmptyState } from '../components/ui'
 import { PROJECT_ICONS } from '../lib/project-icons'
 import { formatRelativeTime } from '../lib/format'
@@ -258,7 +259,7 @@ export function ProjectsPage(): React.JSX.Element {
         <div>
           <h2 className="text-sm font-semibold">Modèles disponibles</h2>
           <p className="mt-1 text-xs text-muted">
-            Types déclaratifs installés localement. Cliquez sur un modèle pour l'utiliser.
+            Types déclaratifs installés localement. Cliquez sur un modèle pour créer un projet.
           </p>
           <div className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
             {types.map((type) => {
@@ -288,6 +289,8 @@ export function ProjectsPage(): React.JSX.Element {
           </div>
         </div>
       ) : null}
+
+      <ProjectTypeManager />
 
       <ProjectFormModal
         open={formOpen}

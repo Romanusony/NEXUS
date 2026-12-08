@@ -11,7 +11,9 @@ import type {
   ProjectDetail,
   ProjectExportResult,
   ProjectImportResult,
-  ProjectRecord
+  ProjectRecord,
+  ProjectTypeExportResult,
+  ProjectTypeImportResult
 } from './project'
 import type { DashboardRecord } from './dashboard'
 import type { DashboardCreateInput, DashboardUpdateInput } from '../schemas/dashboard'
@@ -205,6 +207,12 @@ export interface NexusApi {
   }
   projects: {
     types: () => Promise<Result<ProjectTypeDefinition[]>>
+    createType: (input: ProjectTypeDefinition) => Promise<Result<ProjectTypeDefinition>>
+    updateType: (id: string, input: ProjectTypeDefinition) => Promise<Result<ProjectTypeDefinition>>
+    removeType: (id: string) => Promise<Result<{ deleted: boolean }>>
+    duplicateType: (id: string) => Promise<Result<ProjectTypeDefinition>>
+    exportType: (id: string) => Promise<Result<ProjectTypeExportResult>>
+    importType: () => Promise<Result<ProjectTypeImportResult>>
     list: () => Promise<Result<ProjectRecord[]>>
     get: (id: string) => Promise<Result<ProjectDetail>>
     create: (input: ProjectCreateInput) => Promise<Result<ProjectRecord>>

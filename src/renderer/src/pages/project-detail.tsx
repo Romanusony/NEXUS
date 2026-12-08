@@ -29,12 +29,6 @@ import { useDeviceStore } from '../store/device-store'
 import { useProjectStore } from '../store/project-store'
 import { TelemetryChart } from '../components/telemetry-chart'
 
-const WEATHER_CONFIG_DEFAULTS = {
-  report_interval_seconds: 30,
-  temperature_offset_c: 0,
-  humidity_offset_pct: 0
-}
-
 function parseConfigDraft(draft: string): Record<string, unknown> {
   try {
     const parsed: unknown = JSON.parse(draft)
@@ -113,26 +107,50 @@ export function ProjectDetailPage(): React.JSX.Element {
     const metrics = telemetryValues(device)
     return 'temperature' in metrics && 'humidity' in metrics
   })
-  const showWeatherSettings = type?.id === 'weather-station' || hasWeatherTelemetry
+  const effectiveSettings =
+    type?.settings && type.settings.length > 0
+      ? type.settings
+      : type?.id === 'weather-station' || hasWeatherTelemetry
+        ? [
+            { key: 'report_interval_seconds', label: 'Intervalle des mesures', kind: 'number' as const, unit: 's', min: 1, max: 3600, step: 1, default: 30 },
+            { key: 'temperature_offset_c', label: 'Correction temp?rature', kind: 'number' as const, unit: '?C', min: -50, max: 50, step: 0.1, default: 0 },
+            { key: 'humidity_offset_pct', label: 'Correction humidit?', kind: 'number' as const, unit: '%', min: -100, max: 100, step: 0.1, default: 0 }
+          ]
+        : []
+  const showSettings = effectiveSettings.length > 0
   const projectDeviceIds = projectDevices.map((device) => device.id).join(',')
 
   useEffect(() => {
     const deviceIds = projectDeviceIds ? projectDeviceIds.split(',') : []
+    const defaults = Object.fromEntries(
+      (type?.settings && type.settings.length > 0
+        ? type.settings
+        : type?.id === 'weather-station'
+          ? [
+              { key: 'report_interval_seconds', default: 30 },
+              { key: 'temperature_offset_c', default: 0 },
+              { key: 'humidity_offset_pct', default: 0 }
+            ]
+          : []
+      )
+        .filter((setting) => (setting as { default?: unknown }).default !== undefined)
+        .map((setting) => [setting.key, (setting as { default?: unknown }).default as string | number | boolean])
+    )
     const refresh = (deviceId: string): void => {
       void window.nexus.mqtt.getDeviceConfig(deviceId).then((result) => {
         if (!result.ok) return
         setDeviceConfigs((current) => ({ ...current, [deviceId]: result.data }))
         setConfigDrafts((current) =>
           deviceId in current &&
-          !(type?.id === 'weather-station' && result.data.revision === 0 && current[deviceId]?.trim() === '{}')
+          !(Object.keys(defaults).length > 0 && result.data.revision === 0 && current[deviceId]?.trim() === '{}')
             ? current
             : {
                 ...current,
                 [deviceId]: JSON.stringify(
                   Object.keys(result.data.settings).length > 0
                     ? result.data.settings
-                    : type?.id === 'weather-station'
-                      ? WEATHER_CONFIG_DEFAULTS
+                    : Object.keys(defaults).length > 0
+                      ? defaults
                       : {},
                   null,
                   2
@@ -158,7 +176,7 @@ export function ProjectDetailPage(): React.JSX.Element {
       }
     })
     return unsubscribe
-  }, [projectDeviceIds, historyRange, type?.id, applyMqttUpdate])
+  }, [projectDeviceIds, historyRange, type?.id, type?.settings, applyMqttUpdate])
 
   const handleExport = async (): Promise<void> => {
     if (!project) {
@@ -224,16 +242,6 @@ export function ProjectDetailPage(): React.JSX.Element {
     } finally {
       setSavingConfig(null)
     }
-  }
-
-  const updateWeatherSetting = (deviceId: string, key: string, value: string): void => {
-    setConfigDrafts((current) => {
-      const settings = parseConfigDraft(current[deviceId] ?? '{}')
-      return {
-        ...current,
-        [deviceId]: JSON.stringify({ ...settings, [key]: Number(value) }, null, 2)
-      }
-    })
   }
 
   if (!projectsReady) {
@@ -435,10 +443,10 @@ export function ProjectDetailPage(): React.JSX.Element {
       {projectDevices.length > 0 ? (
         <Card>
           <CardHeader
-            title={showWeatherSettings ? 'Réglages de la station météo' : 'Configuration des appareils'}
-            description={showWeatherSettings
-              ? 'Réglez la fréquence des mesures et les corrections du capteur, puis publiez la configuration.'
-              : 'Publiez une configuration versionnée ; l’ESP32 confirme la révision réellement appliquée sur nexus/v1/<id>/config/state.'}
+            title={showSettings ? (type?.id === 'weather-station' ? 'R?glages de la station m?t?o' : "R?glages de l'appareil") : 'Configuration des appareils'}
+            description={showSettings
+              ? 'R?glez les param?tres d?clar?s par le type de projet, puis publiez la configuration.'
+              : "Publiez une configuration versionn?e ; l'ESP32 confirme la r?vision r?ellement appliqu?e sur nexus/v1/<id>/config/state."}
           />
           <div className="space-y-4 px-5 py-4">
             {configError ? <p className="text-xs text-muted">{configError}</p> : null}
@@ -454,27 +462,66 @@ export function ProjectDetailPage(): React.JSX.Element {
                         : `Désirée ${config?.revision ?? 0} · appliquée ${config?.appliedRevision ?? '—'}`}
                     </Badge>
                   </div>
-                  {showWeatherSettings ? (
+                  {showSettings ? (
                     <div className="grid gap-3 sm:grid-cols-3">
-                      {[
-                        { key: 'report_interval_seconds', label: 'Intervalle des mesures (secondes)', min: 1, max: 3600, step: 1 },
-                        { key: 'temperature_offset_c', label: 'Correction température (°C)', min: -50, max: 50, step: 0.1 },
-                        { key: 'humidity_offset_pct', label: 'Correction humidité (%)', min: -100, max: 100, step: 0.1 }
-                      ].map((setting) => {
+                      {effectiveSettings.map((setting) => {
                         const configSettings = parseConfigDraft(configDrafts[device.id] ?? '{}')
-                        const fallback = WEATHER_CONFIG_DEFAULTS[setting.key as keyof typeof WEATHER_CONFIG_DEFAULTS]
+                        const fallback = (setting as { default?: unknown }).default
                         const value = configSettings[setting.key]
+                        if (setting.kind === 'boolean') {
+                          const checked = typeof value === 'boolean' ? value : Boolean(fallback)
+                          return (
+                            <label key={setting.key} className="flex items-center gap-2 text-[11px] text-muted">
+                              <input
+                                type="checkbox"
+                                aria-label={`${setting.label} pour ${device.name}`}
+                                checked={checked}
+                                onChange={(event) => {
+                                  const next = { ...parseConfigDraft(configDrafts[device.id] ?? '{}'), [setting.key]: event.target.checked }
+                                  setConfigDrafts((current) => ({ ...current, [device.id]: JSON.stringify(next, null, 2) }))
+                                }}
+                              />
+                              {setting.label}
+                            </label>
+                          )
+                        }
+                        if (setting.kind === 'string') {
+                          const text = typeof value === 'string' ? value : typeof fallback === 'string' ? fallback : ''
+                          return (
+                            <label key={setting.key} className="flex flex-col gap-1 text-[11px] text-muted">
+                              {setting.label}
+                              <input
+                                aria-label={`${setting.label} pour ${device.name}`}
+                                type="text"
+                                value={text}
+                                onChange={(event) => {
+                                  const next = { ...parseConfigDraft(configDrafts[device.id] ?? '{}'), [setting.key]: event.target.value }
+                                  setConfigDrafts((current) => ({ ...current, [device.id]: JSON.stringify(next, null, 2) }))
+                                }}
+                                className="rounded-md border border-border bg-base px-2.5 py-2 text-xs text-primary outline-none focus:border-accent"
+                              />
+                            </label>
+                          )
+                        }
+                        const num = typeof value === 'number' ? value : typeof fallback === 'number' ? fallback : 0
                         return (
                           <label key={setting.key} className="flex flex-col gap-1 text-[11px] text-muted">
-                            {setting.label}
+                            {setting.label}{(setting as { unit?: string }).unit ? ` (${(setting as { unit?: string }).unit})` : ''}
                             <input
                               aria-label={`${setting.label} pour ${device.name}`}
                               type="number"
-                              min={setting.min}
-                              max={setting.max}
-                              step={setting.step}
-                              value={typeof value === 'number' ? value : fallback}
-                              onChange={(event) => updateWeatherSetting(device.id, setting.key, event.target.value)}
+                              min={(setting as { min?: number }).min}
+                              max={(setting as { max?: number }).max}
+                              step={(setting as { step?: number }).step ?? 1}
+                              value={num}
+                              onChange={(event) => {
+                                const raw = event.target.value
+                                if (raw === '' || raw === '-' || raw === '.' || raw === '-.') return
+                                const parsed = Number(raw)
+                                if (!Number.isFinite(parsed)) return
+                                const next = { ...parseConfigDraft(configDrafts[device.id] ?? '{}'), [setting.key]: parsed }
+                                setConfigDrafts((current) => ({ ...current, [device.id]: JSON.stringify(next, null, 2) }))
+                              }}
                               className="rounded-md border border-border bg-base px-2.5 py-2 text-xs text-primary outline-none focus:border-accent"
                             />
                           </label>
