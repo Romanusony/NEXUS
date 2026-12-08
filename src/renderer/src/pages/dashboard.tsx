@@ -48,9 +48,22 @@ function nextRow(layout: DashboardLayoutItem[]): number {
 
 function mergeLayout(rgl: Layout, current: DashboardLayoutItem[]): DashboardLayoutItem[] {
   const byId = new Map(current.map((item) => [item.i, item]))
-  return rgl.map((item) => {
+  let changed = rgl.length !== current.length
+  const merged = rgl.map((item) => {
     const existing = byId.get(item.i)
-    if (existing) return { ...existing, x: item.x, y: item.y, w: item.w, h: item.h }
+    if (existing) {
+      if (
+        existing.x === item.x &&
+        existing.y === item.y &&
+        existing.w === item.w &&
+        existing.h === item.h
+      ) {
+        return existing
+      }
+      changed = true
+      return { ...existing, x: item.x, y: item.y, w: item.w, h: item.h }
+    }
+    changed = true
     return {
       i: item.i,
       x: item.x,
@@ -61,6 +74,7 @@ function mergeLayout(rgl: Layout, current: DashboardLayoutItem[]): DashboardLayo
       config: {}
     } as DashboardLayoutItem
   })
+  return changed ? merged : current
 }
 
 interface EditorState {
@@ -174,7 +188,9 @@ export function DashboardPage(): React.JSX.Element {
     (next: Layout) => {
       if (!editing || !selected) return
       setDraftLayout((current) => {
-        const merged = mergeLayout(next, current ?? selected.layout)
+        const base = current ?? selected.layout
+        const merged = mergeLayout(next, base)
+        if (merged === base) return current
         setLayoutLocal(selected.id, merged)
         scheduleSave(selected.id, merged)
         return merged
