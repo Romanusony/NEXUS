@@ -158,21 +158,67 @@ export function SettingsPage(): React.JSX.Element {
   const [backupStatus, setBackupStatus] = useState<string | null>(null)
   const [mqttAccess, setMqttAccess] = useState<MqttDeviceAccess | null>(null)
   const [mqttAccessMessage, setMqttAccessMessage] = useState('')
+  const [brokerUrl, setBrokerUrl] = useState('mqtt://127.0.0.1:1883')
+  const [mqttUser, setMqttUser] = useState('')
+  const [mqttPassword, setMqttPassword] = useState('')
+  const [mqttConfigured, setMqttConfigured] = useState(false)
+  const [mqttBusy, setMqttBusy] = useState(false)
+  const [mqttStatus, setMqttStatus] = useState('')
 
   const loadMqttAccess = async (): Promise<void> => {
     const result = await window.nexus.mqtt.getDeviceAccess()
-    if (result.ok) setMqttAccess(result.data)
+    if (result.ok) { setMqttAccess(result.data); setMqttAccessMessage('') }
     else { setMqttAccess(null); setMqttAccessMessage(result.error.message) }
   }
   useEffect(() => {
     let active = true
     void window.nexus.mqtt.getDeviceAccess().then((result) => {
       if (!active) return
-      if (result.ok) setMqttAccess(result.data)
+      if (result.ok) { setMqttAccess(result.data); setMqttAccessMessage('') }
       else setMqttAccessMessage(result.error.message)
+    })
+    void window.nexus.mqtt.getSettings().then((result) => {
+      if (!active || !result.ok) return
+      setBrokerUrl(result.data.brokerUrl)
+      setMqttUser(result.data.username)
+      setMqttConfigured(result.data.configured)
     })
     return () => { active = false }
   }, [])
+
+  const configureMqtt = async (): Promise<void> => {
+    setMqttBusy(true)
+    setMqttStatus('')
+    try {
+      const result = await window.nexus.mqtt.configure({ brokerUrl, username: mqttUser, password: mqttPassword })
+      if (!result.ok) throw new Error(result.error.message)
+      setMqttConfigured(true)
+      setMqttPassword('')
+      setMqttStatus('Broker MQTT connecte.')
+      await loadMqttAccess()
+    } catch (cause) {
+      setMqttStatus(errorMessage(cause))
+    } finally {
+      setMqttBusy(false)
+    }
+  }
+
+  const disconnectMqtt = async (): Promise<void> => {
+    setMqttBusy(true)
+    setMqttStatus('')
+    try {
+      const result = await window.nexus.mqtt.disconnect()
+      if (!result.ok) throw new Error(result.error.message)
+      setMqttConfigured(false)
+      setMqttPassword('')
+      setMqttAccess(null)
+      setMqttStatus('Broker MQTT deconnecte.')
+    } catch (cause) {
+      setMqttStatus(errorMessage(cause))
+    } finally {
+      setMqttBusy(false)
+    }
+  }
 
   if (!settings) {
     return <p className="text-sm text-muted">Chargement des paramètres…</p>
@@ -290,14 +336,44 @@ export function SettingsPage(): React.JSX.Element {
         </Card>
       </div>
 
-      <Card><CardHeader title="Accès MQTT des appareils" description="Identifiants ESP32 et paramètres de connexion, regroupés ici dans Paramètres." action={<Button variant="subtle" onClick={()=>void loadMqttAccess()}>Actualiser</Button>}/><div className="grid gap-3 p-4 text-xs sm:grid-cols-2">
-        {mqttAccess ? <>
-          <p>Broker : <code>{mqttAccess.host}:{mqttAccess.port}</code></p>
-          <p>Utilisateur : <code>{mqttAccess.username}</code></p>
-          <p className="flex items-center gap-2">Mot de passe : <code>••••••••</code><Button variant="subtle" onClick={()=>void window.nexus.clipboard.writeText(mqttAccess.password)}>Copier</Button></p>
-          <p className="text-muted">Renseigne ces valeurs dans le firmware ESP32 ; ne partage pas le mot de passe.</p>
-        </> : <p className="text-muted">{mqttAccessMessage || 'Connecte NEXUS à un broker MQTT dans Diagnostics pour générer le compte partagé.'}</p>}
-      </div></Card>
+      <Card>
+        <CardHeader
+          title="MQTT (broker et appareils)"
+          description="Configuration du broker local et identifiants partages pour les ESP32. Les diagnostics reseau restent dans Diagnostics."
+          action={<Button variant="subtle" onClick={() => void loadMqttAccess()}>Actualiser</Button>}
+        />
+        <div className="space-y-4 px-5 py-4">
+          <div className="grid gap-3 sm:grid-cols-2">
+            <label className="space-y-1.5 text-xs text-muted">
+              Adresse du broker
+              <input value={brokerUrl} onChange={(e) => setBrokerUrl(e.target.value)} placeholder="mqtt://127.0.0.1:1883" className="w-full rounded-lg border border-border bg-raised px-3 py-2 text-text outline-none focus:border-accent" />
+            </label>
+            <label className="space-y-1.5 text-xs text-muted">
+              Nom d'utilisateur MQTT
+              <input value={mqttUser} onChange={(e) => setMqttUser(e.target.value)} autoComplete="username" className="w-full rounded-lg border border-border bg-raised px-3 py-2 text-text outline-none focus:border-accent" />
+            </label>
+            <label className="space-y-1.5 text-xs text-muted sm:col-span-2">
+              Mot de passe MQTT {mqttConfigured ? '(saisis-le a nouveau pour modifier les identifiants)' : ''}
+              <input type="password" value={mqttPassword} onChange={(e) => setMqttPassword(e.target.value)} autoComplete="new-password" className="w-full rounded-lg border border-border bg-raised px-3 py-2 text-text outline-none focus:border-accent" />
+            </label>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Button variant="primary" onClick={() => void configureMqtt()} disabled={mqttBusy || !brokerUrl || !mqttUser || !mqttPassword}>
+              {mqttBusy ? 'Connexion...' : 'Enregistrer et connecter'}
+            </Button>
+            {mqttConfigured ? <Button variant="subtle" onClick={() => void disconnectMqtt()} disabled={mqttBusy}>Deconnecter</Button> : null}
+            {mqttStatus ? <p role="status" className="self-center text-xs text-muted">{mqttStatus}</p> : null}
+          </div>
+          <div className="grid gap-2 border-t border-border pt-3 text-xs sm:grid-cols-2">
+            {mqttAccess ? <>
+              <p>Broker (appareils) : <code>{mqttAccess.host}:{mqttAccess.port}</code></p>
+              <p>Utilisateur partage : <code>{mqttAccess.username}</code></p>
+              <p className="flex items-center gap-2">Mot de passe : <code>********</code><Button variant="subtle" onClick={() => void window.nexus.clipboard.writeText(mqttAccess!.password)}>Copier</Button></p>
+              <p className="text-muted">A renseigner dans le firmware ESP32 (clientId unique par appareil).</p>
+            </> : <p className="text-muted sm:col-span-2">{mqttAccessMessage || 'Connecte NEXUS au broker MQTT pour generer le compte partage.'}</p>}
+          </div>
+        </div>
+      </Card>
 
       <NtfySection settings={settings} />
 

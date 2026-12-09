@@ -7,7 +7,6 @@ import {
   Eye,
   EyeOff,
   HardDrive,
-  KeyRound,
   MemoryStick,
   RefreshCw,
   Timer
@@ -82,12 +81,6 @@ function AccessField({
 
 export function DiagnosticsPage(): React.JSX.Element {
   const { data, error, loading, refresh } = useDiagnostics(3000)
-  const [brokerUrl, setBrokerUrl] = useState('mqtt://127.0.0.1:1883')
-  const [username, setUsername] = useState('')
-  const [password, setPassword] = useState('')
-  const [configured, setConfigured] = useState(false)
-  const [mqttError, setMqttError] = useState<string | null>(null)
-  const [mqttBusy, setMqttBusy] = useState(false)
   const [access, setAccess] = useState<MqttDeviceAccess | null>(null)
   const [accessError, setAccessError] = useState<string | null>(null)
   const [accessLoading, setAccessLoading] = useState(false)
@@ -160,47 +153,15 @@ export function DiagnosticsPage(): React.JSX.Element {
     }
   }, [data?.mqttStatus])
 
-  useEffect(() => {
-    void window.nexus.mqtt.getSettings().then((result) => {
-      if (!result.ok) return
-      setBrokerUrl(result.data.brokerUrl)
-      setUsername(result.data.username)
-      setConfigured(result.data.configured)
-    })
-  }, [])
-
-  const configureMqtt = async (): Promise<void> => {
-    setMqttError(null)
-    setMqttBusy(true)
-    try {
-      const result = await window.nexus.mqtt.configure({ brokerUrl, username, password })
-      if (!result.ok) throw new Error(result.error.message)
-      setConfigured(true)
-      setPassword('')
-      await refresh()
-      await loadAccess()
-    } catch (cause) {
-      setMqttError(cause instanceof Error ? cause.message : 'Impossible de configurer MQTT.')
-    } finally {
-      setMqttBusy(false)
-    }
-  }
-
   const disconnectMqtt = async (): Promise<void> => {
-    setMqttBusy(true)
-    setMqttError(null)
     try {
       const result = await window.nexus.mqtt.disconnect()
       if (!result.ok) throw new Error(result.error.message)
-      setConfigured(false)
-      setPassword('')
       setAccess(null)
       setAccessError(null)
       await refresh()
     } catch (cause) {
-      setMqttError(cause instanceof Error ? cause.message : 'Impossible d’arrêter MQTT.')
-    } finally {
-      setMqttBusy(false)
+      setAccessError(cause instanceof Error ? cause.message : "Impossible d'arreter MQTT.")
     }
   }
 
@@ -332,7 +293,7 @@ export function DiagnosticsPage(): React.JSX.Element {
         <Card>
           <CardHeader
             title="Broker MQTT"
-            description="Connexion centralisée depuis le processus principal. Les identifiants sont chiffrés avec Windows."
+            description="Etat du broker local et diagnostics reseau. La configuration se fait dans Parametres."
           />
           <div className="space-y-4 px-5 py-4">
             <div className="flex flex-wrap items-center gap-2">
@@ -372,57 +333,13 @@ export function DiagnosticsPage(): React.JSX.Element {
             {data?.mqtt.lastError ? (
               <p className="text-xs text-danger">{data.mqtt.lastError}</p>
             ) : null}
-            {mqttError ? <p className="text-xs text-danger">{mqttError}</p> : null}
+            {accessError ? <p className="text-xs text-danger">{accessError}</p> : null}
             <p className="text-xs leading-relaxed text-muted">
-              Si l’adresse est locale et que le port est libre, NEXUS démarre Mosquitto avec
-              authentification, un fichier de mots de passe et des ACL. Il écoute sur localhost et
-              les adresses IPv4 privées détectées. NEXUS ne modifie pas le pare-feu Windows.
+              La configuration du broker et le compte MQTT des appareils se gerent dans <span className="text-text">Parametres</span>. Cette page affiche le diagnostic reseau.
             </p>
-
-            <div className="grid gap-3 sm:grid-cols-2">
-              <label className="space-y-1.5 text-xs text-muted">
-                Adresse du broker
-                <input
-                  value={brokerUrl}
-                  onChange={(event) => setBrokerUrl(event.target.value)}
-                  placeholder="mqtt://127.0.0.1:1883"
-                  className="w-full rounded-lg border border-border bg-raised px-3 py-2 text-text outline-none focus:border-accent"
-                />
-              </label>
-              <label className="space-y-1.5 text-xs text-muted">
-                Nom d’utilisateur MQTT
-                <input
-                  value={username}
-                  onChange={(event) => setUsername(event.target.value)}
-                  autoComplete="username"
-                  className="w-full rounded-lg border border-border bg-raised px-3 py-2 text-text outline-none focus:border-accent"
-                />
-              </label>
-              <label className="space-y-1.5 text-xs text-muted sm:col-span-2">
-                Mot de passe MQTT{' '}
-                {configured ? '(saisis-le à nouveau pour modifier les identifiants)' : ''}
-                <input
-                  type="password"
-                  value={password}
-                  onChange={(event) => setPassword(event.target.value)}
-                  autoComplete="new-password"
-                  className="w-full rounded-lg border border-border bg-raised px-3 py-2 text-text outline-none focus:border-accent"
-                />
-              </label>
-            </div>
-
             <div className="flex flex-wrap gap-2">
-              <Button
-                variant="primary"
-                onClick={() => void configureMqtt()}
-                disabled={mqttBusy || !brokerUrl || !username || !password}
-              >
-                {mqttBusy ? 'Connexion…' : 'Enregistrer et connecter'}
-              </Button>
-              {configured ? (
-                <Button onClick={() => void disconnectMqtt()} disabled={mqttBusy}>
-                  Déconnecter et effacer les identifiants
-                </Button>
+              {data?.mqttStatus === 'connected' || data?.mqttStatus === 'connecting' || data?.mqttStatus === 'reconnecting' ? (
+                <Button onClick={() => void disconnectMqtt()}>Deconnecter</Button>
               ) : null}
             </div>
 
@@ -451,8 +368,8 @@ export function DiagnosticsPage(): React.JSX.Element {
 
       <Card>
         <CardHeader
-          title="Compte MQTT partagé des ESP32"
-          description="Un seul compte pour tous tes appareils. Chaque ESP32 reste isolé par son clientId grâce aux ACL du broker."
+          title="Compte MQTT partage des ESP32"
+          description="Identifiants partages (lecture). La configuration se fait dans Parametres."
           action={
             <Button variant="subtle" onClick={() => void loadAccess()} disabled={accessLoading}>
               <RefreshCw size={14} className={accessLoading ? 'animate-spin' : undefined} />
@@ -460,63 +377,18 @@ export function DiagnosticsPage(): React.JSX.Element {
             </Button>
           }
         />
-        <div className="space-y-4 px-5 py-4">
+        <div className="space-y-3 px-5 py-4">
           {data?.mqttStatus !== 'connected' ? (
-            <p className="rounded-lg border border-border bg-raised/40 px-3 py-2.5 text-xs text-muted">
-              Connecte d’abord NEXUS au broker MQTT pour générer et afficher le compte partagé.
-            </p>
-          ) : accessError ? (
-            <p className="text-xs text-danger">{accessError}</p>
+            <p className="text-xs text-muted">Connecte NEXUS au broker (Parametres) pour afficher le compte partage.</p>
           ) : access ? (
-            <>
-              <p className="text-xs leading-relaxed text-muted">
-                Recopie ces valeurs dans le firmware de chaque ESP32. Change uniquement le clientId
-                (l’identifiant MQTT) par appareil : NEXUS reconnaît l’appareil et affiche ses données
-                automatiquement, sans projet ni sélection manuelle.
-              </p>
-              <div className="grid gap-3 sm:grid-cols-2">
-                <AccessField
-                  label="Adresse du broker"
-                  value={`mqtt://${access.host}:${access.port}`}
-                  copied={copied === 'host'}
-                  onCopy={(value) => copy('host', value)}
-                />
-                <AccessField
-                  label="Port"
-                  value={String(access.port)}
-                  copied={copied === 'port'}
-                  onCopy={(value) => copy('port', value)}
-                />
-                <AccessField
-                  label="Nom d’utilisateur"
-                  value={access.username}
-                  copied={copied === 'user'}
-                  onCopy={(value) => copy('user', value)}
-                />
-                <AccessField
-                  label="Mot de passe"
-                  value={access.password}
-                  secret
-                  copied={copied === 'pass'}
-                  onCopy={(value) => copy('pass', value)}
-                />
-              </div>
-              <div className="flex items-start gap-2 rounded-lg border border-accent/30 bg-accent-soft/30 px-3 py-2.5 text-xs text-muted">
-                <KeyRound size={14} className="mt-0.5 shrink-0 text-accent" />
-                <p className="leading-relaxed">
-                  Le clientId de l’appareil doit être unique (par exemple{' '}
-                  <code className="font-mono text-accent">station-meteo-01</code>). Un clientId déjà
-                  utilisé déconnecte l’autre appareil : ne le duplique jamais.
-                </p>
-              </div>
-              <p className="text-[11px] leading-relaxed text-muted">
-                Le mot de passe est stocké chiffré par Windows. Toute personne connaissant ce compte
-                partagé pourrait se faire passer pour un appareil sur ton réseau local : garde-le
-                privé et régénère-le si nécessaire.
-              </p>
-            </>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <AccessField label="Adresse du broker" value={`mqtt://${access.host}:${access.port}`} copied={copied === 'host'} onCopy={(value) => copy('host', value)} />
+              <AccessField label="Nom d'utilisateur" value={access.username} copied={copied === 'user'} onCopy={(value) => copy('user', value)} />
+              <AccessField label="Mot de passe" value={access.password} secret copied={copied === 'pass'} onCopy={(value) => copy('pass', value)} />
+              <p className="self-end text-[11px] text-muted">ClientId unique par appareil (ex. station-meteo-01).</p>
+            </div>
           ) : (
-            <p className="text-xs text-muted">Chargement du compte partagé…</p>
+            <p className="text-xs text-muted">Chargement du compte partage...</p>
           )}
         </div>
       </Card>
