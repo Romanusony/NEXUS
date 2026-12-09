@@ -3,6 +3,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import mqtt, { type MqttClient } from 'mqtt'
 import type { DeviceRecord } from '../src/shared/types/project'
 import type { DeviceRepository } from '../src/main/repositories/device-repository'
+import { NexusDatabase } from '../src/main/db/database'
+import { DeviceRepository as SqliteDeviceRepository } from '../src/main/repositories/device-repository'
+import { TelemetryRepository } from '../src/main/repositories/telemetry-repository'
 
 vi.mock('mqtt', () => ({ default: { connect: vi.fn() } }))
 vi.mock('../src/main/core/logger', () => ({
@@ -38,7 +41,10 @@ const device: DeviceRecord = {
 
 describe('MqttManager guardes les messages entrants', () => {
   let fakeClient: FakeMqttClient
-  let repository: Pick<DeviceRepository, 'findByMqttClientId' | 'updateRuntimeState' | 'list' | 'updateStatus'>
+  let repository: Pick<
+    DeviceRepository,
+    'findByMqttClientId' | 'updateRuntimeState' | 'list' | 'updateStatus'
+  >
 
   beforeEach(() => {
     vi.clearAllMocks()
@@ -91,7 +97,12 @@ describe('MqttManager guardes les messages entrants', () => {
         return record
       }),
       updateRuntimeState: vi.fn(
-        (_id: string, status: DeviceRecord['status'], at: number, state: Record<string, unknown>) => {
+        (
+          _id: string,
+          status: DeviceRecord['status'],
+          at: number,
+          state: Record<string, unknown>
+        ) => {
           if (record) record = { ...record, status, lastSeenAt: at, lastState: state }
         }
       ),
@@ -116,6 +127,28 @@ describe('MqttManager guardes les messages entrants', () => {
     expect(last?.mqttClientId).toBe('sensor-new')
     expect(last?.lastState?.telemetry).toEqual({ temperature: 19.5 })
     await manager.disconnect()
+  })
+
+  it('relie la réception MQTT aux écritures SQLite de télémétrie', async () => {
+    const { MqttManager } = await import('../src/main/services/mqtt-manager')
+    const db = new NexusDatabase(':memory:')
+    const devices = new SqliteDeviceRepository(db)
+    const telemetry = new TelemetryRepository(db)
+    const manager = new MqttManager(devices, telemetry)
+    manager.start({ brokerUrl: 'mqtt://localhost:1883', username: 'nexus', password: 'secret' })
+    fakeClient.emit('connect')
+    fakeClient.emit(
+      'message',
+      'nexus/v1/sensor-a/telemetry',
+      Buffer.from(JSON.stringify({ schema: 1, ts: Date.now(), values: { temperature: 22.5 } }))
+    )
+
+    const device = devices.findByMqttClientId('sensor-a')
+    expect(device?.status).toBe('online')
+    expect(telemetry.list(device!.id, 6)).toMatchObject([{ metricKey: 'temperature', value: 22.5 }])
+    expect(manager.getDiagnostics().receivedMessages).toBe(1)
+    await manager.disconnect()
+    db.close()
   })
 
   it('suit les transitions de déconnexion et de reconnexion', async () => {

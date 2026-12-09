@@ -92,6 +92,15 @@ export function DiagnosticsPage(): React.JSX.Element {
   const [accessError, setAccessError] = useState<string | null>(null)
   const [accessLoading, setAccessLoading] = useState(false)
   const [copied, setCopied] = useState<string | null>(null)
+  const [wledHost, setWledHost] = useState('192.168.1.')
+  const [wledColor, setWledColor] = useState('#22D3EE')
+  const [wledBrightness, setWledBrightness] = useState(180)
+  const [wledMessage, setWledMessage] = useState('')
+
+  const setWled = async (input: { on?: boolean; brightness?: number; color?: string }): Promise<void> => {
+    const result = await window.nexus.wled.setState({ host: wledHost, ...input })
+    setWledMessage(result.ok ? 'Commande envoyée à WLED.' : result.error.message)
+  }
 
   const loadAccess = useCallback(async (): Promise<void> => {
     setAccessLoading(true)
@@ -207,6 +216,19 @@ export function DiagnosticsPage(): React.JSX.Element {
           </Button>
         }
       />
+
+      <Card>
+        <CardHeader title="Contrôle WLED" description="Contrôle local d’un ESP32 exécutant WLED via son API HTTP." />
+        <div className="flex flex-wrap items-end gap-3 p-4">
+          <label className="text-xs text-muted">Adresse IP<input value={wledHost} onChange={(e) => setWledHost(e.target.value)} placeholder="192.168.1.40" className="mt-1 block rounded border border-border bg-raised px-2 py-1.5 text-text" /></label>
+          <Button onClick={() => void setWled({ on: true })}>Allumer</Button>
+          <Button onClick={() => void setWled({ on: false })}>Éteindre</Button>
+          <label className="text-xs text-muted">Couleur<input aria-label="Couleur WLED" type="color" value={wledColor} onChange={(e) => setWledColor(e.target.value)} className="ml-2 h-8 w-12 align-middle" /></label>
+          <Button variant="subtle" onClick={() => void setWled({ color: wledColor })}>Appliquer</Button>
+          <label className="text-xs text-muted">Luminosité {wledBrightness}<input aria-label="Luminosité WLED" type="range" min="0" max="255" value={wledBrightness} onChange={(e) => setWledBrightness(Number(e.target.value))} onMouseUp={() => void setWled({ brightness: wledBrightness })} /></label>
+          {wledMessage ? <span role="status" className="text-xs text-muted">{wledMessage}</span> : null}
+        </div>
+      </Card>
 
       {error ? (
         <div className="rounded-lg border border-danger/30 bg-danger/10 px-4 py-3 text-xs text-danger">

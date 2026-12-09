@@ -4,6 +4,7 @@ import {
   AlertTriangle,
   ArrowLeft,
   Cpu,
+  Download,
   Pencil,
   Play,
   Settings2,
@@ -20,6 +21,7 @@ import { TelemetryChart } from '../components/telemetry-chart'
 import { Badge, Button, Card, CardHeader, EmptyState, Toggle } from '../components/ui'
 import { DEVICE_STATUS_LABELS, DEVICE_STATUS_TONES } from '../lib/device-status'
 import { formatDateTime, formatRelativeTime, formatUptime } from '../lib/format'
+import { errorMessage } from '../lib/api'
 import {
   deviceCommands,
   deviceMetricValues,
@@ -325,17 +327,11 @@ export function DeviceDetailPage(): React.JSX.Element {
           <InfoRow label="Adresse MAC" value={device.mac ?? 'Inconnue'} />
           <InfoRow
             label="Modèle"
-            value={
-              device.model ??
-              (typeof state.model === 'string' ? state.model : 'Inconnu')
-            }
+            value={device.model ?? (typeof state.model === 'string' ? state.model : 'Inconnu')}
           />
           <InfoRow
             label="Micrologiciel"
-            value={
-              device.firmware ??
-              (typeof state.fw === 'string' ? state.fw : 'Inconnu')
-            }
+            value={device.firmware ?? (typeof state.fw === 'string' ? state.fw : 'Inconnu')}
           />
           <InfoRow label="Signal Wi-Fi" value={rssi === null ? '—' : `${rssi} dBm`} />
           <InfoRow
@@ -572,16 +568,28 @@ export function DeviceDetailPage(): React.JSX.Element {
           title="Historique des mesures"
           description="Relevés conservés dans la base locale SQLite."
           action={
-            <select
-              aria-label="Période de l’historique"
-              value={historyRange}
-              onChange={(event) => setHistoryRange(Number(event.target.value) as 6 | 24 | 168)}
-              className="rounded-lg border border-border bg-bg px-2.5 py-1.5 text-xs text-primary outline-none focus:border-accent"
-            >
-              <option value={6}>6 heures</option>
-              <option value={24}>24 heures</option>
-              <option value={168}>7 jours</option>
-            </select>
+            <div className="flex items-center gap-2">
+              <select
+                aria-label="Période de l’historique"
+                value={historyRange}
+                onChange={(event) => setHistoryRange(Number(event.target.value) as 6 | 24 | 168)}
+                className="rounded-lg border border-border bg-bg px-2.5 py-1.5 text-xs text-primary outline-none focus:border-accent"
+              >
+                <option value={6}>6 heures</option>
+                <option value={24}>24 heures</option>
+                <option value={168}>7 jours</option>
+              </select>
+              <Button
+                variant="subtle"
+                onClick={() =>
+                  void window.nexus.history.exportCsv(device.id).then((result) => {
+                    if (!result.ok) setError(errorMessage(result.error))
+                  })
+                }
+              >
+                <Download size={14} /> CSV complet
+              </Button>
+            </div>
           }
         />
         <div className="px-5 py-4">

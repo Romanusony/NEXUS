@@ -3,8 +3,24 @@ import { IPC_CHANNELS } from '@shared/constants/channels'
 import type { NexusApi } from '@shared/types/ipc'
 
 const api: NexusApi = {
+  wled: { setState: (input) => ipcRenderer.invoke(IPC_CHANNELS.WLED_SET_STATE, input) },
+  widgets: {
+    list: () => ipcRenderer.invoke(IPC_CHANNELS.FLOATING_WIDGETS_LIST),
+    get: (id) => ipcRenderer.invoke(IPC_CHANNELS.FLOATING_WIDGETS_GET, { id }),
+    open: (dashboardId, widgetId) =>
+      ipcRenderer.invoke(IPC_CHANNELS.FLOATING_WIDGETS_OPEN, { dashboardId, widgetId }),
+    update: (id, patch) => ipcRenderer.invoke(IPC_CHANNELS.FLOATING_WIDGETS_UPDATE, { id, patch }),
+    close: (id) => ipcRenderer.invoke(IPC_CHANNELS.FLOATING_WIDGETS_CLOSE, { id }),
+    edit: (id) => ipcRenderer.invoke(IPC_CHANNELS.FLOATING_WIDGETS_EDIT, { id })
+  },
+  backup: {
+    export: () => ipcRenderer.invoke(IPC_CHANNELS.BACKUP_EXPORT),
+    restore: () => ipcRenderer.invoke(IPC_CHANNELS.BACKUP_RESTORE)
+  },
   app: {
-    getInfo: () => ipcRenderer.invoke(IPC_CHANNELS.APP_GET_INFO)
+    getInfo: () => ipcRenderer.invoke(IPC_CHANNELS.APP_GET_INFO),
+    showMain: () => ipcRenderer.invoke(IPC_CHANNELS.APP_SHOW_MAIN),
+    rendererReady: () => ipcRenderer.invoke(IPC_CHANNELS.APP_RENDERER_READY)
   },
   clipboard: {
     writeText: (text) => ipcRenderer.invoke(IPC_CHANNELS.CLIPBOARD_WRITE_TEXT, { text })
@@ -39,25 +55,31 @@ const api: NexusApi = {
   discovery: {
     getCandidates: () => ipcRenderer.invoke(IPC_CHANNELS.DISCOVERY_CANDIDATES_GET),
     onCandidates: (listener) => {
-      const wrapped = (_event: Electron.IpcRendererEvent, candidates: Parameters<typeof listener>[0]): void => listener(candidates)
+      const wrapped = (
+        _event: Electron.IpcRendererEvent,
+        candidates: Parameters<typeof listener>[0]
+      ): void => listener(candidates)
       ipcRenderer.on(IPC_CHANNELS.DISCOVERY_CANDIDATES_UPDATE, wrapped)
       return () => ipcRenderer.removeListener(IPC_CHANNELS.DISCOVERY_CANDIDATES_UPDATE, wrapped)
     }
   },
   history: {
     getDevice: (deviceId, hours) =>
-      ipcRenderer.invoke(IPC_CHANNELS.TELEMETRY_HISTORY_GET, { deviceId, hours })
+      ipcRenderer.invoke(IPC_CHANNELS.TELEMETRY_HISTORY_GET, { deviceId, hours }),
+    exportCsv: (deviceId) => ipcRenderer.invoke(IPC_CHANNELS.TELEMETRY_HISTORY_EXPORT, { deviceId })
   },
   photos: {
     list: (deviceId) => ipcRenderer.invoke(IPC_CHANNELS.PHOTO_LIST, { deviceId }),
     preview: (deviceId, name) => ipcRenderer.invoke(IPC_CHANNELS.PHOTO_PREVIEW, { deviceId, name }),
-    upload: (deviceId, jpegBase64) => ipcRenderer.invoke(IPC_CHANNELS.PHOTO_UPLOAD, { deviceId, jpegBase64 }),
+    upload: (deviceId, jpegBase64) =>
+      ipcRenderer.invoke(IPC_CHANNELS.PHOTO_UPLOAD, { deviceId, jpegBase64 }),
     delete: (deviceId, name) => ipcRenderer.invoke(IPC_CHANNELS.PHOTO_DELETE, { deviceId, name })
   },
   projects: {
     types: () => ipcRenderer.invoke(IPC_CHANNELS.PROJECT_TYPES_LIST),
     createType: (input) => ipcRenderer.invoke(IPC_CHANNELS.PROJECT_TYPES_CREATE, input),
-    updateType: (id, input) => ipcRenderer.invoke(IPC_CHANNELS.PROJECT_TYPES_UPDATE, { id, definition: input }),
+    updateType: (id, input) =>
+      ipcRenderer.invoke(IPC_CHANNELS.PROJECT_TYPES_UPDATE, { id, definition: input }),
     removeType: (id) => ipcRenderer.invoke(IPC_CHANNELS.PROJECT_TYPES_DELETE, { id }),
     duplicateType: (id) => ipcRenderer.invoke(IPC_CHANNELS.PROJECT_TYPES_DUPLICATE, { id }),
     exportType: (id) => ipcRenderer.invoke(IPC_CHANNELS.PROJECT_TYPES_EXPORT, { id }),
@@ -75,14 +97,27 @@ const api: NexusApi = {
     get: (id) => ipcRenderer.invoke(IPC_CHANNELS.DASHBOARDS_GET, { id }),
     create: (input) => ipcRenderer.invoke(IPC_CHANNELS.DASHBOARDS_CREATE, input),
     update: (id, patch) => ipcRenderer.invoke(IPC_CHANNELS.DASHBOARDS_UPDATE, { id, patch }),
-    remove: (id) => ipcRenderer.invoke(IPC_CHANNELS.DASHBOARDS_DELETE, { id })
+    remove: (id) => ipcRenderer.invoke(IPC_CHANNELS.DASHBOARDS_DELETE, { id }),
+    onActivateWidget: (listener) => {
+      const wrapped = (
+        _event: Electron.IpcRendererEvent,
+        target: Parameters<typeof listener>[0]
+      ): void => listener(target)
+      ipcRenderer.on(IPC_CHANNELS.DASHBOARD_WIDGET_ACTIVATE, wrapped)
+      return () => ipcRenderer.removeListener(IPC_CHANNELS.DASHBOARD_WIDGET_ACTIVATE, wrapped)
+    }
   },
   alerts: {
-    listRules: (deviceId) => ipcRenderer.invoke(IPC_CHANNELS.ALERTS_RULES_LIST, deviceId ? { deviceId } : {}),
+    listRules: (deviceId) =>
+      ipcRenderer.invoke(IPC_CHANNELS.ALERTS_RULES_LIST, deviceId ? { deviceId } : {}),
     createRule: (input) => ipcRenderer.invoke(IPC_CHANNELS.ALERTS_RULES_CREATE, input),
     updateRule: (id, patch) => ipcRenderer.invoke(IPC_CHANNELS.ALERTS_RULES_UPDATE, { id, patch }),
     removeRule: (id) => ipcRenderer.invoke(IPC_CHANNELS.ALERTS_RULES_DELETE, { id }),
     listEvents: (query) => ipcRenderer.invoke(IPC_CHANNELS.ALERTS_EVENTS_LIST, query ?? {}),
+    listNotifications: (deviceId) =>
+      ipcRenderer.invoke(IPC_CHANNELS.ALERTS_NOTIFICATIONS_LIST, deviceId ? { deviceId } : {}),
+    listExecutions: (deviceId) =>
+      ipcRenderer.invoke(IPC_CHANNELS.ALERTS_EXECUTIONS_LIST, deviceId ? { deviceId } : {}),
     onEvent: (listener) => {
       const wrapped = (
         _event: Electron.IpcRendererEvent,

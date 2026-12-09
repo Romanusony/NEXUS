@@ -1,11 +1,15 @@
 import { app, Menu, nativeImage, Tray } from 'electron'
 import { getAssetPath } from '../core/paths'
 import type { MainWindowController } from './main-window'
+import type { QuickPanelWindow } from './quick-panel-window'
 
 export class TrayController {
   private tray: Tray | null = null
 
-  constructor(private readonly mainWindow: MainWindowController) {}
+  constructor(
+    private readonly mainWindow: MainWindowController,
+    private readonly quickPanel: QuickPanelWindow
+  ) {}
 
   create(): void {
     if (this.tray) {
@@ -27,6 +31,12 @@ export class TrayController {
         label: 'Ouvrir NEXUS',
         click: () => this.mainWindow.show()
       },
+      {
+        label: 'Panneau rapide',
+        click: () => {
+          if (this.tray) this.quickPanel.toggle(this.tray.getBounds())
+        }
+      },
       { type: 'separator' },
       {
         label: 'Quitter NEXUS',
@@ -38,6 +48,9 @@ export class TrayController {
     ])
 
     this.tray.setContextMenu(menu)
+    this.tray.on('click', () => {
+      if (this.tray) this.quickPanel.toggle(this.tray.getBounds())
+    })
     this.tray.on('double-click', () => this.mainWindow.show())
   }
 

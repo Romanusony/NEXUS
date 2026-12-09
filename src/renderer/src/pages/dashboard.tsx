@@ -6,6 +6,7 @@ import {
   Copy,
   LayoutDashboard,
   Pencil,
+  PictureInPicture2,
   Plus,
   RotateCcw,
   Save,
@@ -114,6 +115,7 @@ export function DashboardPage(): React.JSX.Element {
   const [editor, setEditor] = useState<EditorState | null>(null)
   const [showCreate, setShowCreate] = useState(false)
   const [showSettings, setShowSettings] = useState(false)
+  const [focusedWidgetId, setFocusedWidgetId] = useState<string | null>(null)
   const [deleteConfirm, setDeleteConfirm] = useState(false)
   const [newName, setNewName] = useState('Nouveau tableau')
   const [newProjectId, setNewProjectId] = useState('')
@@ -130,6 +132,50 @@ export function DashboardPage(): React.JSX.Element {
     [dashboards, selectedId]
   )
   const activeLayout = editing && draftLayout ? draftLayout : (selected?.layout ?? [])
+
+  useEffect(() => {
+    const raw = sessionStorage.getItem('nexus.activate-widget')
+    if (!raw) return
+    try {
+      const target = JSON.parse(raw) as {
+        dashboardId: string
+        widgetId: string
+        mode?: 'edit'
+      }
+      if (target.dashboardId !== selected?.id) return
+      sessionStorage.removeItem('nexus.activate-widget')
+      const activateTimer = setTimeout(() => {
+        setFocusedWidgetId(target.widgetId)
+        if (target.mode === 'edit') {
+          const item = selected.layout.find((entry) => entry.i === target.widgetId)
+          if (item) {
+            setEditing(false)
+            setDraftLayout(null)
+            setEditor({
+              key: `floating-${item.i}-${Date.now()}`,
+              mode: 'edit',
+              itemId: item.i,
+              type: item.type,
+              config: { ...item.config }
+            })
+          }
+        }
+        requestAnimationFrame(() => {
+          const element = Array.from(
+            document.querySelectorAll<HTMLElement>('[data-widget-id]')
+          ).find((item) => item.dataset.widgetId === target.widgetId)
+          element?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+        })
+      }, 0)
+      const focusTimer = setTimeout(() => setFocusedWidgetId(null), 5000)
+      return () => {
+        clearTimeout(activateTimer)
+        clearTimeout(focusTimer)
+      }
+    } catch {
+      sessionStorage.removeItem('nexus.activate-widget')
+    }
+  }, [selected])
 
   const changeDashboard = useCallback(
     (id: string) => {
@@ -408,6 +454,7 @@ export function DashboardPage(): React.JSX.Element {
           </div>
         }
       />
+      {editing ? <p className="-mt-3 text-xs text-muted">Déplace les widgets par leur en-tête. Redimensionne-les en tirant le coin en bas à droite, puis enregistre le tableau.</p> : null}
 
       {dashboardsError ? (
         <div className="rounded-lg border border-danger/30 bg-danger/10 px-4 py-3 text-xs text-danger">
@@ -447,7 +494,11 @@ export function DashboardPage(): React.JSX.Element {
             >
               <Settings2 size={15} />
             </Button>
-            <Button variant="ghost" onClick={() => navigate('/projects')} aria-label="Voir les projets">
+            <Button
+              variant="ghost"
+              onClick={() => navigate('/projects')}
+              aria-label="Voir les projets"
+            >
               <ArrowRight size={15} />
             </Button>
           </div>
@@ -602,9 +653,30 @@ export function DashboardPage(): React.JSX.Element {
               onLayoutChange={onLayoutChange}
             >
               {activeLayout.map((item) => (
-                <div key={item.i} className="relative h-full">
+                <div
+                  key={item.i}
+                  data-widget-id={item.i}
+                  title={editing ? 'Fais glisser le coin inférieur droit pour redimensionner' : undefined}
+                  className={`relative h-full ${focusedWidgetId === item.i ? 'rounded-xl ring-2 ring-accent animate-pulse' : ''}`}
+                >
                   {editing ? (
                     <div className="absolute right-2 top-2 z-10 flex gap-1">
+                      <button
+                        type="button"
+                        aria-label="Afficher le widget sur le bureau"
+                        title="Afficher sur le bureau"
+                        onClick={() => {
+                          if (!selected) return
+                          void window.nexus.widgets.open(selected.id, item.i).then((result) => {
+                            setNotice(
+                              result.ok ? 'Widget affiché sur le bureau.' : result.error.message
+                            )
+                          })
+                        }}
+                        className="rounded-md border border-border bg-surface/90 p-1 text-muted hover:text-accent"
+                      >
+                        <PictureInPicture2 size={13} />
+                      </button>
                       <button
                         type="button"
                         aria-label="Modifier le widget"

@@ -80,6 +80,23 @@ const config: DashboardWidgetConfig = {
 }
 
 describe('widgets de tableau de bord', () => {
+  it('rend 100 widgets sans perdre de configuration ni de mesure', () => {
+    const markup = renderToStaticMarkup(
+      <div>
+        {Array.from({ length: 100 }, (_, index) => (
+          <MetricWidget
+            key={`widget-${index}`}
+            {...props({ ...config, title: `Mesure ${index}` }, [
+              device({ lastState: { telemetry: { temperature: 20 + (index % 10) } } })
+            ])}
+          />
+        ))}
+      </div>
+    )
+    expect(new Set(markup.match(/Mesure \d+/g) ?? [])).toHaveLength(100)
+    expect(markup).toContain('>29.0<')
+  })
+
   it('affiche le nombre d’appareils et ceux en ligne', () => {
     const markup = renderToStaticMarkup(
       <StatDevicesWidget
@@ -116,10 +133,10 @@ describe('widgets de tableau de bord', () => {
   it('affiche une valeur interne NEXUS', () => {
     const markup = renderToStaticMarkup(
       <MetricWidget
-        {...props(
-          { source: 'internal', internalKey: 'devices-online' },
-          [device({ status: 'online' }), device({ id: 'd2', status: 'offline' })]
-        )}
+        {...props({ source: 'internal', internalKey: 'devices-online' }, [
+          device({ status: 'online' }),
+          device({ id: 'd2', status: 'offline' })
+        ])}
       />
     )
     expect(markup).toContain('Appareils en ligne')
@@ -144,10 +161,9 @@ describe('widgets de tableau de bord', () => {
   it('affiche une jauge avec ses bornes', () => {
     const markup = renderToStaticMarkup(
       <GaugeWidget
-        {...props(
-          { ...config, min: 0, max: 50 },
-          [device({ lastState: { telemetry: { temperature: 23.46 } } })]
-        )}
+        {...props({ ...config, min: 0, max: 50 }, [
+          device({ lastState: { telemetry: { temperature: 23.46 } } })
+        ])}
       />
     )
     expect(markup).toContain('23.5')
@@ -159,10 +175,9 @@ describe('widgets de tableau de bord', () => {
   it('colore un indicateur selon ses seuils', () => {
     const markup = renderToStaticMarkup(
       <IndicatorWidget
-        {...props(
-          { ...config, direction: 'above', warning: 20, danger: 25 },
-          [device({ lastState: { telemetry: { temperature: 26 } } })]
-        )}
+        {...props({ ...config, direction: 'above', warning: 20, danger: 25 }, [
+          device({ lastState: { telemetry: { temperature: 26 } } })
+        ])}
       />
     )
     expect(markup).toContain('text-danger')
@@ -172,10 +187,9 @@ describe('widgets de tableau de bord', () => {
   it('affiche un tableau de plusieurs mesures', () => {
     const markup = renderToStaticMarkup(
       <TableWidget
-        {...props(
-          { ...config, metrics: ['temperature', 'humidity'] },
-          [device({ lastState: { telemetry: { temperature: 23.46, humidity: 55.2 } } })]
-        )}
+        {...props({ ...config, metrics: ['temperature', 'humidity'] }, [
+          device({ lastState: { telemetry: { temperature: 23.46, humidity: 55.2 } } })
+        ])}
       />
     )
     expect(markup).toContain('Température')
@@ -187,19 +201,14 @@ describe('widgets de tableau de bord', () => {
   it('accepte une image http(s) et refuse les schémas dangereux', () => {
     const valid = renderToStaticMarkup(
       <ImageWidget
-        {...props(
-          { imageUrl: 'https://exemple.fr/photo.jpg', caption: 'Vue du salon' },
-          []
-        )}
+        {...props({ imageUrl: 'https://exemple.fr/photo.jpg', caption: 'Vue du salon' }, [])}
       />
     )
     expect(valid).toContain('src="https://exemple.fr/photo.jpg"')
     expect(valid).toContain('Vue du salon')
 
     const invalid = renderToStaticMarkup(
-      <ImageWidget
-        {...props({ imageUrl: 'javascript:alert(1)' }, [])}
-      />
+      <ImageWidget {...props({ imageUrl: 'javascript:alert(1)' }, [])} />
     )
     expect(invalid).toContain('Image invalide')
     expect(invalid).not.toContain('javascript:')
@@ -208,18 +217,15 @@ describe('widgets de tableau de bord', () => {
   it('affiche un bouton de commande annoncé par l’appareil', () => {
     const markup = renderToStaticMarkup(
       <CommandWidget
-        {...props(
-          { ...config, command: 'led' },
-          [
-            device({
-              lastState: {
-                capabilities: {
-                  commands: [{ key: 'led', label: 'Allumer la LED', kind: 'action' }]
-                }
+        {...props({ ...config, command: 'led' }, [
+          device({
+            lastState: {
+              capabilities: {
+                commands: [{ key: 'led', label: 'Allumer la LED', kind: 'action' }]
               }
-            })
-          ]
-        )}
+            }
+          })
+        ])}
       />
     )
     expect(markup).toContain('Allumer la LED')

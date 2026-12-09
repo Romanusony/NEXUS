@@ -1,7 +1,13 @@
 import { AppError } from '../core/errors'
 import type { AlertRepository } from '../repositories/alert-repository'
 import type { DeviceRepository } from '../repositories/device-repository'
-import type { AlertEvent, AlertEventListQuery, AlertNotification, AlertOperator } from '@shared/types/alert'
+import type {
+  AlertEvent,
+  AlertAction,
+  AlertEventListQuery,
+  AlertNotification,
+  AlertOperator
+} from '@shared/types/alert'
 import type { AlertRuleCreateInput, AlertRuleUpdateInput } from '@shared/schemas/alert'
 
 export interface TelemetrySample {
@@ -34,6 +40,12 @@ function matches(operator: AlertOperator, value: number, threshold: number): boo
 export class AlertService {
   private readonly activeEvents = new Map<string, AlertEvent>()
   private readonly listeners = new Set<(notification: AlertNotification) => void>()
+  private readonly commandListeners = new Set<
+    (action: Extract<AlertAction, { kind: 'command' }>, event: AlertEvent) => Promise<void>
+  >()
+  private readonly widgetListeners = new Set<
+    (action: Extract<AlertAction, { kind: 'widget' }>, event: AlertEvent) => void
+  >()
 
   constructor(
     private readonly alerts: AlertRepository,
@@ -45,6 +57,23 @@ export class AlertService {
     return () => this.listeners.delete(listener)
   }
 
+  onCommandAction(
+    listener: (
+      action: Extract<AlertAction, { kind: 'command' }>,
+      event: AlertEvent
+    ) => Promise<void>
+  ): () => void {
+    this.commandListeners.add(listener)
+    return () => this.commandListeners.delete(listener)
+  }
+
+  onWidgetAction(
+    listener: (action: Extract<AlertAction, { kind: 'widget' }>, event: AlertEvent) => void
+  ): () => void {
+    this.widgetListeners.add(listener)
+    return () => this.widgetListeners.delete(listener)
+  }
+
   listRules(deviceId?: string) {
     return this.alerts.listRules(deviceId)
   }
@@ -53,11 +82,30 @@ export class AlertService {
     return this.alerts.listEvents(query)
   }
 
+  listNotifications(deviceId?: string) {
+    return this.alerts.listNotifications(deviceId)
+  }
+
+  listExecutions(deviceId?: string) {
+    return this.alerts.listExecutions(deviceId)
+  }
+
   createRule(input: AlertRuleCreateInput) {
     if (!this.devices.get(input.deviceId)) {
       throw new AppError('NOT_FOUND', 'L’appareil sélectionné est introuvable.')
     }
-    return this.alerts.createRule(input)
+    return this.alerts.createRule({
+      ...input,
+      hysteresis: input.hysteresis ?? 0,
+      cooldownSeconds: input.cooldownSeconds ?? 0,
+      action:
+        input.action?.kind === 'command'
+          ? { ...input.action, args: input.action.args ?? {} }
+          : input.action?.kind === 'widget'
+            ? input.action
+            : { kind: 'notify' },
+      enabled: input.enabled ?? true
+    })
   }
 
   updateRule(id: string, patch: AlertRuleUpdateInput) {
@@ -92,8 +140,22 @@ export class AlertService {
 
       const activeEvent = this.activeEvents.get(rule.id) ?? this.findActiveEvent(rule.id)
       const condition = matches(rule.operator, value, rule.threshold)
+      const releaseCondition =
+        rule.operator === 'gt'
+          ? value <= rule.threshold - rule.hysteresis
+          : rule.operator === 'gte'
+            ? value < rule.threshold - rule.hysteresis
+            : rule.operator === 'lt'
+              ? value >= rule.threshold + rule.hysteresis
+              : value > rule.threshold + rule.hysteresis
 
       if (condition && !activeEvent) {
+        const cooldownReady = this.alerts.isCooldownReady(
+          rule.id,
+          sample.receivedAt,
+          rule.cooldownSeconds
+        )
+        if (!cooldownReady) continue
         const event = this.alerts.createEvent({
           ruleId: rule.id,
           deviceId: rule.deviceId,
@@ -103,9 +165,18 @@ export class AlertService {
           value,
           triggeredAt: sample.receivedAt
         })
+        this.alerts.markTriggered(rule.id, sample.receivedAt)
         this.activeEvents.set(rule.id, event)
+        if (rule.action.kind === 'command') {
+          for (const listener of this.commandListeners) {
+            void listener(rule.action, event).catch(() => undefined)
+          }
+        }
+        if (rule.action.kind === 'widget') {
+          for (const listener of this.widgetListeners) listener(rule.action, event)
+        }
         this.notify({ type: 'triggered', event })
-      } else if (!condition && activeEvent) {
+      } else if (releaseCondition && activeEvent) {
         this.alerts.resolveEvent(activeEvent.id, sample.receivedAt)
         this.activeEvents.delete(rule.id)
         this.notify({ type: 'resolved', event: { ...activeEvent, resolvedAt: sample.receivedAt } })

@@ -1,5 +1,5 @@
-import { useEffect } from 'react'
-import { Navigate, Route, Routes } from 'react-router-dom'
+import { lazy, Suspense, useEffect } from 'react'
+import { Navigate, Route, Routes, useNavigate } from 'react-router-dom'
 import { RotateCcw } from 'lucide-react'
 import logoUrl from '@assets/branding/app-icon/nexus-icone.svg'
 import { Sidebar } from './components/sidebar'
@@ -7,15 +7,34 @@ import { TitleBar } from './components/title-bar'
 import { Button } from './components/ui'
 import { useApplyTheme } from './hooks/use-apply-theme'
 import { useDiagnostics } from './hooks/use-diagnostics'
-import { DashboardPage } from './pages/dashboard'
-import { DeviceDetailPage } from './pages/device-detail'
-import { DevicesPage } from './pages/devices'
-import { DiagnosticsPage } from './pages/diagnostics'
-import { ProjectDetailPage } from './pages/project-detail'
-import { ProjectsPage } from './pages/projects'
-import { SettingsPage } from './pages/settings'
 import { useDeviceStore } from './store/device-store'
 import { useSettingsStore } from './store/settings-store'
+import { useDashboardStore } from './store/dashboard-store'
+
+const DashboardPage = lazy(() =>
+  import('./pages/dashboard').then((module) => ({ default: module.DashboardPage }))
+)
+const DeviceDetailPage = lazy(() =>
+  import('./pages/device-detail').then((module) => ({ default: module.DeviceDetailPage }))
+)
+const DevicesPage = lazy(() =>
+  import('./pages/devices').then((module) => ({ default: module.DevicesPage }))
+)
+const DiagnosticsPage = lazy(() =>
+  import('./pages/diagnostics').then((module) => ({ default: module.DiagnosticsPage }))
+)
+const ProjectDetailPage = lazy(() =>
+  import('./pages/project-detail').then((module) => ({ default: module.ProjectDetailPage }))
+)
+const ProjectsPage = lazy(() =>
+  import('./pages/projects').then((module) => ({ default: module.ProjectsPage }))
+)
+const SettingsPage = lazy(() =>
+  import('./pages/settings').then((module) => ({ default: module.SettingsPage }))
+)
+const FirmwareConfigPage = lazy(() =>
+  import('./pages/firmware-config').then((module) => ({ default: module.FirmwareConfigPage }))
+)
 
 function Splash(): React.JSX.Element {
   return (
@@ -52,6 +71,7 @@ function StartError({
 }
 
 export default function App(): React.JSX.Element {
+  const navigate = useNavigate()
   const settings = useSettingsStore((state) => state.settings)
   const loading = useSettingsStore((state) => state.loading)
   const error = useSettingsStore((state) => state.error)
@@ -69,6 +89,20 @@ export default function App(): React.JSX.Element {
     return window.nexus.mqtt.onDeviceUpdate(applyMqttUpdate)
   }, [loadDevices, applyMqttUpdate])
 
+  useEffect(
+    () =>
+      window.nexus.dashboards.onActivateWidget((target) => {
+        sessionStorage.setItem('nexus.activate-widget', JSON.stringify(target))
+        useDashboardStore.getState().select(target.dashboardId)
+        navigate('/')
+      }),
+    [navigate]
+  )
+
+  useEffect(() => {
+    void window.nexus.app.rendererReady()
+  }, [])
+
   useApplyTheme(settings)
 
   if (loading && !settings) {
@@ -85,17 +119,26 @@ export default function App(): React.JSX.Element {
       <div className="flex min-h-0 flex-1">
         <Sidebar mqttStatus={diagnostics?.mqttStatus} />
         <main className="min-w-0 flex-1 overflow-y-auto">
-          <div className="mx-auto max-w-6xl px-6 py-6">
-            <Routes>
-              <Route path="/" element={<DashboardPage />} />
-              <Route path="/projects" element={<ProjectsPage />} />
-              <Route path="/projects/:id" element={<ProjectDetailPage />} />
-              <Route path="/devices" element={<DevicesPage />} />
-              <Route path="/devices/:id" element={<DeviceDetailPage />} />
-              <Route path="/diagnostics" element={<DiagnosticsPage />} />
-              <Route path="/settings" element={<SettingsPage />} />
-              <Route path="*" element={<Navigate to="/" replace />} />
-            </Routes>
+          <div className="mx-auto w-full max-w-none px-4 py-5 sm:px-6 sm:py-6">
+            <Suspense
+              fallback={
+                <div role="status" className="py-8 text-sm text-muted">
+                  Ouverture de la page…
+                </div>
+              }
+            >
+              <Routes>
+                <Route path="/" element={<DashboardPage />} />
+                <Route path="/projects" element={<ProjectsPage />} />
+                <Route path="/projects/:id" element={<ProjectDetailPage />} />
+                <Route path="/devices" element={<DevicesPage />} />
+                <Route path="/devices/:id" element={<DeviceDetailPage />} />
+                <Route path="/diagnostics" element={<DiagnosticsPage />} />
+                <Route path="/settings" element={<SettingsPage />} />
+                <Route path="/firmware" element={<FirmwareConfigPage />} />
+                <Route path="*" element={<Navigate to="/" replace />} />
+              </Routes>
+            </Suspense>
           </div>
         </main>
       </div>

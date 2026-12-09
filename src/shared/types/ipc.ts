@@ -17,7 +17,15 @@ import type {
 } from './project'
 import type { DashboardRecord } from './dashboard'
 import type { DashboardCreateInput, DashboardUpdateInput } from '../schemas/dashboard'
-import type { AlertEvent, AlertNotification, AlertRule } from './alert'
+import type { FloatingWidgetUpdateInput } from '../schemas/floating-widget'
+import type { FloatingWidgetRecord } from './floating-widget'
+import type {
+  AlertEvent,
+  AlertNotification,
+  AlertNotificationRecord,
+  AlertRule,
+  RuleExecutionRecord
+} from './alert'
 import type {
   AlertEventsQueryInput,
   AlertRuleCreateInput,
@@ -161,8 +169,26 @@ export interface DevicePhoto {
 }
 
 export interface NexusApi {
+  wled: { setState: (input: { host: string; on?: boolean; brightness?: number; color?: string }) => Promise<Result<{ ok: boolean }>> }
+  widgets: {
+    list: () => Promise<Result<FloatingWidgetRecord[]>>
+    get: (id: string) => Promise<Result<FloatingWidgetRecord>>
+    open: (dashboardId: string, widgetId: string) => Promise<Result<FloatingWidgetRecord>>
+    update: (
+      id: string,
+      patch: FloatingWidgetUpdateInput['patch']
+    ) => Promise<Result<FloatingWidgetRecord>>
+    close: (id: string) => Promise<Result<{ deleted: boolean }>>
+    edit: (id: string) => Promise<Result<{ opened: boolean }>>
+  }
+  backup: {
+    export: () => Promise<Result<{ canceled: boolean; path?: string }>>
+    restore: () => Promise<Result<{ canceled: boolean; restarting?: boolean }>>
+  }
   app: {
     getInfo: () => Promise<Result<AppInfo>>
+    showMain: () => Promise<Result<{ shown: boolean }>>
+    rendererReady: () => Promise<Result<{ ready: boolean }>>
   }
   clipboard: {
     writeText: (text: string) => Promise<Result<null>>
@@ -188,9 +214,10 @@ export interface NexusApi {
     onDeviceUpdate: (listener: (device: DeviceRecord) => void) => () => void
     getDeviceAccess: () => Promise<Result<MqttDeviceAccess>>
     getDeviceConfig: (deviceId: string) => Promise<Result<MqttDeviceConfig>>
-    setDeviceConfig: (
-      input: { deviceId: string; settings: Record<string, string | number | boolean> }
-    ) => Promise<Result<MqttDeviceConfig>>
+    setDeviceConfig: (input: {
+      deviceId: string
+      settings: Record<string, string | number | boolean>
+    }) => Promise<Result<MqttDeviceConfig>>
   }
   discovery: {
     getCandidates: () => Promise<Result<DiscoveryState>>
@@ -198,6 +225,7 @@ export interface NexusApi {
   }
   history: {
     getDevice: (deviceId: string, hours: 6 | 24 | 168) => Promise<Result<TelemetryPoint[]>>
+    exportCsv: (deviceId: string) => Promise<Result<{ canceled: boolean; path?: string }>>
   }
   photos: {
     list: (deviceId: string) => Promise<Result<DevicePhoto[]>>
@@ -227,6 +255,9 @@ export interface NexusApi {
     create: (input: DashboardCreateInput) => Promise<Result<DashboardRecord>>
     update: (id: string, patch: DashboardUpdateInput) => Promise<Result<DashboardRecord>>
     remove: (id: string) => Promise<Result<{ deleted: boolean }>>
+    onActivateWidget: (
+      listener: (target: { dashboardId: string; widgetId: string; mode?: 'edit' }) => void
+    ) => () => void
   }
   alerts: {
     listRules: (deviceId?: string) => Promise<Result<AlertRule[]>>
@@ -234,6 +265,8 @@ export interface NexusApi {
     updateRule: (id: string, patch: AlertRuleUpdateInput) => Promise<Result<AlertRule>>
     removeRule: (id: string) => Promise<Result<{ deleted: boolean }>>
     listEvents: (query?: AlertEventsQueryInput) => Promise<Result<AlertEvent[]>>
+    listNotifications: (deviceId?: string) => Promise<Result<AlertNotificationRecord[]>>
+    listExecutions: (deviceId?: string) => Promise<Result<RuleExecutionRecord[]>>
     onEvent: (listener: (notification: AlertNotification) => void) => () => void
   }
   devices: {

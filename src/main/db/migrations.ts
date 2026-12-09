@@ -135,7 +135,7 @@ export const migrations: Migration[] = [
         );
         CREATE INDEX IF NOT EXISTS idx_dashboards_project ON dashboards(project_id);
         CREATE INDEX IF NOT EXISTS idx_dashboards_default ON dashboards(is_default);
-      `);
+      `)
     }
   },
   {
@@ -169,7 +169,101 @@ export const migrations: Migration[] = [
         CREATE INDEX IF NOT EXISTS idx_alert_events_rule ON alert_events(rule_id, triggered_at DESC);
         CREATE INDEX IF NOT EXISTS idx_alert_events_time ON alert_events(triggered_at DESC);
         CREATE INDEX IF NOT EXISTS idx_alert_events_device ON alert_events(device_id, triggered_at DESC);
-      `);
+      `)
+    }
+  },
+  {
+    version: 8,
+    name: 'history_aggregates_rules_notifications',
+    up: (db) => {
+      db.exec(`
+        CREATE TABLE IF NOT EXISTS telemetry_1m (
+          device_id   TEXT NOT NULL REFERENCES devices(id) ON DELETE CASCADE,
+          metric_key  TEXT NOT NULL,
+          bucket_at   INTEGER NOT NULL,
+          avg_value   REAL NOT NULL,
+          min_value   REAL NOT NULL,
+          max_value   REAL NOT NULL,
+          samples     INTEGER NOT NULL,
+          PRIMARY KEY (device_id, metric_key, bucket_at)
+        );
+        CREATE INDEX IF NOT EXISTS idx_telemetry_1m_bucket ON telemetry_1m(bucket_at);
+
+        CREATE TABLE IF NOT EXISTS telemetry_1h (
+          device_id   TEXT NOT NULL REFERENCES devices(id) ON DELETE CASCADE,
+          metric_key  TEXT NOT NULL,
+          bucket_at   INTEGER NOT NULL,
+          avg_value   REAL NOT NULL,
+          min_value   REAL NOT NULL,
+          max_value   REAL NOT NULL,
+          samples     INTEGER NOT NULL,
+          PRIMARY KEY (device_id, metric_key, bucket_at)
+        );
+        CREATE INDEX IF NOT EXISTS idx_telemetry_1h_bucket ON telemetry_1h(bucket_at);
+
+        ALTER TABLE alert_rules ADD COLUMN hysteresis REAL NOT NULL DEFAULT 0;
+        ALTER TABLE alert_rules ADD COLUMN cooldown_seconds INTEGER NOT NULL DEFAULT 0;
+        ALTER TABLE alert_rules ADD COLUMN last_triggered_at INTEGER;
+
+        CREATE TABLE IF NOT EXISTS rule_executions (
+          id           TEXT PRIMARY KEY,
+          rule_id      TEXT REFERENCES alert_rules(id) ON DELETE SET NULL,
+          device_id    TEXT REFERENCES devices(id) ON DELETE SET NULL,
+          kind         TEXT NOT NULL,
+          status       TEXT NOT NULL,
+          message      TEXT NOT NULL,
+          details_json TEXT NOT NULL DEFAULT '{}',
+          created_at   INTEGER NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS idx_rule_executions_time ON rule_executions(created_at DESC);
+        CREATE INDEX IF NOT EXISTS idx_rule_executions_rule ON rule_executions(rule_id, created_at DESC);
+
+        CREATE TABLE IF NOT EXISTS notifications (
+          id         TEXT PRIMARY KEY,
+          source     TEXT NOT NULL,
+          severity   TEXT NOT NULL,
+          title      TEXT NOT NULL,
+          message    TEXT NOT NULL,
+          device_id  TEXT REFERENCES devices(id) ON DELETE SET NULL,
+          rule_id    TEXT REFERENCES alert_rules(id) ON DELETE SET NULL,
+          read_at    INTEGER,
+          created_at INTEGER NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS idx_notifications_time ON notifications(created_at DESC);
+      `)
+    }
+  },
+  {
+    version: 9,
+    name: 'alert_actions',
+    up: (db) => {
+      db.exec(
+        `ALTER TABLE alert_rules ADD COLUMN action_json TEXT NOT NULL DEFAULT '{"kind":"notify"}';`
+      )
+    }
+  },
+  {
+    version: 10,
+    name: 'floating_widgets',
+    up: (db) => {
+      db.exec(`
+        CREATE TABLE IF NOT EXISTS floating_widgets (
+          id TEXT PRIMARY KEY,
+          dashboard_id TEXT NOT NULL REFERENCES dashboards(id) ON DELETE CASCADE,
+          widget_id TEXT NOT NULL,
+          x INTEGER NOT NULL,
+          y INTEGER NOT NULL,
+          width INTEGER NOT NULL,
+          height INTEGER NOT NULL,
+          opacity REAL NOT NULL DEFAULT 1,
+          always_on_top INTEGER NOT NULL DEFAULT 0,
+          locked INTEGER NOT NULL DEFAULT 0,
+          created_at INTEGER NOT NULL,
+          updated_at INTEGER NOT NULL,
+          UNIQUE(dashboard_id, widget_id)
+        );
+        CREATE INDEX IF NOT EXISTS idx_floating_widgets_dashboard ON floating_widgets(dashboard_id);
+      `)
     }
   }
 ]

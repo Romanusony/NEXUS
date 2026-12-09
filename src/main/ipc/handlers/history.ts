@@ -15,4 +15,9 @@ export function registerHistoryHandlers(history: TelemetryHistoryService): void 
     telemetryHistoryQuerySchema,
     ({ deviceId, hours }) => history.listDevice(deviceId, hours)
   )
+  handle<{ deviceId: string }, { canceled: boolean; path?: string }>(
+    IPC_CHANNELS.TELEMETRY_HISTORY_EXPORT,
+    telemetryHistoryQuerySchema.pick({ deviceId: true }),
+    ({ deviceId }) => history.exportDeviceCsv(deviceId)
+  )
 }

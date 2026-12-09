@@ -5,7 +5,10 @@ import {
   type AlertEvent,
   type AlertEventListQuery,
   type AlertOperator,
-  type AlertRule
+  type AlertRule,
+  type AlertAction,
+  type AlertNotificationRecord,
+  type RuleExecutionRecord
 } from '@shared/types/alert'
 
 interface AlertRuleRow {
@@ -14,6 +17,10 @@ interface AlertRuleRow {
   metric_key: string
   operator: string
   threshold: number
+  hysteresis: number
+  cooldown_seconds: number
+  last_triggered_at: number | null
+  action_json: string
   enabled: number
   created_at: number
   updated_at: number
@@ -37,6 +44,9 @@ export interface AlertRuleCreateData {
   operator: AlertOperator
   threshold: number
   enabled: boolean
+  hysteresis: number
+  cooldownSeconds: number
+  action: AlertAction
 }
 
 export interface AlertRuleUpdateData {
@@ -44,6 +54,9 @@ export interface AlertRuleUpdateData {
   operator?: AlertOperator
   threshold?: number
   enabled?: boolean
+  hysteresis?: number
+  cooldownSeconds?: number
+  action?: AlertAction
 }
 
 export interface AlertEventCreateData {
@@ -67,6 +80,9 @@ function mapRule(row: AlertRuleRow): AlertRule {
     metricKey: row.metric_key,
     operator: parseOperator(row.operator),
     threshold: row.threshold,
+    hysteresis: row.hysteresis,
+    cooldownSeconds: row.cooldown_seconds,
+    action: JSON.parse(row.action_json) as AlertAction,
     enabled: row.enabled === 1,
     createdAt: row.created_at,
     updatedAt: row.updated_at
@@ -88,7 +104,7 @@ function mapEvent(row: AlertEventRow): AlertEvent {
 }
 
 const SELECT_RULE = `
-  SELECT id, device_id, metric_key, operator, threshold, enabled, created_at, updated_at
+  SELECT id, device_id, metric_key, operator, threshold, enabled, hysteresis, cooldown_seconds, last_triggered_at, action_json, created_at, updated_at
   FROM alert_rules
 `
 
@@ -99,6 +115,85 @@ const SELECT_EVENT = `
 
 export class AlertRepository {
   constructor(private readonly db: NexusDatabase) {}
+
+  listNotifications(deviceId?: string, limit = 50): AlertNotificationRecord[] {
+    const rows = deviceId
+      ? this.db.all<{
+          id: string
+          severity: string
+          title: string
+          message: string
+          device_id: string | null
+          rule_id: string | null
+          read_at: number | null
+          created_at: number
+        }>(
+          'SELECT id, severity, title, message, device_id, rule_id, read_at, created_at FROM notifications WHERE device_id = ? ORDER BY created_at DESC LIMIT ?',
+          deviceId,
+          limit
+        )
+      : this.db.all<{
+          id: string
+          severity: string
+          title: string
+          message: string
+          device_id: string | null
+          rule_id: string | null
+          read_at: number | null
+          created_at: number
+        }>(
+          'SELECT id, severity, title, message, device_id, rule_id, read_at, created_at FROM notifications ORDER BY created_at DESC LIMIT ?',
+          limit
+        )
+    return rows.map((row) => ({
+      id: row.id,
+      severity: row.severity,
+      title: row.title,
+      message: row.message,
+      deviceId: row.device_id,
+      ruleId: row.rule_id,
+      readAt: row.read_at,
+      createdAt: row.created_at
+    }))
+  }
+
+  listExecutions(deviceId?: string, limit = 50): RuleExecutionRecord[] {
+    const rows = deviceId
+      ? this.db.all<{
+          id: string
+          rule_id: string | null
+          device_id: string | null
+          kind: string
+          status: string
+          message: string
+          created_at: number
+        }>(
+          'SELECT id, rule_id, device_id, kind, status, message, created_at FROM rule_executions WHERE device_id = ? ORDER BY created_at DESC LIMIT ?',
+          deviceId,
+          limit
+        )
+      : this.db.all<{
+          id: string
+          rule_id: string | null
+          device_id: string | null
+          kind: string
+          status: string
+          message: string
+          created_at: number
+        }>(
+          'SELECT id, rule_id, device_id, kind, status, message, created_at FROM rule_executions ORDER BY created_at DESC LIMIT ?',
+          limit
+        )
+    return rows.map((row) => ({
+      id: row.id,
+      ruleId: row.rule_id,
+      deviceId: row.device_id,
+      kind: row.kind,
+      status: row.status,
+      message: row.message,
+      createdAt: row.created_at
+    }))
+  }
 
   listRules(deviceId?: string): AlertRule[] {
     if (deviceId) {
@@ -119,14 +214,17 @@ export class AlertRepository {
     const now = Date.now()
     this.db.run(
       `INSERT INTO alert_rules
-         (id, device_id, metric_key, operator, threshold, enabled, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+         (id, device_id, metric_key, operator, threshold, enabled, hysteresis, cooldown_seconds, action_json, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       id,
       data.deviceId,
       data.metricKey,
       data.operator,
       data.threshold,
       data.enabled ? 1 : 0,
+      data.hysteresis,
+      data.cooldownSeconds,
+      JSON.stringify(data.action),
       now,
       now
     )
@@ -150,6 +248,18 @@ export class AlertRepository {
       fields.push('threshold = ?')
       params.push(patch.threshold)
     }
+    if (patch.hysteresis !== undefined) {
+      fields.push('hysteresis = ?')
+      params.push(patch.hysteresis)
+    }
+    if (patch.cooldownSeconds !== undefined) {
+      fields.push('cooldown_seconds = ?')
+      params.push(patch.cooldownSeconds)
+    }
+    if (patch.action !== undefined) {
+      fields.push('action_json = ?')
+      params.push(JSON.stringify(patch.action))
+    }
     if (patch.enabled !== undefined) {
       fields.push('enabled = ?')
       params.push(patch.enabled ? 1 : 0)
@@ -165,6 +275,18 @@ export class AlertRepository {
     return this.db.run('DELETE FROM alert_rules WHERE id = ?', id).changes > 0
   }
 
+  markTriggered(id: string, at: number): void {
+    this.db.run('UPDATE alert_rules SET last_triggered_at = ? WHERE id = ?', at, id)
+  }
+
+  isCooldownReady(id: string, now: number, cooldownSeconds: number): boolean {
+    const row = this.db.get<{ last_triggered_at: number | null }>(
+      'SELECT last_triggered_at FROM alert_rules WHERE id = ?',
+      id
+    )
+    return row?.last_triggered_at == null || now - row.last_triggered_at >= cooldownSeconds * 1000
+  }
+
   listEvents(query: AlertEventListQuery = {}): AlertEvent[] {
     const clauses: string[] = []
     const params: SqlValue[] = []
@@ -176,10 +298,7 @@ export class AlertRepository {
     const where = clauses.length > 0 ? ` WHERE ${clauses.join(' AND ')}` : ''
     params.push(query.limit ?? 50)
     return this.db
-      .all<AlertEventRow>(
-        `${SELECT_EVENT}${where} ORDER BY triggered_at DESC LIMIT ?`,
-        ...params
-      )
+      .all<AlertEventRow>(`${SELECT_EVENT}${where} ORDER BY triggered_at DESC LIMIT ?`, ...params)
       .map(mapEvent)
   }
 
@@ -218,8 +337,11 @@ export class AlertRepository {
 
   resolveEvent(id: string, resolvedAt = Date.now()): boolean {
     return (
-      this.db.run('UPDATE alert_events SET resolved_at = ? WHERE id = ? AND resolved_at IS NULL', resolvedAt, id)
-        .changes > 0
+      this.db.run(
+        'UPDATE alert_events SET resolved_at = ? WHERE id = ? AND resolved_at IS NULL',
+        resolvedAt,
+        id
+      ).changes > 0
     )
   }
 }

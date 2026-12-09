@@ -1,6 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Bell, BellOff, Plus, Trash2 } from 'lucide-react'
-import type { AlertEvent, AlertOperator, AlertRule } from '@shared/types/alert'
+import type {
+  AlertEvent,
+  AlertNotificationRecord,
+  AlertOperator,
+  AlertRule,
+  RuleExecutionRecord
+} from '@shared/types/alert'
 import type { DeviceRecord } from '@shared/types/project'
 import type { DeviceMetricValue } from '../lib/telemetry'
 import { Badge, Button, Card, CardHeader } from './ui'
@@ -15,6 +21,7 @@ const OPERATOR_LABELS: Record<AlertOperator, string> = {
 }
 
 function metricLabel(metrics: DeviceMetricValue[], key: string): string {
+  if (key === 'device_status') return 'État de connexion (1=en ligne, 0=hors ligne)'
   return metrics.find((metric) => metric.key === key)?.label ?? key.replaceAll('_', ' ')
 }
 
@@ -35,17 +42,44 @@ export function DeviceAlerts({
 }): React.JSX.Element {
   const [rules, setRules] = useState<AlertRule[]>([])
   const [events, setEvents] = useState<AlertEvent[]>([])
+  const [notifications, setNotifications] = useState<AlertNotificationRecord[]>([])
+  const [executions, setExecutions] = useState<RuleExecutionRecord[]>([])
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [metricKey, setMetricKey] = useState(metrics[0]?.key ?? 'temperature')
   const [operator, setOperator] = useState<AlertOperator>('gt')
   const [threshold, setThreshold] = useState('')
+  const [hysteresis, setHysteresis] = useState('0')
+  const [cooldownSeconds, setCooldownSeconds] = useState('0')
+  const [actionKind, setActionKind] = useState<'notify' | 'command' | 'widget'>('notify')
+  const [commandKey, setCommandKey] = useState('')
+  const [commandValue, setCommandValue] = useState('')
+  const [widgetTargets, setWidgetTargets] = useState<
+    Array<{ dashboardId: string; dashboardName: string; widgetId: string; title: string }>
+  >([])
+  const [widgetChoice, setWidgetChoice] = useState('')
 
   const metricKeys = useMemo(() => {
-    const keys = metrics.map((metric) => metric.key)
+    const keys = [...metrics.map((metric) => metric.key), 'device_status']
     return keys.length > 0 ? keys : ['temperature', 'humidity', 'pressure', 'luminosity']
   }, [metrics])
+
+  useEffect(() => {
+    void window.nexus.dashboards.list().then((result) => {
+      if (!result.ok) return
+      setWidgetTargets(
+        result.data.flatMap((dashboard) =>
+          dashboard.layout.map((widget) => ({
+            dashboardId: dashboard.id,
+            dashboardName: dashboard.name,
+            widgetId: widget.i,
+            title: widget.config.title ?? widget.type
+          }))
+        )
+      )
+    })
+  }, [])
 
   const effectiveMetricKey = metricKeys.includes(metricKey)
     ? metricKey
@@ -53,12 +87,16 @@ export function DeviceAlerts({
 
   const load = useCallback(async (): Promise<void> => {
     try {
-      const [nextRules, nextEvents] = await Promise.all([
+      const [nextRules, nextEvents, nextNotifications, nextExecutions] = await Promise.all([
         unwrap(window.nexus.alerts.listRules(device.id)),
-        unwrap(window.nexus.alerts.listEvents({ deviceId: device.id, limit: 20 }))
+        unwrap(window.nexus.alerts.listEvents({ deviceId: device.id, limit: 20 })),
+        unwrap(window.nexus.alerts.listNotifications(device.id)),
+        unwrap(window.nexus.alerts.listExecutions(device.id))
       ])
       setRules(nextRules)
       setEvents(nextEvents)
+      setNotifications(nextNotifications)
+      setExecutions(nextExecutions)
       setError(null)
     } catch (cause) {
       setError(errorMessage(cause))
@@ -72,17 +110,25 @@ export function DeviceAlerts({
     const refresh = (): void => {
       void Promise.all([
         window.nexus.alerts.listRules(device.id),
-        window.nexus.alerts.listEvents({ deviceId: device.id, limit: 20 })
+        window.nexus.alerts.listEvents({ deviceId: device.id, limit: 20 }),
+        window.nexus.alerts.listNotifications(device.id),
+        window.nexus.alerts.listExecutions(device.id)
       ])
-        .then(([rulesResult, eventsResult]) => {
+        .then(([rulesResult, eventsResult, notificationsResult, executionsResult]) => {
           if (!active) return
           if (!rulesResult.ok) {
             setError(rulesResult.error.message)
           } else if (!eventsResult.ok) {
             setError(eventsResult.error.message)
+          } else if (!notificationsResult.ok) {
+            setError(notificationsResult.error.message)
+          } else if (!executionsResult.ok) {
+            setError(executionsResult.error.message)
           } else {
             setRules(rulesResult.data)
             setEvents(eventsResult.data)
+            setNotifications(notificationsResult.data)
+            setExecutions(executionsResult.data)
             setError(null)
           }
           setLoading(false)
@@ -121,6 +167,29 @@ export function DeviceAlerts({
           metricKey: effectiveMetricKey,
           operator,
           threshold: value,
+          hysteresis: Math.max(0, Number(hysteresis.replace(',', '.')) || 0),
+          cooldownSeconds: Math.max(0, Number(cooldownSeconds) || 0),
+          action:
+            actionKind === 'notify'
+              ? { kind: 'notify' }
+              : actionKind === 'command'
+                ? {
+                    kind: 'command',
+                    command: commandKey,
+                    args:
+                      commandValue === ''
+                        ? {}
+                        : {
+                            value: Number.isFinite(Number(commandValue))
+                              ? Number(commandValue)
+                              : commandValue
+                          }
+                  }
+                : {
+                    kind: 'widget',
+                    dashboardId: widgetChoice.split('|')[0] ?? '',
+                    widgetId: widgetChoice.split('|')[1] ?? ''
+                  },
           enabled: true
         })
       )
@@ -220,7 +289,7 @@ export function DeviceAlerts({
           </ul>
         )}
 
-        <div className="grid gap-3 sm:grid-cols-4">
+        <div className="grid gap-3 sm:grid-cols-6">
           <label className="flex flex-col gap-1 text-[11px] text-muted">
             Mesure
             <select
@@ -236,6 +305,85 @@ export function DeviceAlerts({
             </select>
           </label>
           <label className="flex flex-col gap-1 text-[11px] text-muted">
+            Hystérésis
+            <input
+              type="number"
+              min="0"
+              step="any"
+              value={hysteresis}
+              onChange={(event) => setHysteresis(event.target.value)}
+              className="rounded-md border border-border bg-base px-2.5 py-2 text-xs text-primary outline-none focus:border-accent"
+            />
+          </label>
+          <label className="flex flex-col gap-1 text-[11px] text-muted">
+            Cooldown (s)
+            <input
+              type="number"
+              min="0"
+              max="604800"
+              step="1"
+              value={cooldownSeconds}
+              onChange={(event) => setCooldownSeconds(event.target.value)}
+              className="rounded-md border border-border bg-base px-2.5 py-2 text-xs text-primary outline-none focus:border-accent"
+            />
+          </label>
+          <label className="flex flex-col gap-1 text-[11px] text-muted">
+            Action au déclenchement
+            <select
+              value={actionKind}
+              onChange={(event) =>
+                setActionKind(event.target.value as 'notify' | 'command' | 'widget')
+              }
+              className="rounded-md border border-border bg-base px-2.5 py-2 text-xs text-primary outline-none focus:border-accent"
+            >
+              <option value="notify">Notification</option>
+              <option value="command">Envoyer une commande</option>
+              <option value="widget">Activer un widget</option>
+            </select>
+          </label>
+          {actionKind === 'command' ? (
+            <>
+              <label className="flex flex-col gap-1 text-[11px] text-muted">
+                Clé de commande
+                <input
+                  value={commandKey}
+                  onChange={(event) => setCommandKey(event.target.value)}
+                  placeholder="ex. relay"
+                  className="rounded-md border border-border bg-base px-2.5 py-2 text-xs text-primary outline-none focus:border-accent"
+                />
+              </label>
+              <label className="flex flex-col gap-1 text-[11px] text-muted">
+                Valeur (facultative)
+                <input
+                  value={commandValue}
+                  onChange={(event) => setCommandValue(event.target.value)}
+                  placeholder="true, 20…"
+                  className="rounded-md border border-border bg-base px-2.5 py-2 text-xs text-primary outline-none focus:border-accent"
+                />
+              </label>
+            </>
+          ) : null}
+          {actionKind === 'widget' ? (
+            <label className="flex flex-col gap-1 text-[11px] text-muted">
+              Widget à afficher
+              <select
+                value={widgetChoice}
+                onChange={(event) => setWidgetChoice(event.target.value)}
+                className="rounded-md border border-border bg-base px-2.5 py-2 text-xs text-primary outline-none focus:border-accent"
+              >
+                <option value="">Sélectionner un widget…</option>
+                {widgetTargets.map((target) => (
+                  <option
+                    key={`${target.dashboardId}|${target.widgetId}`}
+                    value={`${target.dashboardId}|${target.widgetId}`}
+                  >
+                    {target.dashboardName} · {target.title}
+                  </option>
+                ))}
+              </select>
+            </label>
+          ) : null}
+          <label className="flex flex-col gap-1 text-[11px] text-muted">
             Condition
             <select
               className="rounded-md border border-border bg-base px-2.5 py-2 text-xs text-primary outline-none focus:border-accent"
@@ -250,7 +398,10 @@ export function DeviceAlerts({
             </select>
           </label>
           <label className="flex flex-col gap-1 text-[11px] text-muted">
-            Seuil{metricUnit(metrics, effectiveMetricKey) ? ` (${metricUnit(metrics, effectiveMetricKey)})` : ''}
+            Seuil
+            {metricUnit(metrics, effectiveMetricKey)
+              ? ` (${metricUnit(metrics, effectiveMetricKey)})`
+              : ''}
             <input
               type="number"
               inputMode="decimal"
@@ -264,7 +415,12 @@ export function DeviceAlerts({
           <div className="flex items-end">
             <Button
               variant="primary"
-              disabled={busy || threshold.trim() === ''}
+              disabled={
+                busy ||
+                threshold.trim() === '' ||
+                (actionKind === 'command' && commandKey.trim() === '') ||
+                (actionKind === 'widget' && !widgetChoice)
+              }
               onClick={() => void addRule()}
             >
               <Plus size={14} />
@@ -288,8 +444,7 @@ export function DeviceAlerts({
                 >
                   <div className="min-w-0">
                     <p className="truncate text-xs">
-                      {metricLabel(metrics, event.metricKey)}{' '}
-                      {OPERATOR_LABELS[event.operator]}{' '}
+                      {metricLabel(metrics, event.metricKey)} {OPERATOR_LABELS[event.operator]}{' '}
                       <span className="tabular-nums">
                         {event.threshold.toFixed(metricPrecision(metrics, event.metricKey))}
                         {metricUnit(metrics, event.metricKey)
@@ -315,6 +470,42 @@ export function DeviceAlerts({
             </ul>
           )}
         </div>
+
+        {notifications.length > 0 ? (
+          <div>
+            <p className="mb-2 text-[11px] font-medium tracking-wide text-muted uppercase">
+              Historique des notifications
+            </p>
+            <ul className="space-y-1">
+              {notifications.slice(0, 5).map((item) => (
+                <li key={item.id} className="rounded-lg border border-border px-3 py-2">
+                  <p className="text-xs font-medium">{item.title}</p>
+                  <p className="text-[11px] text-muted">
+                    {item.message} · {formatDateTime(item.createdAt)}
+                  </p>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
+        {executions.length > 0 ? (
+          <div>
+            <p className="mb-2 text-[11px] font-medium tracking-wide text-muted uppercase">
+              Journal d’exécution
+            </p>
+            <ul className="space-y-1">
+              {executions.slice(0, 5).map((entry) => (
+                <li
+                  key={entry.id}
+                  className="flex justify-between gap-3 rounded-lg border border-border px-3 py-2 text-[11px]"
+                >
+                  <span>{entry.message}</span>
+                  <span className="shrink-0 text-muted">{formatDateTime(entry.createdAt)}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
       </div>
     </Card>
   )

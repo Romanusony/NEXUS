@@ -8,6 +8,8 @@ import type { SettingsService } from '../services/settings-service'
 export class MainWindowController {
   private window: BrowserWindow | null = null
   private quitting = false
+  private rendererReady = false
+  private readonly pendingMessages: Array<{ channel: string; payload: unknown }> = []
 
   constructor(private readonly settingsService: SettingsService) {}
 
@@ -46,12 +48,14 @@ export class MainWindowController {
     })
 
     this.window = window
+    this.rendererReady = false
     const webContentsId = window.webContents.id
     trustWebContents(webContentsId)
 
     window.on('closed', () => {
       untrustWebContents(webContentsId)
       this.window = null
+      this.rendererReady = false
     })
 
     window.on('close', (event) => {
@@ -62,7 +66,7 @@ export class MainWindowController {
     })
 
     window.once('ready-to-show', () => {
-      window.show()
+      if (process.env['NEXUS_E2E_HIDDEN'] !== '1') window.show()
     })
 
     window.webContents.setWindowOpenHandler(({ url }) => {
@@ -115,6 +119,18 @@ export class MainWindowController {
 
   send(channel: string, payload: unknown): void {
     if (this.window && !this.window.isDestroyed()) {
+      if (!this.rendererReady) {
+        this.pendingMessages.push({ channel, payload })
+        return
+      }
+      this.window.webContents.send(channel, payload)
+    }
+  }
+
+  markRendererReady(): void {
+    this.rendererReady = true
+    if (!this.window || this.window.isDestroyed()) return
+    for (const { channel, payload } of this.pendingMessages.splice(0)) {
       this.window.webContents.send(channel, payload)
     }
   }

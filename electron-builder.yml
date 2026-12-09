@@ -3,7 +3,7 @@ productName: NEXUS
 copyright: Copyright © 2026 NEXUS
 directories:
   buildResources: build
-  output: release
+  output: release/phase12
 files:
   - '!**/.vscode/*'
   - '!src/*'
@@ -22,6 +22,12 @@ asarUnpack:
 extraResources:
   - from: assets/branding
     to: assets/branding
+  - from: docs/UTILISATION.md
+    to: docs/UTILISATION.md
+  - from: docs/DOC_POUR_INSTALLATEUR.md
+    to: docs/DOC_POUR_INSTALLATEUR.md
+  - from: vendor/mosquitto
+    to: mosquitto
 win:
   executableName: NEXUS
   icon: build/icon.ico
@@ -33,6 +39,7 @@ nsis:
   artifactName: ${name}-${version}-setup.${ext}
   shortcutName: ${productName}
   uninstallDisplayName: ${productName}
+  createStartMenuShortcut: true
   createDesktopShortcut: always
   oneClick: false
   allowToChangeInstallationDirectory: true

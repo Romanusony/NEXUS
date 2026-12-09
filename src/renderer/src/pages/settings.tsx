@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { BellRing, Check, Info, Monitor, Moon, Palette, Send, Sun } from 'lucide-react'
 import type { Accent, Settings, ThemePreference } from '@shared/schemas/settings'
 import { PageHeader } from '../components/page-header'
@@ -6,6 +6,7 @@ import { Badge, Button, Card, CardHeader, Segmented, Toggle } from '../component
 import { useAppInfo } from '../hooks/use-app-info'
 import { useSettingsStore } from '../store/settings-store'
 import { errorMessage, unwrap } from '../lib/api'
+import type { MqttDeviceAccess } from '@shared/types/ipc'
 
 const accents: Array<{ value: Accent; label: string; color: string }> = [
   { value: 'cyan', label: 'Cyan', color: '#22D3EE' },
@@ -43,7 +44,10 @@ function NtfySection({ settings }: { settings: Settings }): React.JSX.Element {
     try {
       if (!(await save())) return
       await unwrap(window.nexus.settings.testNtfy())
-      setStatus({ tone: 'success', message: 'Notification de test envoyée. Vérifie ton téléphone.' })
+      setStatus({
+        tone: 'success',
+        message: 'Notification de test envoyée. Vérifie ton téléphone.'
+      })
     } catch (cause) {
       setStatus({ tone: 'danger', message: errorMessage(cause) })
     } finally {
@@ -68,9 +72,7 @@ function NtfySection({ settings }: { settings: Settings }): React.JSX.Element {
         title="Notifications téléphone (NTFY)"
         description="Envoie une notification sur ton téléphone lorsqu'une alerte de seuil se déclenche."
         action={
-          <Badge tone={active ? 'success' : 'neutral'}>
-            {active ? 'Actives' : 'Inactives'}
-          </Badge>
+          <Badge tone={active ? 'success' : 'neutral'}>{active ? 'Actives' : 'Inactives'}</Badge>
         }
       />
       <div className="space-y-4 px-5 py-5">
@@ -153,6 +155,24 @@ export function SettingsPage(): React.JSX.Element {
   const update = useSettingsStore((state) => state.update)
   const { info } = useAppInfo()
   const [saving, setSaving] = useState<string | null>(null)
+  const [backupStatus, setBackupStatus] = useState<string | null>(null)
+  const [mqttAccess, setMqttAccess] = useState<MqttDeviceAccess | null>(null)
+  const [mqttAccessMessage, setMqttAccessMessage] = useState('')
+
+  const loadMqttAccess = async (): Promise<void> => {
+    const result = await window.nexus.mqtt.getDeviceAccess()
+    if (result.ok) setMqttAccess(result.data)
+    else { setMqttAccess(null); setMqttAccessMessage(result.error.message) }
+  }
+  useEffect(() => {
+    let active = true
+    void window.nexus.mqtt.getDeviceAccess().then((result) => {
+      if (!active) return
+      if (result.ok) setMqttAccess(result.data)
+      else setMqttAccessMessage(result.error.message)
+    })
+    return () => { active = false }
+  }, [])
 
   if (!settings) {
     return <p className="text-sm text-muted">Chargement des paramètres…</p>
@@ -220,7 +240,7 @@ export function SettingsPage(): React.JSX.Element {
                       type="button"
                       aria-pressed={active}
                       disabled={saving === 'accent'}
-                      onClick={() => void apply({ accent: accent.value }, 'accent')}
+                      onClick={() => void apply({ accent: accent.value, customAccent: null }, 'accent')}
                       className={`flex items-center gap-2 rounded-lg border px-3 py-2 text-xs transition-colors ${
                         active
                           ? 'border-accent bg-accent-soft font-semibold text-accent'
@@ -237,6 +257,16 @@ export function SettingsPage(): React.JSX.Element {
                   )
                 })}
               </div>
+              <label className="mt-4 flex w-fit items-center gap-3 text-xs text-muted">
+                Couleur personnalisée
+                <input
+                  aria-label="Couleur personnalisée"
+                  type="color"
+                  value={settings.customAccent ?? '#22D3EE'}
+                  onChange={(event) => void apply({ customAccent: event.target.value }, 'accent')}
+                  className="size-9 cursor-pointer rounded border border-border bg-transparent p-1"
+                />
+              </label>
             </div>
           </div>
         </Card>
@@ -260,7 +290,172 @@ export function SettingsPage(): React.JSX.Element {
         </Card>
       </div>
 
+      <Card><CardHeader title="Accès MQTT des appareils" description="Identifiants ESP32 et paramètres de connexion, regroupés ici dans Paramètres." action={<Button variant="subtle" onClick={()=>void loadMqttAccess()}>Actualiser</Button>}/><div className="grid gap-3 p-4 text-xs sm:grid-cols-2">
+        {mqttAccess ? <>
+          <p>Broker : <code>{mqttAccess.host}:{mqttAccess.port}</code></p>
+          <p>Utilisateur : <code>{mqttAccess.username}</code></p>
+          <p className="flex items-center gap-2">Mot de passe : <code>••••••••</code><Button variant="subtle" onClick={()=>void window.nexus.clipboard.writeText(mqttAccess.password)}>Copier</Button></p>
+          <p className="text-muted">Renseigne ces valeurs dans le firmware ESP32 ; ne partage pas le mot de passe.</p>
+        </> : <p className="text-muted">{mqttAccessMessage || 'Connecte NEXUS à un broker MQTT dans Diagnostics pour générer le compte partagé.'}</p>}
+      </div></Card>
+
       <NtfySection settings={settings} />
+
+      <Card>
+        <CardHeader
+          title="Sauvegarde complète"
+          description="Inclut les projets, appareils, tableaux de bord, réglages, historiques et alertes."
+        />
+        <div className="flex flex-wrap gap-2 px-5 py-4">
+          <Button
+            variant="subtle"
+            onClick={() =>
+              void window.nexus.backup
+                .export()
+                .then((result) => {
+                  if (!result.ok) setBackupStatus(result.error.message)
+                  else
+                    setBackupStatus(
+                      result.data.canceled ? 'Sauvegarde annulée.' : 'Sauvegarde créée.'
+                    )
+                })
+                .catch((cause: unknown) => setBackupStatus(errorMessage(cause)))
+            }
+          >
+            Sauvegarder la base
+          </Button>
+          <Button
+            variant="subtle"
+            onClick={() =>
+              void window.nexus.backup
+                .restore()
+                .then((result) => {
+                  if (!result.ok) setBackupStatus(result.error.message)
+                  else if (result.data.canceled) setBackupStatus('Restauration annulée.')
+                  else setBackupStatus('Redémarrage pour appliquer la sauvegarde…')
+                })
+                .catch((cause: unknown) => setBackupStatus(errorMessage(cause)))
+            }
+          >
+            Restaurer une sauvegarde
+          </Button>
+          {backupStatus ? (
+            <p role="status" className="self-center text-xs text-muted">
+              {backupStatus}
+            </p>
+          ) : null}
+        </div>
+      </Card>
+
+      <Card>
+        <CardHeader
+          title="Rétention des données"
+          description="Durée de conservation des mesures et des événements d'alerte sur cet appareil."
+        />
+        <div className="grid gap-4 px-5 py-5 sm:grid-cols-2">
+          <label className="flex flex-col gap-1 text-xs text-muted">
+            Historique des mesures (jours)
+            <input
+              type="number"
+              min={1}
+              max={3650}
+              value={settings.telemetryRetentionDays}
+              disabled={saving === 'telemetryRetentionDays'}
+              onChange={(event) => {
+                const value = Number(event.target.value)
+                if (Number.isInteger(value) && value >= 1 && value <= 3650) {
+                  void apply({ telemetryRetentionDays: value }, 'telemetryRetentionDays')
+                }
+              }}
+              className={inputClass}
+            />
+          </label>
+          <label className="flex flex-col gap-1 text-xs text-muted">
+            Événements d'alerte (jours)
+            <input
+              type="number"
+              min={1}
+              max={3650}
+              value={settings.alertRetentionDays}
+              disabled={saving === 'alertRetentionDays'}
+              onChange={(event) => {
+                const value = Number(event.target.value)
+                if (Number.isInteger(value) && value >= 1 && value <= 3650) {
+                  void apply({ alertRetentionDays: value }, 'alertRetentionDays')
+                }
+              }}
+              className={inputClass}
+            />
+          </label>
+        </div>
+      </Card>
+
+      <Card>
+        <CardHeader
+          title="Rappel planifié"
+          description="Notification locale quotidienne, même sans fenêtre NEXUS ouverte."
+        />
+        <div className="space-y-3 px-5 py-4">
+          <Toggle
+            label="Activer le rappel quotidien"
+            checked={settings.scheduledNotificationEnabled}
+            onChange={(enabled) =>
+              void apply({ scheduledNotificationEnabled: enabled }, 'scheduledNotificationEnabled')
+            }
+          />
+          <div className="grid gap-3 sm:grid-cols-2">
+            <label className="flex flex-col gap-1 text-xs text-muted">
+              Heure locale
+              <input
+                type="time"
+                value={settings.scheduledNotificationTime}
+                onChange={(event) =>
+                  void apply(
+                    { scheduledNotificationTime: event.target.value },
+                    'scheduledNotificationTime'
+                  )
+                }
+                className={inputClass}
+              />
+            </label>
+            <label className="flex flex-col gap-1 text-xs text-muted">
+              Message
+              <input
+                maxLength={240}
+                value={settings.scheduledNotificationMessage}
+                onChange={(event) =>
+                  void apply(
+                    { scheduledNotificationMessage: event.target.value },
+                    'scheduledNotificationMessage'
+                  )
+                }
+                className={inputClass}
+              />
+            </label>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {['Dim', 'Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam'].map((day, index) => {
+              const active = settings.scheduledNotificationDays.includes(index)
+              return (
+                <button
+                  key={day}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => {
+                    const days = active
+                      ? settings.scheduledNotificationDays.filter((value) => value !== index)
+                      : [...settings.scheduledNotificationDays, index].sort()
+                    void apply({ scheduledNotificationDays: days }, 'scheduledNotificationDays')
+                  }}
+                  className={`rounded-md border px-2.5 py-1.5 text-xs ${active ? 'border-accent bg-accent-soft text-accent' : 'border-border text-muted'}`}
+                >
+                  {day}
+                </button>
+              )
+            })}
+          </div>
+        </div>
+      </Card>
 
       <div className="grid gap-4 lg:grid-cols-2">
         <Card>

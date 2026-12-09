@@ -31,12 +31,19 @@ const ntfyTopicSchema = z
 const settingsObjectSchema = z.object({
   theme: themePreferenceSchema,
   accent: accentSchema,
+  customAccent: z.string().regex(/^#[0-9A-Fa-f]{6}$/).nullable(),
   closeToTray: z.boolean(),
   startAtLogin: z.boolean(),
   language: languageSchema,
   ntfyEnabled: z.boolean(),
   ntfyServer: ntfyServerSchema,
-  ntfyTopic: ntfyTopicSchema
+  ntfyTopic: ntfyTopicSchema,
+  telemetryRetentionDays: z.number().int().min(1).max(3650),
+  alertRetentionDays: z.number().int().min(1).max(3650),
+  scheduledNotificationEnabled: z.boolean(),
+  scheduledNotificationTime: z.string().regex(/^(?:[01]\d|2[0-3]):[0-5]\d$/),
+  scheduledNotificationMessage: z.string().trim().min(1).max(240),
+  scheduledNotificationDays: z.array(z.number().int().min(0).max(6)).max(7)
 })
 
 export const settingsSchema = settingsObjectSchema.superRefine((value, context) => {
@@ -61,12 +68,19 @@ export type SettingsPatch = z.infer<typeof settingsPatchSchema>
 export const DEFAULT_SETTINGS: Settings = {
   theme: 'dark',
   accent: 'cyan',
+  customAccent: null,
   closeToTray: true,
   startAtLogin: false,
   language: 'fr',
   ntfyEnabled: false,
   ntfyServer: 'https://ntfy.sh',
-  ntfyTopic: ''
+  ntfyTopic: '',
+  telemetryRetentionDays: 30,
+  alertRetentionDays: 90,
+  scheduledNotificationEnabled: false,
+  scheduledNotificationTime: '09:00',
+  scheduledNotificationMessage: 'Vérifie tes appareils NEXUS.',
+  scheduledNotificationDays: [0, 1, 2, 3, 4, 5, 6]
 }
 
 export function resolveTheme(

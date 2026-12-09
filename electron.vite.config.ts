@@ -57,6 +57,15 @@ export default defineConfig({
     }
   },
   renderer: {
+    build: {
+      rollupOptions: {
+        input: {
+          index: resolve('src/renderer/index.html'),
+          widget: resolve('src/renderer/widget.html'),
+          quickPanel: resolve('src/renderer/quick-panel.html')
+        }
+      }
+    },
     resolve: {
       alias: {
         '@renderer': resolve('src/renderer/src'),

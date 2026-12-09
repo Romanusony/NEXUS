@@ -3,6 +3,7 @@ import {
   Activity,
   Boxes,
   Cpu,
+  Code2,
   Gauge,
   RadioTower,
   Settings as SettingsIcon,
@@ -16,6 +17,7 @@ const navigation: Array<{ to: string; label: string; icon: LucideIcon; end?: boo
   { to: '/', label: 'Tableau de bord', icon: Gauge, end: true },
   { to: '/projects', label: 'Projets', icon: Boxes },
   { to: '/devices', label: 'Appareils', icon: Cpu },
+  { to: '/firmware', label: 'Configuration ESP', icon: Code2 },
   { to: '/diagnostics', label: 'Diagnostics', icon: Activity },
   { to: '/settings', label: 'Paramètres', icon: SettingsIcon }
 ]

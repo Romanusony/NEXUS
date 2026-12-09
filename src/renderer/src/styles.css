@@ -111,6 +111,25 @@
   }
 }
 
+.widget-drag {
+  -webkit-app-region: drag;
+}
+.widget-no-drag {
+  -webkit-app-region: no-drag;
+}
+
+.react-grid-item > .react-resizable-handle {
+  opacity: 0;
+  transition: opacity 120ms ease;
+}
+.react-grid-item:hover > .react-resizable-handle,
+.react-grid-item > .react-resizable-handle:focus-visible {
+  opacity: 1;
+}
+.react-grid-item > .react-resizable-handle::after {
+  border-color: var(--nexus-accent) !important;
+}
+
 @layer utilities {
   .drag-region {
     -webkit-app-region: drag;

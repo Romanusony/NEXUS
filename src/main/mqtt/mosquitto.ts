@@ -1,8 +1,11 @@
 import { existsSync } from 'node:fs'
 import { delimiter, join } from 'node:path'
+import { app } from 'electron'
 
 export function findMosquitto(): string | null {
   const candidates = [
+    ...(app.isPackaged ? [join(process.resourcesPath, 'mosquitto', 'mosquitto.exe')] : []),
+    join(process.cwd(), 'vendor', 'mosquitto', 'mosquitto.exe'),
     ...(process.env['PATH'] ?? '')
       .split(delimiter)
       .filter(Boolean)

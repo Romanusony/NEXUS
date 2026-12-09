@@ -3,6 +3,11 @@ import { NexusApplication } from './app/bootstrap'
 import { initLogger, log } from './core/logger'
 
 app.setName('NEXUS')
+app.setAppUserModelId('com.nexus.controlcenter')
+
+if (process.env['NEXUS_E2E_USER_DATA']) {
+  app.setPath('userData', process.env['NEXUS_E2E_USER_DATA'])
+}
 
 const hasSingleInstanceLock = app.requestSingleInstanceLock()
 

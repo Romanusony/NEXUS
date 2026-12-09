@@ -66,6 +66,94 @@ describe('alertes de seuil', () => {
     db.close()
   })
 
+  it('applique hystérésis et cooldown sur les déclenchements successifs', () => {
+    const { db, alerts, service, deviceId } = setup()
+    const rule = service.createRule({
+      deviceId,
+      metricKey: 'temperature',
+      operator: 'gt',
+      threshold: 30,
+      hysteresis: 2,
+      cooldownSeconds: 60,
+      enabled: true
+    })
+    service.handleTelemetry({ deviceId, values: { temperature: 31 }, receivedAt: 100_000 })
+    service.handleTelemetry({ deviceId, values: { temperature: 29 }, receivedAt: 110_000 })
+    expect(alerts.listEvents({ deviceId })).toHaveLength(1)
+    service.handleTelemetry({ deviceId, values: { temperature: 27 }, receivedAt: 120_000 })
+    service.handleTelemetry({ deviceId, values: { temperature: 32 }, receivedAt: 130_000 })
+    expect(alerts.listEvents({ deviceId })).toHaveLength(1)
+    service.handleTelemetry({ deviceId, values: { temperature: 27 }, receivedAt: 140_000 })
+    service.handleTelemetry({ deviceId, values: { temperature: 32 }, receivedAt: 161_000 })
+    expect(alerts.listEvents({ deviceId })).toHaveLength(2)
+    expect(alerts.getRule(rule.id)?.hysteresis).toBe(2)
+    db.close()
+  })
+
+  it('exécute l’action de commande configurée au déclenchement', async () => {
+    const { db, alerts, service, deviceId } = setup()
+    const rule = service.createRule({
+      deviceId,
+      metricKey: 'temperature',
+      operator: 'gt',
+      threshold: 25,
+      action: { kind: 'command', command: 'relay', args: { value: true } }
+    })
+    expect(alerts.getRule(rule.id)?.action).toEqual({
+      kind: 'command',
+      command: 'relay',
+      args: { value: true }
+    })
+    const action = vi.fn(async () => undefined)
+    service.onCommandAction(action)
+    service.handleTelemetry({ deviceId, values: { temperature: 30 }, receivedAt: 1000 })
+    await vi.waitFor(() => expect(action).toHaveBeenCalledOnce())
+    expect(action).toHaveBeenCalledWith(
+      {
+        kind: 'command',
+        command: 'relay',
+        args: { value: true }
+      },
+      expect.objectContaining({ ruleId: rule.id })
+    )
+    db.close()
+  })
+
+  it('déclenche les règles sur le changement d’état de connexion', () => {
+    const { db, alerts, service, deviceId } = setup()
+    service.createRule({
+      deviceId,
+      metricKey: 'device_status',
+      operator: 'lt',
+      threshold: 0.5
+    })
+    service.handleTelemetry({ deviceId, values: { device_status: 0 }, receivedAt: 1000 })
+    expect(alerts.listEvents({ deviceId, activeOnly: true })).toHaveLength(1)
+    service.handleTelemetry({ deviceId, values: { device_status: 1 }, receivedAt: 2000 })
+    expect(alerts.listEvents({ deviceId })[0].resolvedAt).toBe(2000)
+    db.close()
+  })
+
+  it('active le widget lié à une règle au franchissement du seuil', () => {
+    const { db, service, deviceId } = setup()
+    const dashboardId = 'c0a80123-4567-489a-8abc-0123456789ab'
+    const rule = service.createRule({
+      deviceId,
+      metricKey: 'temperature',
+      operator: 'gte',
+      threshold: 30,
+      action: { kind: 'widget', dashboardId, widgetId: 'w-salon' }
+    })
+    const activate = vi.fn()
+    service.onWidgetAction(activate)
+    service.handleTelemetry({ deviceId, values: { temperature: 30 }, receivedAt: 1000 })
+    expect(activate).toHaveBeenCalledWith(
+      { kind: 'widget', dashboardId, widgetId: 'w-salon' },
+      expect.objectContaining({ ruleId: rule.id })
+    )
+    db.close()
+  })
+
   it('ignore les mesures absentes et les règles désactivées', () => {
     const { db, alerts, service, deviceId } = setup()
     service.createRule({

@@ -1,8 +1,6 @@
 # NEXUS — Feuille de route de développement
 
-> **Statut : Phase 5 en cours.** La phase 4 est terminée ; les mesures MQTT,
-> leur historique local et les premiers graphiques météo sont implémentés.
-> Les critères d'acceptation ci-dessous servent de contrat pour chaque étape.
+> **Statut : Phases 9 et 10 terminées ; phase 11 terminée sauf veille/reprise ; phase 12 presque terminée ; phase 13 en cours.**
 
 ---
 
@@ -268,6 +266,7 @@ et le rendu des widgets ; les widgets métier avancés viendront avec la phase 7
 - La grille n'est pas editable hors mode edition.
 - 50 widgets restent utilisables (mesure reelle a faire en phase 11).
 - Aucun re-rendu global a chaque valeur (a mesurer en phase 11).
+
 ---
 
 ## Phase 7 — Créateur de widgets
@@ -332,16 +331,17 @@ registre et les URL d'image http(s) sans identifiants sont acceptés.
 
 ### Tâches
 
-- [ ] Rétention configurable et job de maintenance.
-- [ ] Agrégats 1 minute et 1 heure.
-- [ ] Export CSV en streaming.
-- [ ] Sauvegarde/restauration complète.
-- [ ] Moteur de règles : seuils, états, horaires.
-- [ ] Hystérésis et cooldown.
-- [ ] Actions : notification, commande, activation de widget.
-- [ ] Notifications Windows et historique.
-- [ ] Journal des exécutions.
-- [ ] Tests de charge et de rétention.
+- [x] Rétention configurable et job de maintenance horaire.
+- [x] Agrégats 1 minute et 1 heure.
+- [x] Export CSV paginé en flux.
+- [x] Sauvegarde/restauration complète de la base SQLite, avec validation et copie de sécurité.
+- [x] Déclencheurs de seuil, d’état de connexion et planification quotidienne.
+- [x] Hystérésis et cooldown des règles de seuil.
+- [x] Actions : notification locale, commande annoncée et activation de widget.
+- [x] Notifications Windows et historique consultable par appareil.
+- [x] Journal persistant des exécutions, consultable par appareil.
+- [x] Test automatisé de rétention et d’agrégation.
+- [x] Test de charge ciblé sur 5 000 mesures, plus tests de rétention.
 
 ### Critères d'acceptation
 
@@ -360,15 +360,15 @@ registre et les URL d'image http(s) sans identifiants sont acceptés.
 
 ### Tâches
 
-- [ ] Bundle `widget.html` séparé.
-- [ ] Fenêtres flottantes sans cadre, déplaçables, redimensionnables.
-- [ ] Position/taille/opacité persistées.
-- [ ] Option toujours au premier plan.
-- [ ] Mode édition et verrouillage.
-- [ ] Panneau rapide ancré au tray.
-- [ ] Gestion multi-écrans et mise à l'échelle.
-- [ ] Limitation de la consommation.
-- [ ] Tests de réouverture et de stabilité.
+- [x] Bundle `widget.html` séparé.
+- [x] Fenêtres flottantes sans cadre, déplaçables, redimensionnables.
+- [x] Position/taille/opacité persistées.
+- [x] Option toujours au premier plan.
+- [x] Verrouillage du déplacement/redimensionnement.
+- [x] Panneau rapide ancré au tray.
+- [x] Placement sur plusieurs écrans avec limites de zone visible.
+- [x] Limitation de la consommation (12 fenêtres flottantes maximum).
+- [x] Tests de réouverture de la configuration et de la limite de fenêtres.
 
 ### Critères d'acceptation
 
@@ -378,6 +378,14 @@ registre et les URL d'image http(s) sans identifiants sont acceptés.
 - Les widgets continuent de fonctionner fenêtre principale détruite.
 - Les limites de l'intégration Windows sont expliquées dans l'interface.
 
+Les widgets flottants tournent dans le processus Electron principal et restent
+ouverts lorsque la fenêtre principale est masquée au tray. La position est
+clampée dans la zone de travail d'un écran disponible ; la mise à l'échelle suit
+les coordonnées logiques fournies par Windows/Electron.
+Le panneau explique que ces fenêtres restent des fenêtres Windows classiques et
+ne s’intègrent pas au fond d’écran. Le plafond de 12 widgets évite de multiplier
+sans limite les fenêtres et abonnements aux mises à jour.
+
 ---
 
 ## Phase 11 — Tests et optimisation
@@ -386,16 +394,18 @@ registre et les URL d'image http(s) sans identifiants sont acceptés.
 
 ### Tâches
 
-- [ ] Tests unitaires complets.
-- [ ] Tests d'intégration SQLite/MQTT.
-- [ ] Tests E2E Playwright.
-- [ ] Test 10 appareils × 1 message/s pendant 1 heure.
-- [ ] Test 100 widgets.
-- [ ] Test coupure réseau, broker, veille/reprise.
-- [ ] Profilage RAM/CPU.
-- [ ] Optimisation des bundles et des rendus.
-- [ ] Vérification des fuites mémoire.
-- [ ] Documentation des mesures.
+- [x] Suite unitaire couvrant les modules et migrations.
+- [x] Intégration de la réception MQTT à SQLite et contrôle Mosquitto réel.
+- [x] Smoke E2E Playwright : démarrage, navigation, diagnostics.
+- [x] Test soutenu 10 appareils × 1 message/s pendant 1 heure (`npm run test:soak`).
+- [x] Test de rendu de 100 widgets et d'insertion de 36 000 messages simulés.
+- [x] Coupure du broker et reconnexion vérifiées par le contrôle d'intégration.
+- [x] Profilage longitudinal RAM/CPU sur une session d’une heure.
+- [ ] Veille/reprise Windows.
+- [x] Chargement paresseux des routes après mesure du bundle initial.
+- [ ] Ajustement des rendus seulement si le scénario E2E à 100 widgets le nécessite.
+- [x] Vérification de la stabilité mémoire sur une session d’une heure.
+- [x] Documentation de la procédure et des résultats automatisés.
 
 ### Critères d'acceptation
 
@@ -403,6 +413,17 @@ registre et les URL d'image http(s) sans identifiants sont acceptés.
 - Les objectifs de performance sont atteints ou les écarts sont documentés.
 - La reconnexion est fiable.
 - Les mesures affichées dans le diagnostic sont réelles.
+
+Le découpage des routes a réduit l’entrée principale du renderer de 598 Ko
+(121 Ko gzip) à 112 Ko (29 Ko gzip). Les pages lourdes, dont le dashboard,
+chargent leurs chunks lors de la navigation.
+
+Le soak de 3 601 secondes a reçu 35 770 messages avec 10 appareils connectés et
+zéro message rejeté. Le CPU moyen du processus principal était de 0,21 % ; sa
+mémoire privée a varié de 62,5 à 73,4 Mo, sans croissance monotone visible. La
+base occupait 21,8 Mo à la fin. Le smoke E2E a rendu 100 widgets en 388 ms sur
+le build local et 445 ms sur la version empaquetée. Les mesures détaillées du
+soak sont dans `logs/phase11-mqtt-soak.json`.
 
 ---
 
@@ -412,16 +433,18 @@ registre et les URL d'image http(s) sans identifiants sont acceptés.
 
 ### Tâches
 
-- [ ] Build de production.
-- [ ] Installateur NSIS avec l'icône existante.
-- [ ] Raccourci menu Démarrer et bureau (optionnel).
-- [ ] Démarrage automatique configurable.
-- [ ] Désinstallation propre, conservation des données selon choix.
-- [ ] Signature de code (optionnelle, selon budget).
-- [ ] Documentation utilisateur.
-- [ ] Procédure de sauvegarde/restauration.
-- [ ] Stratégie de mise à jour manuelle ou signée.
-- [ ] Test sur Windows 10 et Windows 11.
+- [x] Build de production.
+- [x] Installateur NSIS x64 avec l'icône existante.
+- [x] Raccourcis menu Démarrer et bureau.
+- [x] Démarrage automatique configurable.
+- [x] Désinstallation sans effacement des données utilisateur.
+- [ ] Signature de code (optionnelle, selon budget ; build actuel non signé).
+- [x] Documentation utilisateur.
+- [x] Procédure de sauvegarde/restauration.
+- [x] Stratégie de mise à jour manuelle documentée.
+- [x] Smoke test Playwright de la version empaquetée sur Windows 11.
+- [ ] Validation installateur sur une VM propre Windows 10.
+- [ ] Validation installateur sur une VM propre Windows 11.
 
 ### Critères d'acceptation
 
@@ -449,6 +472,50 @@ Phase 10 → widgets Windows
 Phase 11 → tests/optimisation
 Phase 12 → installateur
 ```
+
+## Phase 13 — Ergonomie, firmware et intégrations
+
+**Demande utilisateur :** corriger l'adaptation des pages et tableaux de bord,
+regrouper NEXUS sous une seule icône dans la barre des tâches, permettre les
+couleurs libres, déplacer l'accès MQTT dans Paramètres, gérer les modèles de
+projets, générer une configuration firmware ESP rapide, régler l'intervalle de
+mesure, piloter WLED et redimensionner les widgets.
+
+### État au démarrage de cette phase
+
+- [x] La préférence « démarrer avec Windows » existe dans Paramètres et passe
+  par `app.setLoginItemSettings` dans les versions empaquetées ; test empaqueté
+  au démarrage Windows encore à faire.
+- [x] Les types/modèles de projets personnalisés peuvent être supprimés ; les
+  types intégrés sont protégés. La suppression est refusée si des projets les
+  utilisent.
+- [x] Le tableau de bord a le redimensionnement en mode édition avec aide et
+  poignée accentuée au survol.
+- [~] L'identifiant AppUserModelId Windows a été aligné sur `appId` pour éviter
+  le doublon d'icône ; valider sur l'installateur mis à jour.
+- [x] La largeur maximale fixe de l'ensemble des pages a été retirée.
+- [ ] Valider plusieurs tailles de fenêtre et le tableau de bord responsive.
+
+### Travaux à faire
+
+- [x] Ajouter un sélecteur de couleur libre et des préréglages persistés, avec
+  aperçu immédiat de l'accent.
+- [~] Compte MQTT partagé désormais affiché aussi dans Paramètres ; retirer le
+  doublon de Diagnostics et y garder les seuls diagnostics réseau.
+- [x] Page firmware avec bloc Arduino MQTT généré, ID, adresse, compte partagé
+  et cadence de mesure réglables.
+- [ ] Définir la configuration de cadence de mesure ESP32, son unité et ses
+  limites, puis prendre en charge le réglage côté firmware NEXUS et afficher
+  clairement quand un firmware tiers ne l'applique pas.
+- [x] Contrôles WLED ajoutés dans Diagnostics : IP privée, marche/arrêt,
+  luminosité et couleur via l'API HTTP locale ; validation matérielle reste à
+  faire. L'authentification WLED n'est pas encore prise en charge.
+- [x] Afficher une aide de redimensionnement en mode édition et rendre la
+  poignée de redimensionnement plus visible au survol.
+- [ ] Vérifier démarrage automatique, taille de fenêtre, tableau responsive,
+  AppUserModelId et commandes WLED sur build empaqueté.
+- [x] Mettre à jour la feuille de route et reconstruire l'installateur Windows.
+- [ ] Valider sur matériel ESP32/WLED et plusieurs tailles de fenêtre Windows.
 
 Les phases 6 à 9 peuvent être réordonnées selon les priorités, mais la phase 5
 doit rester le premier jalon fonctionnel complet.

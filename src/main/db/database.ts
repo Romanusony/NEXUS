@@ -1,6 +1,6 @@
-import { mkdirSync } from 'node:fs'
-import { dirname } from 'node:path'
-import { DatabaseSync } from 'node:sqlite'
+import { existsSync, mkdirSync, renameSync, rmSync } from 'node:fs'
+import { dirname, join } from 'node:path'
+import { DatabaseSync, backup } from 'node:sqlite'
 import { getDatabasePath } from '../core/paths'
 import { migrations } from './migrations'
 
@@ -18,6 +18,13 @@ export class NexusDatabase {
     this.path = path
     if (path !== ':memory:') {
       mkdirSync(dirname(path), { recursive: true })
+      const pendingRestore = join(dirname(path), 'nexus.restore-pending.db')
+      if (existsSync(pendingRestore)) {
+        if (existsSync(path)) renameSync(path, `${path}.before-restore-${Date.now()}`)
+        rmSync(`${path}-wal`, { force: true })
+        rmSync(`${path}-shm`, { force: true })
+        renameSync(pendingRestore, path)
+      }
     }
 
     this.db = new DatabaseSync(path)
@@ -112,5 +119,9 @@ export class NexusDatabase {
 
   close(): void {
     this.db.close()
+  }
+
+  async backupTo(path: string): Promise<void> {
+    await backup(this.db, path)
   }
 }
