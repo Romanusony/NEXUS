@@ -498,6 +498,8 @@ mesure, piloter WLED et redimensionner les widgets.
 
 ### Travaux à faire
 
+- [ ] Corriger le bug de suppression de widget : la suppression d'un widget affiche actuellement un message d'erreur (reproduire sur tableau de bord / widget flottant, identifier la source, corriger et ajouter un test de non-régression).
+- [ ] Remplacer le logo et les icônes de l'application par le pack fourni dans `C:\Users\rdzfa\Documents\projet\aplication\icon-pack` (voir `icon-pack/README.md`). Mettre à jour `build/icon.ico`, les assets `assets/branding/app-icon/` (app icon + notification/tray : `.ico`/`.png`/`.svg` selon usages), et les références code (`src/main/windows/tray.ts`, `src/renderer/src/components/sidebar.tsx`, `electron-builder.yml`, etc.). Valider l'affichage fenêtre, tray/zone de notification et installeur.
 - [x] Ajouter un sélecteur de couleur libre et des préréglages persistés, avec
   aperçu immédiat de l'accent.
 - [~] Compte MQTT partagé désormais affiché aussi dans Paramètres ; retirer le
