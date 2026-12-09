@@ -1,0 +1,3 @@
+# Binaires Mosquitto embarqués pour le packaging (évite la corruption CRLF sur Windows)
+vendor/mosquitto/*.exe binary
+vendor/mosquitto/*.dll binary
