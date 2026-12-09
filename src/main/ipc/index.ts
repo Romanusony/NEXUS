@@ -1,4 +1,4 @@
-import type { SettingsService } from '../services/settings-service'
+﻿import type { SettingsService } from '../services/settings-service'
 import type { ProjectService } from '../services/project-service'
 import type { DeviceService } from '../services/device-service'
 import { registerAppHandlers } from './handlers/app'
@@ -65,6 +65,6 @@ export function registerIpcHandlers(
   registerDiscoveryHandlers(discovery)
   registerHistoryHandlers(history)
   registerPhotoHandlers(photos)
-  registerDashboardHandlers(dashboards)
+  registerDashboardHandlers(dashboards, floatingWidgets, floatingWidgetWindows)
   registerAlertHandlers(alerts)
 }

@@ -47,4 +47,12 @@ export class FloatingWidgetService {
     if (!this.widgets.get(id)) throw new AppError('NOT_FOUND', 'Widget flottant introuvable.')
     return { deleted: this.widgets.remove(id) }
   }
+
+  pruneMissing(dashboardId: string, validWidgetIds: string[]): string[] {
+    return this.widgets.pruneMissing(dashboardId, validWidgetIds)
+  }
+
+  closeByDashboard(dashboardId: string): string[] {
+    return this.widgets.removeByDashboard(dashboardId)
+  }
 }

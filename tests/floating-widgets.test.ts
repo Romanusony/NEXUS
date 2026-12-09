@@ -87,4 +87,33 @@ describe('widgets flottants persistés', () => {
       `Limite de ${MAX_FLOATING_WIDGETS} widgets flottants atteinte.`
     )
   })
+
+
+  it('ignore et nettoie un widget flottant orphelin apres suppression du widget du tableau', () => {
+    const db = new NexusDatabase(':memory:')
+    const dashboard = new DashboardRepository(db).create({
+      name: 'Principal',
+      projectId: null,
+      isDefault: true,
+      layout: [
+        { i: 'keep', x: 0, y: 0, w: 2, h: 2, type: 'metric', config: { title: 'A garder' } },
+        { i: 'drop', x: 2, y: 0, w: 2, h: 2, type: 'metric', config: { title: 'A supprimer' } }
+      ]
+    })
+    const widgets = new FloatingWidgetRepository(db)
+    const keep = widgets.create(dashboard.id, dashboard.layout[0])
+    const drop = widgets.create(dashboard.id, dashboard.layout[1])
+
+    db.run(
+      'UPDATE dashboards SET layout_json = ? WHERE id = ?',
+      JSON.stringify([dashboard.layout[0]]),
+      dashboard.id
+    )
+
+    const list = widgets.list()
+    expect(list.map((w) => w.id)).toEqual([keep.id])
+    expect(widgets.get(drop.id)).toBeNull()
+    expect(widgets.get(keep.id)?.widgetId).toBe('keep')
+    db.close()
+  })
 })

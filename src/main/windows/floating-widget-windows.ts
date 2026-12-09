@@ -86,8 +86,13 @@ export class FloatingWidgetWindows {
     }
   ): void {
     const window = this.windows.get(id)
-    const widget = this.widgets.get(id)
     if (!window || window.isDestroyed()) return
+    let widget: ReturnType<FloatingWidgetService['get']>
+    try {
+      widget = this.widgets.get(id)
+    } catch {
+      return
+    }
     if (
       patch.x !== undefined ||
       patch.y !== undefined ||
@@ -140,9 +145,13 @@ export class FloatingWidgetWindows {
     this.saveTimers.delete(id)
     if (window.isDestroyed()) return
     const bounds = window.getBounds()
-    this.widgets.update({
-      id,
-      patch: { x: bounds.x, y: bounds.y, width: bounds.width, height: bounds.height }
-    })
+    try {
+      this.widgets.update({
+        id,
+        patch: { x: bounds.x, y: bounds.y, width: bounds.width, height: bounds.height }
+      })
+    } catch {
+      // Widget may have been pruned (dashboard widget deleted).
+    }
   }
 }

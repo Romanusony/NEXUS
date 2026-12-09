@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+﻿import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { GridLayout, noCompactor, useContainerWidth, type Layout } from 'react-grid-layout'
 import {
   ArrowRight,
@@ -33,9 +33,9 @@ import type {
 import { formatDate } from '../lib/format'
 
 /**
- * Placement libre : les widgets restent exactement là où ils sont déposés.
- * `preventCollision` empêche react-grid-layout de pousser les autres widgets
- * (ce qui provoquait des décalages en cascade vers la gauche).
+ * Placement libre : les widgets restent exactement la ou ils sont deposes.
+ * `preventCollision` empÃªche react-grid-layout de pousser les autres widgets
+ * (ce qui provoquait des dÃ©calages en cascade vers la gauche).
  */
 const FREE_COMPACTOR = { ...noCompactor, preventCollision: true }
 
@@ -104,7 +104,6 @@ export function DashboardPage(): React.JSX.Element {
   const createDashboard = useDashboardStore((s) => s.create)
   const updateDashboard = useDashboardStore((s) => s.update)
   const removeDashboard = useDashboardStore((s) => s.remove)
-  const setLayoutLocal = useDashboardStore((s) => s.setLayoutLocal)
   const dashboardsReady = useDashboardStore((s) => s.ready)
   const dashboardsError = useDashboardStore((s) => s.error)
 
@@ -188,27 +187,6 @@ export function DashboardPage(): React.JSX.Element {
     [selectDashboard]
   )
 
-  const persistLayout = useCallback(
-    async (dashboardId: string, layout: DashboardLayoutItem[]) => {
-      try {
-        await updateDashboard(dashboardId, { layout })
-      } catch {
-        // store already keeps the error
-      }
-    },
-    [updateDashboard]
-  )
-
-  const scheduleSave = useCallback(
-    (dashboardId: string, layout: DashboardLayoutItem[]) => {
-      if (saveTimer.current) clearTimeout(saveTimer.current)
-      saveTimer.current = setTimeout(() => {
-        void persistLayout(dashboardId, layout)
-      }, 800)
-    },
-    [persistLayout]
-  )
-
   useEffect(
     () => () => {
       if (saveTimer.current) clearTimeout(saveTimer.current)
@@ -219,15 +197,9 @@ export function DashboardPage(): React.JSX.Element {
   const mutateLayout = useCallback(
     (updater: (base: DashboardLayoutItem[]) => DashboardLayoutItem[]) => {
       if (!selected) return
-      setDraftLayout((current) => {
-        const base = current ?? selected.layout
-        const next = updater(base)
-        setLayoutLocal(selected.id, next)
-        scheduleSave(selected.id, next)
-        return next
-      })
+      setDraftLayout((current) => updater(current ?? selected.layout))
     },
-    [selected, setLayoutLocal, scheduleSave]
+    [selected]
   )
 
   const onLayoutChange = useCallback(
@@ -236,13 +208,10 @@ export function DashboardPage(): React.JSX.Element {
       setDraftLayout((current) => {
         const base = current ?? selected.layout
         const merged = mergeLayout(next, base)
-        if (merged === base) return current
-        setLayoutLocal(selected.id, merged)
-        scheduleSave(selected.id, merged)
-        return merged
+        return merged === base ? current : merged
       })
     },
-    [editing, selected, scheduleSave, setLayoutLocal]
+    [editing, selected]
   )
 
   const startEdit = (): void => {
@@ -278,6 +247,14 @@ export function DashboardPage(): React.JSX.Element {
   }
 
   const removeWidget = (widgetId: string): void => {
+    if (selected && !editing) {
+      void updateDashboard(selected.id, {
+        layout: selected.layout.filter((item) => item.i !== widgetId)
+      })
+        .then(() => setNotice(null))
+        .catch(() => setNotice('Impossible de supprimer le widget.'))
+      return
+    }
     mutateLayout((base) => base.filter((item) => item.i !== widgetId))
   }
 
@@ -454,8 +431,8 @@ export function DashboardPage(): React.JSX.Element {
           </div>
         }
       />
-      {editing ? <p className="-mt-3 text-xs text-muted">Déplace les widgets par leur en-tête. Redimensionne-les en tirant le coin en bas à droite, puis enregistre le tableau.</p> : null}
-
+      {editing ? <p className="-mt-3 text-xs text-muted">Deplace les widgets par leur en-tete. Redimensionne-les en tirant le coin en bas a droite, puis enregistre le tableau.</p> : null}
+      {editing ? <p className="-mt-3 text-xs text-muted">Deplace les widgets par leur en-tete. Redimensionne-les en tirant le coin en bas a droite, puis enregistre le tableau.</p> : null}
       {dashboardsError ? (
         <div className="rounded-lg border border-danger/30 bg-danger/10 px-4 py-3 text-xs text-danger">
           {dashboardsError}
@@ -614,7 +591,7 @@ export function DashboardPage(): React.JSX.Element {
             title="Tableau vide"
             description={
               editing
-                ? 'Ajoutez des widgets depuis le créateur visuel.'
+                ? 'Ajoutez des widgets depuis le crÃ©ateur visuel.'
                 : 'Passez en mode edition pour ajouter des widgets.'
             }
             action={
@@ -656,7 +633,7 @@ export function DashboardPage(): React.JSX.Element {
                 <div
                   key={item.i}
                   data-widget-id={item.i}
-                  title={editing ? 'Fais glisser le coin inférieur droit pour redimensionner' : undefined}
+                  title={editing ? 'Fais glisser le coin infÃ©rieur droit pour redimensionner' : undefined}
                   className={`relative h-full ${focusedWidgetId === item.i ? 'rounded-xl ring-2 ring-accent animate-pulse' : ''}`}
                 >
                   {editing ? (
@@ -669,7 +646,7 @@ export function DashboardPage(): React.JSX.Element {
                           if (!selected) return
                           void window.nexus.widgets.open(selected.id, item.i).then((result) => {
                             setNotice(
-                              result.ok ? 'Widget affiché sur le bureau.' : result.error.message
+                              result.ok ? 'Widget affichÃ© sur le bureau.' : result.error.message
                             )
                           })
                         }}

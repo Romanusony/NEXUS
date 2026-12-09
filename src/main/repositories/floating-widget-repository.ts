@@ -53,7 +53,20 @@ export class FloatingWidgetRepository {
   }
 
   get(id: string): FloatingWidgetRecord | null {
-    return this.list().find((widget) => widget.id === id) ?? null
+    const row = this.db.get<FloatingWidgetRow>(`${SELECT} WHERE f.id = ?`, id)
+    if (!row) return null
+    try {
+      const layout = JSON.parse(row.item_json) as DashboardLayoutItem[]
+      const item = layout.find((entry) => entry.i === row.widget_id)
+      if (!item) {
+        this.remove(id)
+        return null
+      }
+      return map({ ...row, item_json: JSON.stringify(item) })
+    } catch {
+      this.remove(id)
+      return null
+    }
   }
 
   find(dashboardId: string, widgetId: string): FloatingWidgetRecord | null {
@@ -120,5 +133,29 @@ export class FloatingWidgetRepository {
 
   remove(id: string): boolean {
     return this.db.run('DELETE FROM floating_widgets WHERE id = ?', id).changes > 0
+  }
+
+  /** Remove floating widgets whose backing dashboard widget no longer exists. Returns removed ids. */
+  pruneMissing(dashboardId: string, validWidgetIds: string[]): string[] {
+    const rows = this.db.all<{ id: string; widget_id: string }>(
+      'SELECT id, widget_id FROM floating_widgets WHERE dashboard_id = ?',
+      dashboardId
+    )
+    const valid = new Set(validWidgetIds)
+    const removed: string[] = []
+    for (const row of rows) {
+      if (valid.has(row.widget_id)) continue
+      if (this.remove(row.id)) removed.push(row.id)
+    }
+    return removed
+  }
+
+  removeByDashboard(dashboardId: string): string[] {
+    const rows = this.db.all<{ id: string }>(
+      'SELECT id FROM floating_widgets WHERE dashboard_id = ?',
+      dashboardId
+    )
+    this.db.run('DELETE FROM floating_widgets WHERE dashboard_id = ?', dashboardId)
+    return rows.map((row) => row.id)
   }
 }
