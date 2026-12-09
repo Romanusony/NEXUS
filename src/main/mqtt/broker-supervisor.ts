@@ -7,6 +7,7 @@ import { dirname, join } from 'node:path'
 import { app } from 'electron'
 import type { MqttConnectionInput } from '@shared/types/ipc'
 import { log } from '../core/logger'
+import { AppError } from '../core/errors'
 import { findMosquitto } from './mosquitto'
 
 const APP_USER = /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/
@@ -72,7 +73,7 @@ function setPasswordFileEntry(
     child.once('close', (code) => {
       if (code === 0) resolve()
       else
-        reject(new Error(`mosquitto_passwd a échoué${stderr.trim() ? ` : ${stderr.trim()}` : '.'}`))
+        reject(new AppError('INTERNAL_ERROR', `mosquitto_passwd a echoue${stderr.trim() ? ` : ${stderr.trim()}` : '.'}`))
     })
     child.stdin?.end(`${password}\n${password}\n`)
   })
@@ -123,24 +124,27 @@ export class BrokerSupervisor {
       return false
     }
 
+    const directory = join(app.getPath('userData'), 'mqtt')
+    await mkdir(directory, { recursive: true })
+
     const mosquittoPath = findMosquitto()
     if (!mosquittoPath) {
       log.warn('Mosquitto executable not found; broker startup skipped')
       return false
     }
     if (!APP_USER.test(credentials.username)) {
-      throw new Error(
-        'Le nom d’utilisateur MQTT ne peut contenir que des lettres, chiffres, points, tirets et underscores.'
+      throw new AppError(
+        'VALIDATION_ERROR',
+        "Le nom d'utilisateur MQTT ne peut contenir que des lettres, chiffres, points, tirets et underscores."
       )
     }
     if (deviceAccount && !APP_USER.test(deviceAccount.username)) {
-      throw new Error('Le nom d’utilisateur MQTT partagé des appareils est invalide.')
+      throw new AppError('VALIDATION_ERROR', "Le nom d'utilisateur MQTT partage des appareils est invalide.")
     }
     if (deviceAccount && deviceAccount.username === credentials.username) {
-      throw new Error('Le compte MQTT partagé des appareils doit être différent du compte NEXUS.')
+      throw new AppError('VALIDATION_ERROR', "Le compte MQTT partage des appareils doit etre different du compte NEXUS.")
     }
 
-    const directory = join(app.getPath('userData'), 'mqtt')
     await mkdir(directory, { recursive: true })
     const passwordFile = join(directory, 'passwd')
     const aclFile = join(directory, 'acl')
@@ -231,9 +235,7 @@ export class BrokerSupervisor {
 
     await this.stop()
     this.credentials = null
-    throw new Error(
-      `Mosquitto ne répond pas sur le port local ${port}. Consulte le journal NEXUS pour plus de détails.`
-    )
+    throw new AppError('INTERNAL_ERROR', `Mosquitto ne repond pas sur le port local ${port}. Verifie qu'aucun autre service n'utilise ce port, puis consulte le journal NEXUS.`)
   }
 
   async stop(): Promise<void> {
@@ -269,14 +271,20 @@ export class BrokerSupervisor {
 
   getDeviceEndpoint(): { host: string; port: number } {
     if (!this.isManaged() || !this.configDirectory || !this.credentials || !this.deviceAccount) {
-      throw new Error(
-        'Les identifiants partagés nécessitent un broker Mosquitto démarré et géré par NEXUS.'
+      throw new AppError(
+        'VALIDATION_ERROR',
+        "Identifiants partages indisponibles. NEXUS ne peut les generer que quand il demarre et gere lui-meme Mosquitto (compte/ACL provisionnes). Si le port est deja utilise par un autre Mosquitto, arrete ce service ou choisis un port local libre (ex. mqtt://127.0.0.1:1884), puis clique sur 'Enregistrer et connecter'."
       )
     }
     const url = new URL(this.credentials.brokerUrl)
     const port = Number(url.port || 1883)
     const host = getPrivateIpv4Addresses()[0]
-    if (!host) throw new Error('Aucune adresse IPv4 privée n’a été détectée sur cet ordinateur.')
+    if (!host) {
+      throw new AppError(
+        'VALIDATION_ERROR',
+        "Aucune adresse IPv4 privee detectee (Wi-Fi/Ethernet requis pour exposer le broker aux ESP32)."
+      )
+    }
     return { host, port }
   }
 

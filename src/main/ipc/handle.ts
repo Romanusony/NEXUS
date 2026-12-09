@@ -43,11 +43,15 @@ export function handle<TInput, TOutput>(
       }
 
       log.error(`IPC handler failed: ${channel}`, error)
+      const message =
+        error instanceof Error && error.message
+          ? error.message
+          : 'Une erreur interne est survenue.'
       return {
         ok: false,
         error: {
           code: 'INTERNAL_ERROR',
-          message: 'Une erreur interne est survenue.'
+          message
         }
       }
     }

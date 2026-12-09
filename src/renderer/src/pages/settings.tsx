@@ -189,13 +189,21 @@ export function SettingsPage(): React.JSX.Element {
   const configureMqtt = async (): Promise<void> => {
     setMqttBusy(true)
     setMqttStatus('')
+    setMqttAccess(null)
     try {
       const result = await window.nexus.mqtt.configure({ brokerUrl, username: mqttUser, password: mqttPassword })
       if (!result.ok) throw new Error(result.error.message)
       setMqttConfigured(true)
       setMqttPassword('')
-      setMqttStatus('Broker MQTT connecte.')
-      await loadMqttAccess()
+      if (result.data.brokerManaged) {
+        setMqttStatus('Broker MQTT connecte (gere par NEXUS).')
+        await loadMqttAccess()
+      } else {
+        setMqttStatus(
+          "Connecte au broker MQTT, mais NEXUS ne gere pas ce broker (port deja utilise ou broker externe). Les identifiants partages ESP32 ne peuvent etre generes que si NEXUS demarre son propre Mosquitto : utilise un port local libre (ex. 1883 ou 1884) puis reconnecte."
+        )
+        setMqttAccessMessage("Identifiants partages indisponibles : broker non gere par NEXUS.")
+      }
     } catch (cause) {
       setMqttStatus(errorMessage(cause))
     } finally {
@@ -370,7 +378,10 @@ export function SettingsPage(): React.JSX.Element {
               <p>Utilisateur partage : <code>{mqttAccess.username}</code></p>
               <p className="flex items-center gap-2">Mot de passe : <code>********</code><Button variant="subtle" onClick={() => void window.nexus.clipboard.writeText(mqttAccess!.password)}>Copier</Button></p>
               <p className="text-muted">A renseigner dans le firmware ESP32 (clientId unique par appareil).</p>
-            </> : <p className="text-muted sm:col-span-2">{mqttAccessMessage || 'Connecte NEXUS au broker MQTT pour generer le compte partage.'}</p>}
+            </> : <div className="text-muted sm:col-span-2 space-y-1">
+              <p>{mqttAccessMessage || 'Connecte NEXUS au broker MQTT pour generer le compte partage.'}</p>
+              <p className="text-[11px]">Pour generer les identifiants partages, utilise une adresse locale libre (ex. <code>mqtt://127.0.0.1:1883</code> ou <code>1884</code>) : NEXUS doit demarrer son propre Mosquitto pour provisionner le compte/ACL.</p>
+            </div>}
           </div>
         </div>
       </Card>
