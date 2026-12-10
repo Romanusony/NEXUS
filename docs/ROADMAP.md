@@ -302,25 +302,38 @@ registre et les URL d'image http(s) sans identifiants sont acceptés.
 
 ---
 
-## Phase 8 — Types de projets personnalisés
+## Phase 8 - Types de projets personnalises
 
-**Objectif :** ajouter des modèles sans modifier le cœur.
+**Objectif :** ajouter des modeles sans modifier le coeur.
 
-### Tâches
+### Taches
+
+- [ ] Definition JSON versionnee d'un type.
+- [ ] Editeur de type : metriques, commandes, reglages, topics, widgets.
+- [ ] Page generique pilotee par le schema.
+- [ ] Validation et previsualisation.
+- [ ] Import/export d'un type.
+- [ ] Types integres non modifiables, mais duplicables.
+- [ ] Tests avec un type personnalise complet.
+
+## Phase 11 - Tests et optimisation (reste)
+
+- [x] Reconnexion MQTT apres veille/reprise Windows (powerMonitor + reconnexion forcee).
+- [ ] Ajustement des rendus seulement si le scenario E2E a 100 widgets le necessite.
+
+## Phase 12 - Distribution (reste)
+
+- [ ] Signature de code (optionnelle, certificat requis ; build actuel non signe).
+- [ ] Validation installateur sur VM propre Windows 10.
+- [ ] Validation installateur sur VM propre Windows 11.
+
+## Phase 13 - Ergonomie, firmware et integrations (suivi)
 
 - [x] Cadence de mesure ESP32 definie (secondes, 1-3600, `report_interval_seconds` via MQTT config + ack firmware). Validation materielle reelle restante ; firmware tiers hors NEXUS doit implementer le reglage.
-- [x] Page WLED dédiée : ajout manuel ou détection mDNS et scan du sous-réseau,
-  nommage des bandeaux,
-  création de groupes, commandes marche/arrêt/couleur/luminosité groupées et
-  favoris de presets persistés ; validation matérielle reste à faire.
-- [x] Afficher une aide de redimensionnement en mode édition et rendre la
-  poignée de redimensionnement plus visible au survol.
-- [ ] Vérifier démarrage automatique, taille de fenêtre, tableau responsive,
-  AppUserModelId et commandes WLED sur build empaqueté.
-- [x] Mettre à jour la feuille de route et reconstruire l'installateur Windows.
-- [ ] Valider sur matériel ESP32/WLED et plusieurs tailles de fenêtre Windows.
+- [x] Page WLED dediee : ajout manuel ou detection reseau, nommage des bandeaux, groupes, commandes groupees, favoris de presets persistants, association des bandeaux aux projets.
+- [x] Scan Wi-Fi Windows dans la configuration ESP (selection du SSID).
+- [x] Aide de redimensionnement en mode edition et poignee plus visible.
+- [ ] Verifier demarrage automatique, taille de fenetre, tableau responsive, AppUserModelId et commandes WLED sur build empaquete.
+- [ ] Valider sur materiel ESP32/WLED et plusieurs tailles de fenetre Windows.
 
-Les phases 6 à 9 peuvent être réordonnées selon les priorités, mais la phase 5
-doit rester le premier jalon fonctionnel complet.
-
-Note de suivi (2026-12-10) : WLED reconcilie sur le modele multi-bandeaux/groupes/decouverte (backend + UI). Scan Wi-Fi Windows ajoute pour la page Configuration ESP (selection du SSID). Les validations materielles/VM/build empaquete restent a faire.
+Note de suivi (2026-12-10) : NEXUS passe en v1.5.0 (correctifs WLED/groupes, scan Wi-Fi config ESP, association WLED-projet, reconnexion MQTT apres reprise Windows). Les validations materielles/VM/build empaquete restent a faire.

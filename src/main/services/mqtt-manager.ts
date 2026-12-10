@@ -216,6 +216,29 @@ export class MqttManager {
     await this.client.publishAsync(`nexus/v1/${deviceId}/${suffix}`, payload, { qos: 1, retain: false })
   }
 
+
+  handleSystemResume(): void {
+    this.refreshPresence()
+    const client = this.client
+    if (!client || this.stopping) return
+    if (client.connected) {
+      this.setStatus('connected')
+      return
+    }
+    log.info('System resumed; forcing MQTT reconnect')
+    this.lastError = null
+    this.setStatus('reconnecting')
+    try {
+      client.reconnect()
+    } catch (error) {
+      this.recordError(error, 'MQTT reconnect after resume failed')
+    }
+  }
+
+  handleSystemSuspend(): void {
+    if (!this.client || this.stopping) return
+    log.info('System suspended; MQTT connection may pause')
+  }
   private stopClient(): void {
     this.cancelPending('La connexion MQTT a été remplacée.')
     if (this.client) {

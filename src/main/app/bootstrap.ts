@@ -75,6 +75,14 @@ export class NexusApplication {
     const backup = new BackupService(database)
     this.database = database
     this.settings = new SettingsService(database)
+    if (app.isPackaged) {
+      const startAtLogin = this.settings.get().startAtLogin
+      app.setLoginItemSettings({ openAtLogin: startAtLogin })
+      log.info('Windows startup preference applied', {
+        requested: startAtLogin,
+        registered: app.getLoginItemSettings().openAtLogin
+      })
+    }
     const mqttSettings = new MqttSettingsService(database)
 
     const projectTypes = new ProjectTypeRepository(database)
