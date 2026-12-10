@@ -20,7 +20,9 @@ const api: NexusApi = {
   },
   backup: {
     export: () => ipcRenderer.invoke(IPC_CHANNELS.BACKUP_EXPORT),
-    restore: () => ipcRenderer.invoke(IPC_CHANNELS.BACKUP_RESTORE)
+    restore: () => ipcRenderer.invoke(IPC_CHANNELS.BACKUP_RESTORE),
+    exportApp: () => ipcRenderer.invoke(IPC_CHANNELS.BACKUP_EXPORT_APP),
+    importApp: () => ipcRenderer.invoke(IPC_CHANNELS.BACKUP_IMPORT_APP)
   },
   app: {
     getInfo: () => ipcRenderer.invoke(IPC_CHANNELS.APP_GET_INFO),

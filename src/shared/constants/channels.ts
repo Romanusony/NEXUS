@@ -31,6 +31,8 @@ export const IPC_CHANNELS = {
   TELEMETRY_HISTORY_EXPORT: 'telemetry:history:export',
   BACKUP_EXPORT: 'backup:export',
   BACKUP_RESTORE: 'backup:restore',
+  BACKUP_EXPORT_APP: 'backup:export-app',
+  BACKUP_IMPORT_APP: 'backup:import-app',
   WINDOW_SET_THEME: 'window:set-theme',
   PROJECT_TYPES_LIST: 'project-types:list',
   PROJECT_TYPES_CREATE: 'project-types:create',

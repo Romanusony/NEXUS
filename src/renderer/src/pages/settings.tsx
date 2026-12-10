@@ -153,6 +153,7 @@ export function SettingsPage(): React.JSX.Element {
   const settings = useSettingsStore((state) => state.settings)
   const error = useSettingsStore((state) => state.error)
   const update = useSettingsStore((state) => state.update)
+  const load = useSettingsStore((state) => state.load)
   const { info } = useAppInfo()
   const [saving, setSaving] = useState<string | null>(null)
   const [backupStatus, setBackupStatus] = useState<string | null>(null)
@@ -425,10 +426,42 @@ export function SettingsPage(): React.JSX.Element {
 
       <Card>
         <CardHeader
-          title="Sauvegarde complète"
-          description="Inclut les projets, appareils, tableaux de bord, réglages, historiques et alertes."
+          title="Sauvegarde NEXUS"
+          description="Exporte/importe les reglages et tableaux de bord (JSON), ou sauvegarde/restaure la base complete (SQLite)."
         />
         <div className="flex flex-wrap gap-2 px-5 py-4">
+          <Button
+            variant="subtle"
+            onClick={() =>
+              void window.nexus.backup
+                .exportApp()
+                .then(async (result) => {
+                  if (!result.ok) setBackupStatus(result.error.message)
+                  else setBackupStatus(result.data.canceled ? 'Export annule.' : `Reglages exportes${result.data.path ? ' : ' + result.data.path : '.'}`)
+                })
+                .catch((cause: unknown) => setBackupStatus(errorMessage(cause)))
+            }
+          >
+            Exporter reglages
+          </Button>
+          <Button
+            variant="subtle"
+            onClick={() =>
+              void window.nexus.backup
+                .importApp()
+                .then(async (result) => {
+                  if (!result.ok) setBackupStatus(result.error.message)
+                  else if (result.data.canceled) setBackupStatus('Import annule.')
+                  else {
+                    await load()
+                    setBackupStatus('Reglages importes. Recharge la page Tableaux de bord si besoin.')
+                  }
+                })
+                .catch((cause: unknown) => setBackupStatus(errorMessage(cause)))
+            }
+          >
+            Importer reglages
+          </Button>
           <Button
             variant="subtle"
             onClick={() =>
@@ -436,10 +469,7 @@ export function SettingsPage(): React.JSX.Element {
                 .export()
                 .then((result) => {
                   if (!result.ok) setBackupStatus(result.error.message)
-                  else
-                    setBackupStatus(
-                      result.data.canceled ? 'Sauvegarde annulée.' : 'Sauvegarde créée.'
-                    )
+                  else setBackupStatus(result.data.canceled ? 'Sauvegarde annulee.' : 'Sauvegarde creee.')
                 })
                 .catch((cause: unknown) => setBackupStatus(errorMessage(cause)))
             }
@@ -453,8 +483,8 @@ export function SettingsPage(): React.JSX.Element {
                 .restore()
                 .then((result) => {
                   if (!result.ok) setBackupStatus(result.error.message)
-                  else if (result.data.canceled) setBackupStatus('Restauration annulée.')
-                  else setBackupStatus('Redémarrage pour appliquer la sauvegarde…')
+                  else if (result.data.canceled) setBackupStatus('Restauration annulee.')
+                  else setBackupStatus('Redemarrage pour appliquer la sauvegarde...')
                 })
                 .catch((cause: unknown) => setBackupStatus(errorMessage(cause)))
             }

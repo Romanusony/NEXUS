@@ -189,6 +189,8 @@ export interface NexusApi {
   backup: {
     export: () => Promise<Result<{ canceled: boolean; path?: string }>>
     restore: () => Promise<Result<{ canceled: boolean; restarting?: boolean }>>
+    exportApp: () => Promise<Result<{ canceled: boolean; path?: string }>>
+    importApp: () => Promise<Result<{ canceled: boolean; path?: string }>>
   }
   app: {
     getInfo: () => Promise<Result<AppInfo>>
