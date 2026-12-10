@@ -7,11 +7,11 @@ import {
 } from '../src/shared/schemas/settings'
 
 describe('settings schema', () => {
-  it('accepte les paramètres par défaut', () => {
+  it('accepte les parametres par defaut', () => {
     expect(settingsSchema.parse(DEFAULT_SETTINGS)).toEqual(DEFAULT_SETTINGS)
   })
 
-  it('applique des valeurs par défaut cohérentes', () => {
+  it('applique des valeurs par defaut coherentes', () => {
     expect(DEFAULT_SETTINGS).toMatchObject({
       theme: 'dark',
       accent: 'cyan',
@@ -21,7 +21,14 @@ describe('settings schema', () => {
     })
   })
 
-  it('rejette un thème inconnu', () => {
+  it('accepte les nouvelles langues', () => {
+    for (const language of ['fr', 'en', 'es', 'de', 'it', 'pt'] as const) {
+      expect(settingsPatchSchema.parse({ language })).toEqual({ language })
+    }
+    expect(settingsPatchSchema.safeParse({ language: 'jp' }).success).toBe(false)
+  })
+
+  it('rejette un thÃƒÂ¨me inconnu', () => {
     expect(settingsPatchSchema.safeParse({ theme: 'neon' }).success).toBe(false)
   })
 
@@ -55,7 +62,7 @@ describe('settings schema', () => {
     ).toBe(true)
   })
 
-  it('résout le thème système selon la préférence de Windows', () => {
+  it('rÃƒÂ©sout le thÃƒÂ¨me systÃƒÂ¨me selon la prÃƒÂ©fÃƒÂ©rence de Windows', () => {
     expect(resolveTheme('system', true)).toBe('dark')
     expect(resolveTheme('system', false)).toBe('light')
     expect(resolveTheme('dark', false)).toBe('dark')

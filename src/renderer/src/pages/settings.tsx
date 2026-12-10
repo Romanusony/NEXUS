@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { BellRing, Check, Info, Monitor, Moon, Palette, Send, Sun } from 'lucide-react'
-import type { Accent, Settings, ThemePreference } from '@shared/schemas/settings'
+import { LANGUAGE_OPTIONS, type Accent, type Language, type Settings, type ThemePreference } from '@shared/schemas/settings'
+import { t } from '../i18n'
 import { PageHeader } from '../components/page-header'
 import { Badge, Button, Card, CardHeader, Segmented, Toggle } from '../components/ui'
 import { useAppInfo } from '../hooks/use-app-info'
@@ -611,13 +612,31 @@ export function SettingsPage(): React.JSX.Element {
 
       <div className="grid gap-4 lg:grid-cols-2">
         <Card>
-          <CardHeader title="Langue" description="Langue de l'interface." />
-          <div className="flex items-center justify-between px-5 py-4">
-            <div>
-              <p className="text-sm font-medium">Français</p>
-              <p className="text-xs text-muted">Interface conçue en français, prête pour l'i18n.</p>
+          <CardHeader title={t(settings.language, 'settings.language.title')} description={t(settings.language, 'settings.language.description')} />
+          <div className="space-y-3 px-5 py-4">
+            <div className="flex items-center justify-between gap-4">
+              <div>
+                <p className="text-sm font-medium">{LANGUAGE_OPTIONS.find((option) => option.value === settings.language)?.label ?? 'Fran?ais'}</p>
+                <p className="text-xs text-muted">{t(settings.language, 'settings.language.note')}</p>
+              </div>
+              {settings.language === 'fr' ? <Badge tone="neutral">{t(settings.language, 'settings.language.default')}</Badge> : null}
             </div>
-            <Badge tone="neutral">Par défaut</Badge>
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+              {LANGUAGE_OPTIONS.map((option) => {
+                const active = option.value === settings.language
+                return (
+                  <button
+                    key={option.value}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => void apply({ language: option.value as Language }, 'language')}
+                    className={`rounded-md border px-3 py-2 text-sm transition-colors ${active ? 'border-accent bg-accent-soft text-accent font-medium' : 'border-border text-muted hover:text-text'}`}
+                  >
+                    {option.label}
+                  </button>
+                )
+              })}
+            </div>
           </div>
         </Card>
 

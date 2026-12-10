@@ -13,15 +13,17 @@ import {
 import logoUrl from '@assets/branding/app-icon/nexus-icone.svg'
 import type { DiagnosticsInfo } from '@shared/types/ipc'
 import { Badge } from './ui'
+import { useSettingsStore } from '../store/settings-store'
+import { t } from '../i18n'
 
-const navigation: Array<{ to: string; label: string; icon: LucideIcon; end?: boolean }> = [
-  { to: '/', label: 'Tableau de bord', icon: Gauge, end: true },
-  { to: '/projects', label: 'Projets', icon: Boxes },
-  { to: '/devices', label: 'Appareils', icon: Cpu },
-  { to: '/firmware', label: 'Configuration ESP', icon: Code2 },
-  { to: '/wled', label: 'WLED', icon: Lightbulb },
-  { to: '/diagnostics', label: 'Diagnostics', icon: Activity },
-  { to: '/settings', label: 'Paramètres', icon: SettingsIcon }
+const navigation: Array<{ to: string; key: string; icon: LucideIcon; end?: boolean }> = [
+  { to: '/', key: 'nav.dashboard', icon: Gauge, end: true },
+  { to: '/projects', key: 'nav.projects', icon: Boxes },
+  { to: '/devices', key: 'nav.devices', icon: Cpu },
+  { to: '/firmware', key: 'nav.firmware', icon: Code2 },
+  { to: '/wled', key: 'nav.wled', icon: Lightbulb },
+  { to: '/diagnostics', key: 'nav.diagnostics', icon: Activity },
+  { to: '/settings', key: 'nav.settings', icon: SettingsIcon }
 ]
 
 export function Sidebar({
@@ -29,16 +31,17 @@ export function Sidebar({
 }: {
   mqttStatus: DiagnosticsInfo['mqttStatus'] | undefined
 }): React.JSX.Element {
+  const language = useSettingsStore((state) => state.settings?.language ?? 'fr')
   const mqttLabel =
     mqttStatus === 'connected'
-      ? 'Connecté'
+      ? t(language, 'sidebar.connected')
       : mqttStatus === 'connecting'
-        ? 'Connexion…'
+        ? t(language, 'sidebar.connecting')
         : mqttStatus === 'error'
-          ? 'Erreur'
+          ? t(language, 'sidebar.error')
           : mqttStatus === 'disconnected'
-            ? 'Déconnecté'
-            : 'Non configuré'
+            ? t(language, 'sidebar.disconnected')
+            : t(language, 'sidebar.notConfigured')
 
   const mqttTone =
     mqttStatus === 'connected' ? 'success' : mqttStatus === 'error' ? 'danger' : 'neutral'
@@ -49,12 +52,12 @@ export function Sidebar({
         <img src={logoUrl} alt="NEXUS" className="size-9 rounded-lg" />
         <div className="min-w-0">
           <p className="text-sm font-semibold tracking-[0.14em]">NEXUS</p>
-          <p className="truncate text-[11px] text-muted">Personal Electronics Control Center</p>
+          <p className="truncate text-[11px] text-muted">{t(language, 'sidebar.subtitle')}</p>
         </div>
       </div>
 
       <nav className="flex flex-1 flex-col gap-1 px-2.5 py-2">
-        {navigation.map(({ to, label, icon: Icon, end }) => (
+        {navigation.map(({ to, key, icon: Icon, end }) => (
           <NavLink
             key={to}
             to={to}
@@ -68,7 +71,7 @@ export function Sidebar({
             }
           >
             <Icon size={17} strokeWidth={1.8} />
-            {label}
+            {t(language, key)}
           </NavLink>
         ))}
       </nav>
@@ -76,18 +79,18 @@ export function Sidebar({
       <div className="m-2.5 rounded-xl border border-border bg-raised/60 p-3">
         <div className="flex items-center gap-2 text-xs font-medium">
           <RadioTower size={14} strokeWidth={1.8} className="text-accent" />
-          Broker MQTT
+          {t(language, 'sidebar.broker')}
         </div>
         <div className="mt-2">
           <Badge tone={mqttTone}>{mqttLabel}</Badge>
         </div>
         <p className="mt-2 text-[11px] leading-relaxed text-muted">
-          Connexion locale sécurisée. Aucune donnée envoyée sur Internet.
+          {t(language, 'sidebar.secure')}
         </p>
       </div>
 
       <p className="px-4 pb-3 text-[10px] tracking-wide text-muted uppercase">
-        Version 0.1.0
+        v1.5.1
       </p>
     </aside>
   )

@@ -3,7 +3,16 @@ import { z } from 'zod'
 export const themePreferenceSchema = z.enum(['dark', 'light', 'system'])
 export const resolvedThemeSchema = z.enum(['dark', 'light'])
 export const accentSchema = z.enum(['cyan', 'blue', 'teal'])
-export const languageSchema = z.enum(['fr'])
+export const languageSchema = z.enum(['fr', 'en', 'es', 'de', 'it', 'pt'])
+
+export const LANGUAGE_OPTIONS = [
+  { value: 'fr', label: 'Fran?ais' },
+  { value: 'en', label: 'English' },
+  { value: 'es', label: 'Espa?ol' },
+  { value: 'de', label: 'Deutsch' },
+  { value: 'it', label: 'Italiano' },
+  { value: 'pt', label: 'Portugu?s' }
+] as const
 export const DEFAULT_FAVORITE_ACCENT_COLORS = [
   '#8B5CF6', '#F97316', '#22C55E', '#EC4899', '#EF4444'
 ] as const
