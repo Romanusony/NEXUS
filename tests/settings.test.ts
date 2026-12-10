@@ -29,15 +29,15 @@ describe('settings schema', () => {
     expect(settingsPatchSchema.safeParse({ accent: 'magenta' }).success).toBe(false)
   })
 
-  it('accepte une mise à jour partielle valide', () => {
-    expect(settingsPatchSchema.parse({ theme: 'light' })).toEqual({
-      theme: 'light',
-      favoriteAccentColors: ['#8B5CF6', '#F97316', '#22C55E', '#EC4899', '#EF4444'],
-      wledHost: '',
-      wledFavorites: [],
-      wledStrips: [],
-      wledGroups: []
-    })
+  it('accepte une mise a jour partielle valide', () => {
+    expect(settingsPatchSchema.parse({ theme: 'light' })).toEqual({ theme: 'light' })
+  })
+
+  it('ne reinitialise pas les champs WLED omis dans un patch', () => {
+    const patch = settingsPatchSchema.parse({ wledGroups: [{ id: 'g1', name: 'Salon' }] })
+    expect(patch).toEqual({ wledGroups: [{ id: 'g1', name: 'Salon' }] })
+    expect(patch).not.toHaveProperty('wledStrips')
+    expect(patch).not.toHaveProperty('wledFavorites')
   })
 
   it('valide la configuration NTFY', () => {

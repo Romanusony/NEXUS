@@ -1,4 +1,4 @@
-﻿import { z } from 'zod'
+import { z } from 'zod'
 
 export const themePreferenceSchema = z.enum(['dark', 'light', 'system'])
 export const resolvedThemeSchema = z.enum(['dark', 'light'])
@@ -52,7 +52,7 @@ const settingsObjectSchema = z.object({
   theme: themePreferenceSchema,
   accent: accentSchema,
   customAccent: z.string().regex(/^#[0-9A-Fa-f]{6}$/).nullable(),
-  favoriteAccentColors: z.array(z.string().regex(/^#[0-9A-Fa-f]{6}$/)).length(5).default([...DEFAULT_FAVORITE_ACCENT_COLORS]),
+  favoriteAccentColors: z.array(z.string().regex(/^#[0-9A-Fa-f]{6}$/)).length(5),
   closeToTray: z.boolean(),
   startAtLogin: z.boolean(),
   language: languageSchema,
@@ -65,10 +65,10 @@ const settingsObjectSchema = z.object({
   scheduledNotificationTime: z.string().regex(/^(?:[01]\d|2[0-3]):[0-5]\d$/),
   scheduledNotificationMessage: z.string().trim().min(1).max(240),
   scheduledNotificationDays: z.array(z.number().int().min(0).max(6)).max(7),
-  wledHost: z.string().trim().max(64).default(''),
-  wledFavorites: z.array(z.number().int().min(1).max(250)).max(250).default([]),
-  wledStrips: z.array(wledStripSchema).max(50).default([]),
-  wledGroups: z.array(wledGroupSchema).max(50).default([])
+  wledHost: z.string().trim().max(64),
+  wledFavorites: z.array(z.number().int().min(1).max(250)).max(250),
+  wledStrips: z.array(wledStripSchema).max(50),
+  wledGroups: z.array(wledGroupSchema).max(50)
 })
 
 export const settingsSchema = settingsObjectSchema.superRefine((value, context) => {
