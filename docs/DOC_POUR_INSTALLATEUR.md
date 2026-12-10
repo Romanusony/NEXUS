@@ -36,12 +36,12 @@ l'artefact final.
 3. Si Windows affiche un avertissement, vérifier que le fichier vient bien du
    domaine officiel et afficher son éditeur/signature avant de continuer.
 4. Lancer NEXUS depuis le menu Démarrer ou le raccourci du bureau.
-5. Ouvrir **Diagnostics → Broker MQTT** et cliquer **Enregistrer et connecter**
+5. Ouvrir **Paramètres → MQTT (broker et appareils)** et cliquer **Enregistrer et connecter**
    après avoir saisi l'adresse et le compte du broker désiré.
 6. Pour utiliser le broker local intégré, choisir `mqtt://127.0.0.1:1883`.
    NEXUS démarre Mosquitto livré avec l'application et crée les identifiants.
-7. Copier dans le firmware ESP32 les paramètres affichés sous **Compte MQTT
-   partagé des ESP32**. Utiliser l'adresse LAN affichée sur l'ordinateur pour
+7. Copier dans le firmware ESP32 les paramètres affichés dans **Paramètres →
+   MQTT (broker et appareils)**. Utiliser l'adresse LAN affichée sur l'ordinateur pour
    l'appareil distant, le port affiché et un `clientId` unique correspondant à
    l'identifiant d'appareil.
 
@@ -103,7 +103,8 @@ autre service, puis réessayer.
 ### « Accès refusé » / authentification
 
 Vérifier le compte et le mot de passe du broker. Pour un ESP32 utilisant le
-broker NEXUS, recopier les identifiants dans **Compte MQTT partagé des ESP32**.
+broker NEXUS, recopier les identifiants dans **Paramètres → MQTT (broker et
+appareils)**.
 Ne jamais publier ni envoyer son mot de passe au support public.
 
 ### Appareil non visible dans NEXUS

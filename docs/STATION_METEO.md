@@ -69,7 +69,7 @@ de tension (min/max) dans son interface web de configuration.
    d'accès `192.168.4.1`. Connecte-toi à ce réseau puis ouvre cette adresse dans
    un navigateur.
 2. Renseigne le SSID et le mot de passe Wi-Fi, puis enregistre.
-3. Dans NEXUS, ouvre **Diagnostics → Compte MQTT partagé des ESP32** et recopie
+3. Dans NEXUS, ouvre **Paramètres → MQTT (broker et appareils)** et recopie
    l'hôte, le port, l'utilisateur et le mot de passe.
 4. Renseigne le `deviceId` NEXUS. Il doit être **identique au clientId MQTT** :
    `nexus/v1/<deviceId>/...`. Par défaut le firmware utilise `esp32-meteo`.

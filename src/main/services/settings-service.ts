@@ -24,7 +24,22 @@ export class SettingsService {
     }
 
     try {
-      const parsed = settingsSchema.safeParse({ ...DEFAULT_SETTINGS, ...JSON.parse(raw) })
+      const saved = JSON.parse(raw) as Partial<Settings>
+      const legacyStrips = saved.wledHost
+        ? [{
+            id: 'legacy-wled',
+            name: 'Bandeau LED 1',
+            host: saved.wledHost,
+            groupId: null,
+            favorites: saved.wledFavorites ?? []
+          }]
+        : []
+      const parsed = settingsSchema.safeParse({
+        ...DEFAULT_SETTINGS,
+        ...saved,
+        wledStrips: saved.wledStrips ?? legacyStrips,
+        wledGroups: saved.wledGroups ?? []
+      })
       if (parsed.success) {
         return parsed.data
       }

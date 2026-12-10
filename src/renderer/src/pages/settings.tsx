@@ -311,10 +311,45 @@ export function SettingsPage(): React.JSX.Element {
                   )
                 })}
               </div>
+              <p className="mt-5 text-xs font-medium text-text">Mes 5 couleurs favorites</p>
+              <p className="mt-1 text-[11px] text-muted">Modifie une pastille avec le sélecteur, puis clique dessus pour l’utiliser.</p>
+              <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
+                {settings.favoriteAccentColors.map((color, index) => {
+                  const active = settings.customAccent?.toUpperCase() === color.toUpperCase()
+                  return (
+                    <div key={index} className={`flex min-w-0 flex-col gap-2 rounded-lg border p-2 ${active ? 'border-accent bg-accent-soft' : 'border-border bg-raised/30'}`}>
+                      <button
+                        type="button"
+                        aria-label={`Utiliser la couleur favorite ${index + 1}`}
+                        aria-pressed={active}
+                        disabled={saving === 'accent'}
+                        onClick={() => void apply({ customAccent: color }, 'accent')}
+                        className="flex min-w-0 items-center gap-2 text-left text-xs font-medium text-text"
+                      >
+                        <span className="size-5 shrink-0 rounded-full border border-border" style={{ backgroundColor: color }} />
+                        <span className="truncate">Couleur {index + 1}</span>
+                        {active ? <Check size={13} className="ml-auto shrink-0 text-accent" /> : null}
+                      </button>
+                      <input
+                        aria-label={`Modifier la couleur favorite ${index + 1}`}
+                        type="color"
+                        value={color}
+                        disabled={saving === `favoriteAccentColors-${index}`}
+                        onChange={(event) => {
+                          const next = [...settings.favoriteAccentColors]
+                          next[index] = event.target.value
+                          void apply({ favoriteAccentColors: next, customAccent: event.target.value }, `favoriteAccentColors-${index}`)
+                        }}
+                        className="h-8 w-full cursor-pointer rounded border border-border bg-transparent p-1"
+                      />
+                    </div>
+                  )
+                })}
+              </div>
               <label className="mt-4 flex w-fit items-center gap-3 text-xs text-muted">
-                Couleur personnalisée
+                Couleur libre
                 <input
-                  aria-label="Couleur personnalisée"
+                  aria-label="Couleur libre"
                   type="color"
                   value={settings.customAccent ?? '#22D3EE'}
                   onChange={(event) => void apply({ customAccent: event.target.value }, 'accent')}
