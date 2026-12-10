@@ -36,6 +36,7 @@ const wledStripSchema = z.object({
   name: z.string().trim().min(1).max(60),
   host: z.string().trim().min(1).max(64),
   groupId: z.string().max(64).nullable(),
+  projectId: z.string().max(64).nullable().default(null),
   favorites: z.array(z.number().int().min(1).max(250)).max(250).default([]),
   presets: z.array(z.object({
     id: z.number().int().min(1).max(250),

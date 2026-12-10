@@ -27,6 +27,7 @@ import { formatDateTime, formatRelativeTime } from '../lib/format'
 import { METRIC_LABELS, METRIC_UNITS, telemetryValues } from '../lib/telemetry'
 import { useDeviceStore } from '../store/device-store'
 import { useProjectStore } from '../store/project-store'
+import { useSettingsStore } from '../store/settings-store'
 import { TelemetryChart } from '../components/telemetry-chart'
 
 function parseConfigDraft(draft: string): Record<string, unknown> {
@@ -78,6 +79,8 @@ export function ProjectDetailPage(): React.JSX.Element {
   const loadDevices = useDeviceStore((state) => state.load)
   const applyMqttUpdate = useDeviceStore((state) => state.applyMqttUpdate)
   const removeDevice = useDeviceStore((state) => state.remove)
+  const settings = useSettingsStore((state) => state.settings)
+  const updateSettings = useSettingsStore((state) => state.update)
 
   const [editOpen, setEditOpen] = useState(false)
   const [deviceFormOpen, setDeviceFormOpen] = useState(false)
@@ -107,6 +110,21 @@ export function ProjectDetailPage(): React.JSX.Element {
     const metrics = telemetryValues(device)
     return 'temperature' in metrics && 'humidity' in metrics
   })
+  const wledStrips = settings?.wledStrips ?? []
+  const projectWledStrips = wledStrips.filter((strip) => strip.projectId === id)
+  const availableWledStrips = wledStrips.filter((strip) => !strip.projectId || strip.projectId === id)
+
+  const assignWledToProject = async (stripId: string, projectIdValue: string | null): Promise<void> => {
+    const current = useSettingsStore.getState().settings?.wledStrips ?? []
+    try {
+      await updateSettings({
+        wledStrips: current.map((strip) => strip.id === stripId ? { ...strip, projectId: projectIdValue } : strip)
+      })
+      setNotice(projectIdValue ? 'Bandeau ajoute au projet.' : 'Bandeau retire du projet.')
+    } catch (cause) {
+      setNotice(cause instanceof Error ? cause.message : 'Impossible de mettre a jour le bandeau WLED.')
+    }
+  }
   const effectiveSettings =
     type?.settings && type.settings.length > 0
       ? type.settings
@@ -373,7 +391,50 @@ export function ProjectDetailPage(): React.JSX.Element {
         </Card>
       </div>
 
-      <Card>
+            <Card>
+        <CardHeader
+          title="Bandeaux WLED du projet"
+          description="Associe des bandeaux WLED a ce projet pour les retrouver ici. La gestion complete reste dans la page WLED."
+          action={<Link to="/wled" className="text-xs text-accent hover:underline">Ouvrir WLED</Link>}
+        />
+        {projectWledStrips.length === 0 ? (
+          <p className="px-5 py-4 text-xs text-muted">Aucun bandeau WLED dans ce projet.</p>
+        ) : (
+          <div className="divide-y divide-border">
+            {projectWledStrips.map((strip) => (
+              <div key={strip.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-3">
+                <div>
+                  <p className="text-sm font-medium text-text">{strip.name}</p>
+                  <p className="text-xs text-muted">{strip.host}</p>
+                </div>
+                <Button variant="subtle" onClick={() => void assignWledToProject(strip.id, null)}>Retirer du projet</Button>
+              </div>
+            ))}
+          </div>
+        )}
+        <div className="border-t border-border px-5 py-4">
+          <label className="block text-xs text-muted">Ajouter un bandeau existant
+            <div className="mt-2 flex flex-wrap gap-2">
+              <select id="add-wled-project" defaultValue="" className="min-w-[220px] rounded border border-border bg-raised px-2 py-1.5 text-sm text-text">
+                <option value="">Selectionner un bandeau...</option>
+                {availableWledStrips.filter((s) => s.projectId !== id).map((strip) => (
+                  <option key={strip.id} value={strip.id}>{strip.name} ({strip.host})</option>
+                ))}
+              </select>
+              <Button variant="subtle" onClick={() => {
+                const el = document.getElementById('add-wled-project') as HTMLSelectElement | null
+                const value = el?.value
+                if (value) { void assignWledToProject(value, id); if (el) el.value = '' }
+              }}>Ajouter au projet</Button>
+            </div>
+          </label>
+          {availableWledStrips.filter((s) => s.projectId !== id).length === 0 ? (
+            <p className="mt-2 text-[11px] text-muted">Aucun autre bandeau disponible. Ajoute-en depuis la page WLED.</p>
+          ) : null}
+        </div>
+      </Card>
+
+<Card>
         <CardHeader
           title="Appareils du projet"
           description="Les appareils rattachés à ce projet et leur présence MQTT en temps réel."
@@ -419,7 +480,7 @@ export function ProjectDetailPage(): React.JSX.Element {
           />
           <div className="space-y-3 px-5 py-4">
             <p className="text-xs leading-relaxed text-muted">
-              Recopie le compte partagé affiché dans <strong>Diagnostics → Broker MQTT</strong>,
+              Recopie le compte partagé affiché dans <strong>Paramètres → MQTT (broker et appareils)</strong>,
               puis utilise l’identifiant MQTT ci-dessous comme clientId dans le firmware. NEXUS
               reconnaît l’appareil automatiquement dès sa première publication.
             </p>
