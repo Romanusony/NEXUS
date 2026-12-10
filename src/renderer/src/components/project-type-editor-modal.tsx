@@ -17,6 +17,17 @@ import { Modal } from './modal'
 import { Button } from './ui'
 import { Field, FormError, Select, TextArea, TextInput } from './form'
 
+const WIDGET_OPTIONS = [
+  { value: 'metric', label: 'Metrique' },
+  { value: 'gauge', label: 'Jauge' },
+  { value: 'indicator', label: 'Indicateur' },
+  { value: 'telemetry-chart', label: 'Graphique' },
+  { value: 'table', label: 'Tableau' },
+  { value: 'command', label: 'Commande' },
+  { value: 'device-status', label: 'Statut appareil' },
+  { value: 'image', label: 'Image' }
+]
+
 type Draft = {
   id: string
   version: number
@@ -245,6 +256,27 @@ function Content({
           ))}
         </Section>
 
+        <div className="space-y-2">
+          <p className="text-xs font-medium">Widgets suggeres</p>
+          <div className="flex flex-wrap gap-2">
+            {WIDGET_OPTIONS.map((option) => {
+              const active = draft.widgets.includes(option.value)
+              return (
+                <button
+                  key={option.value}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => set('widgets', active ? draft.widgets.filter((w) => w !== option.value) : [...draft.widgets, option.value])}
+                  className={`rounded-full border px-3 py-1 text-[11px] transition-colors ${active ? 'border-accent bg-accent-soft text-accent' : 'border-border text-muted hover:text-text'}`}
+                >
+                  {option.label}
+                </button>
+              )
+            })}
+          </div>
+          <p className="text-[11px] text-muted">Ces widgets seront proposes par defaut pour les projets de ce type.</p>
+        </div>
+
         <div className="rounded-lg border border-border bg-raised/40 p-3">
           <div className="flex items-center justify-between gap-2">
             <p className="text-xs font-medium">AperÃ§u / validation</p>
@@ -255,7 +287,7 @@ function Content({
               {preview.error.issues.slice(0, 8).map((issue, i) => <li key={i}>{issue.message}</li>)}
             </ul>
           ) : (
-            <p className="mt-2 text-[11px] text-muted">{draft.metrics.length} mÃ©trique(s), {draft.commands.length} commande(s), {draft.settings.length} rÃ©glage(s), {draft.topics.length} topic(s).</p>
+            <p className="mt-2 text-[11px] text-muted">{draft.metrics.length} metrique(s), {draft.commands.length} commande(s), {draft.settings.length} reglage(s), {draft.topics.length} topic(s), {draft.widgets.length} widget(s).</p>
           )}
         </div>
       </form>
