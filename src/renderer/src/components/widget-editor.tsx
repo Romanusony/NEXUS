@@ -8,6 +8,7 @@ import {
 } from '@shared/schemas/dashboard'
 import type { DeviceRecord } from '@shared/types/project'
 import type { DiagnosticsInfo } from '@shared/types/ipc'
+import { useSettingsStore } from '../store/settings-store'
 import { Button, Card, Toggle } from './ui'
 import { Modal } from './modal'
 import { WIDGET_LIST, WIDGET_REGISTRY, seedWidgetConfig } from './widget-registry'
@@ -63,11 +64,14 @@ export function WidgetEditor({
   onClose,
   onSubmit
 }: WidgetEditorProps): React.JSX.Element {
+  const settings = useSettingsStore((state) => state.settings)
+  const wledStrips = settings?.wledStrips ?? []
+  const wledGroups = settings?.wledGroups ?? []
   const [type, setType] = useState<DashboardWidgetType>(initialType)
   const [config, setConfig] = useState<DashboardWidgetConfig>(() =>
     mode === 'edit' && initialConfig
       ? { ...initialConfig }
-      : seedWidgetConfig(initialType, devices)
+      : seedWidgetConfig(initialType, devices, wledStrips, wledGroups)
   )
   const [error, setError] = useState<string | null>(null)
 
@@ -93,7 +97,7 @@ export function WidgetEditor({
 
   const changeType = (nextType: DashboardWidgetType): void => {
     setType(nextType)
-    setConfig(seedWidgetConfig(nextType, devices))
+    setConfig(seedWidgetConfig(nextType, devices, wledStrips, wledGroups))
     setError(null)
   }
 
@@ -416,6 +420,47 @@ export function WidgetEditor({
                     onChange={(checked) => setField('confirm', checked)}
                   />
                 </>
+              ) : null}
+
+              {definition.dataSource === 'wled' ? (
+                <Field label="Bandeau ou groupe WLED">
+                  <select
+                    className={inputClass}
+                    value={config.wledTargetType && config.wledTargetId
+                      ? `${config.wledTargetType}:${config.wledTargetId}`
+                      : ''}
+                    onChange={(event) => {
+                      const [targetType, ...targetIdParts] = event.target.value.split(':')
+                      const targetId = targetIdParts.join(':')
+                      setConfig((previous) => {
+                        const next = { ...previous }
+                        if ((targetType === 'strip' || targetType === 'group') && targetId) {
+                          next.wledTargetType = targetType
+                          next.wledTargetId = targetId
+                        } else {
+                          delete next.wledTargetType
+                          delete next.wledTargetId
+                        }
+                        return next
+                      })
+                    }}
+                  >
+                    <option value="">Sélectionner…</option>
+                    {wledStrips.map((strip) => (
+                      <option key={`strip:${strip.id}`} value={`strip:${strip.id}`}>
+                        Bandeau · {strip.name}
+                      </option>
+                    ))}
+                    {wledGroups.map((group) => (
+                      <option key={`group:${group.id}`} value={`group:${group.id}`}>
+                        Groupe · {group.name}
+                      </option>
+                    ))}
+                  </select>
+                  {wledStrips.length === 0 ? (
+                    <span className="text-[10px] text-warning">Ajoute d’abord un bandeau dans la page WLED.</span>
+                  ) : null}
+                </Field>
               ) : null}
 
               {definition.dataSource === 'image' ? (

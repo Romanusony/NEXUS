@@ -10,7 +10,8 @@ export const WIDGET_TYPES = [
   'command',
   'device-status',
   'stat-devices',
-  'stat-mqtt'
+  'stat-mqtt',
+  'wled-control'
 ] as const
 
 export const dashboardWidgetTypeSchema = z.enum(WIDGET_TYPES)
@@ -90,6 +91,8 @@ export const dashboardWidgetConfigSchema = z
       .union([z.string().max(120), z.number().finite(), z.boolean()])
       .optional(),
     confirm: z.boolean().optional(),
+    wledTargetType: z.enum(['strip', 'group']).optional(),
+    wledTargetId: z.string().trim().min(1).max(80).optional(),
     imageUrl: widgetImageUrlSchema.optional(),
     caption: z.string().trim().max(120, 'Légende trop longue (120 caractères maximum).').optional()
   })
@@ -160,6 +163,12 @@ export function validateWidgetConfig(
     case 'command': {
       if (!config.deviceId) issues.push(DEVICE_REQUIRED)
       if (!config.command) issues.push('Choisis une commande.')
+      break
+    }
+    case 'wled-control': {
+      if (!config.wledTargetType || !config.wledTargetId) {
+        issues.push('Choisis un bandeau WLED ou un groupe.')
+      }
       break
     }
     case 'device-status':

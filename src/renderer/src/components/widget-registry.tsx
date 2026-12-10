@@ -10,6 +10,7 @@ import {
   RadioTower,
   Table,
   Thermometer,
+  Lightbulb,
   type LucideIcon
 } from 'lucide-react'
 import type {
@@ -26,6 +27,7 @@ import {
   MetricWidget,
   StatDevicesWidget,
   StatMqttWidget,
+  WledControlWidget,
   TableWidget,
   TelemetryChartWidget,
   type WidgetRenderProps
@@ -36,6 +38,7 @@ export type WidgetDataSource =
   | 'device-metric'
   | 'device-table'
   | 'device-command'
+  | 'wled'
   | 'image'
   | 'none'
 
@@ -144,6 +147,15 @@ export const WIDGET_REGISTRY: Record<DashboardWidgetType, WidgetDefinition> = {
     size: { w: 3, h: 3 },
     dataSource: 'none',
     Component: StatMqttWidget
+  },
+  'wled-control': {
+    type: 'wled-control',
+    label: 'Contrôle WLED',
+    description: 'Allume, éteint, règle la couleur et la luminosité d’un bandeau ou groupe WLED.',
+    icon: Lightbulb,
+    size: { w: 4, h: 3 },
+    dataSource: 'wled',
+    Component: WledControlWidget
   }
 }
 
@@ -157,7 +169,8 @@ export const WIDGET_LIST: WidgetDefinition[] = [
   WIDGET_REGISTRY.command,
   WIDGET_REGISTRY['device-status'],
   WIDGET_REGISTRY['stat-devices'],
-  WIDGET_REGISTRY['stat-mqtt']
+  WIDGET_REGISTRY['stat-mqtt'],
+  WIDGET_REGISTRY['wled-control']
 ]
 
 /**
@@ -166,7 +179,9 @@ export const WIDGET_LIST: WidgetDefinition[] = [
  */
 export function seedWidgetConfig(
   type: DashboardWidgetType,
-  devices: DeviceRecord[]
+  devices: DeviceRecord[],
+  wledStrips: Array<{ id: string }> = [],
+  wledGroups: Array<{ id: string }> = []
 ): DashboardWidgetConfig {
   const definition = WIDGET_REGISTRY[type]
   const device = devices[0]
@@ -188,6 +203,17 @@ export function seedWidgetConfig(
   }
   if (type === 'command') {
     config.confirm = true
+  }
+  if (type === 'wled-control') {
+    const strip = wledStrips[0]
+    const group = wledGroups[0]
+    if (strip) {
+      config.wledTargetType = 'strip'
+      config.wledTargetId = strip.id
+    } else if (group) {
+      config.wledTargetType = 'group'
+      config.wledTargetId = group.id
+    }
   }
   return config
 }

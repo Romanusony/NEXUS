@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Cpu, Plus, Radar, Search, ShieldCheck, Wifi } from 'lucide-react'
+import { Cpu, Plus, Search } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import type { DeviceRecord } from '@shared/types/project'
 import type { DiscoveryCandidate } from '@shared/types/ipc'
@@ -7,7 +7,7 @@ import { PageHeader } from '../components/page-header'
 import { ConfirmDialog } from '../components/confirm-dialog'
 import { DeviceFormModal } from '../components/device-form-modal'
 import { DeviceList } from '../components/device-list'
-import { Badge, Button, Card, CardHeader, EmptyState } from '../components/ui'
+import { Button, Card, CardHeader, EmptyState } from '../components/ui'
 import { useDeviceStore } from '../store/device-store'
 import { useProjectStore } from '../store/project-store'
 
@@ -125,39 +125,6 @@ export function DevicesPage(): React.JSX.Element {
           {error}
         </div>
       ) : null}
-
-      <div className="grid gap-4 sm:grid-cols-3">
-        <Card className="p-4">
-          <div className="flex items-center gap-2 text-sm font-medium">
-            <Radar size={16} className="text-accent" />
-            Découverte mDNS
-          </div>
-          <p className="mt-1 text-xs leading-relaxed text-muted">
-            Recherche locale des annonces <code className="font-mono">_nexus._tcp</code>. La découverte aide à identifier un appareil ; sa connexion MQTT le crée automatiquement.
-          </p>
-          <Badge tone={discovery.error ? 'warning' : 'success'}>{discovery.error ? 'Indisponible' : `${discovery.candidates.length} trouvé(s)`}</Badge>
-        </Card>
-        <Card className="p-4">
-          <div className="flex items-center gap-2 text-sm font-medium">
-            <Wifi size={16} className="text-accent" />
-            Réseau local
-          </div>
-          <p className="mt-1 text-xs leading-relaxed text-muted">
-            Aucune exposition sur Internet. Tout passe par le broker local.
-          </p>
-          <Badge tone="success">Local uniquement</Badge>
-        </Card>
-        <Card className="p-4">
-          <div className="flex items-center gap-2 text-sm font-medium">
-            <ShieldCheck size={16} className="text-accent" />
-            Compte partagé
-          </div>
-          <p className="mt-1 text-xs leading-relaxed text-muted">
-            Un compte MQTT commun pour tous les ESP32, avec des ACL par clientId.
-          </p>
-          <Badge tone="neutral">Voir Diagnostics</Badge>
-        </Card>
-      </div>
 
       {discovery.candidates.length > 0 ? (
         <Card>

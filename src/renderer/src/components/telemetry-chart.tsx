@@ -18,8 +18,8 @@ export function TelemetryChart({
   if (series.length === 0) {
     return (
       <div className="rounded-lg border border-border bg-raised/30 p-3">
-        <p className="text-xs font-medium">{label}</p>
-        <p className="mt-3 text-xs text-muted">Aucun historique pour cette période.</p>
+        <p className="dashboard-widget-text font-medium">{label}</p>
+        <p className="dashboard-widget-small mt-3 text-muted">Aucun historique pour cette période.</p>
       </div>
     )
   }
@@ -48,8 +48,8 @@ export function TelemetryChart({
   return (
     <div className="rounded-lg border border-border bg-raised/30 p-3">
       <div className="flex items-baseline justify-between gap-2">
-        <p className="text-xs font-medium">{label}</p>
-        <p className="text-[11px] text-muted">
+        <p className="dashboard-widget-text font-medium">{label}</p>
+        <p className="dashboard-widget-small text-muted">
           {series.at(-1)?.value.toFixed(precision)}{unit ? ` ${unit}` : ''}
         </p>
       </div>
@@ -57,7 +57,7 @@ export function TelemetryChart({
         role="img"
         aria-label={`Historique ${label}`}
         viewBox={`0 0 ${width} ${height}`}
-        className="mt-2 h-36 w-full overflow-visible"
+        className="dashboard-widget-chart-svg mt-2 w-full overflow-visible"
         preserveAspectRatio="none"
       >
         {[0, 0.5, 1].map((fraction) => {
@@ -91,11 +91,11 @@ export function TelemetryChart({
           />
         ) : null}
       </svg>
-      <div className="flex justify-between text-[10px] text-muted">
+      <div className="dashboard-widget-small flex justify-between text-muted">
         <span>{formatRelativeTime(firstAt)}</span>
         <span>{formatRelativeTime(lastAt)}</span>
       </div>
-      <p className="mt-1 text-[10px] text-muted">
+      <p className="dashboard-widget-small mt-1 text-muted">
         Min {rawMin.toFixed(precision)}{unit ? ` ${unit}` : ''} · Max {rawMax.toFixed(precision)}{unit ? ` ${unit}` : ''}
       </p>
     </div>

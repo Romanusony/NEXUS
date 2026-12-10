@@ -2,6 +2,7 @@ import { Cpu, Pencil, Settings2, Trash2 } from 'lucide-react'
 import type { DeviceRecord } from '@shared/types/project'
 import { DEVICE_STATUS_LABELS, DEVICE_STATUS_TONES } from '../lib/device-status'
 import { formatRelativeTime } from '../lib/format'
+import { deviceMetricValues } from '../lib/telemetry'
 import { Badge } from './ui'
 
 export function DeviceList({
@@ -19,8 +20,12 @@ export function DeviceList({
 }): React.JSX.Element {
   return (
     <ul className="divide-y divide-border">
-      {devices.map((device) => (
-        <li
+      {devices.map((device) => {
+        const metrics = deviceMetricValues(device)
+          .filter((metric) => metric.value !== null)
+          .sort((a, b) => Number(b.key === 'temperature') - Number(a.key === 'temperature'))
+          .slice(0, 4)
+        return <li
           key={device.id}
           className="flex flex-wrap items-center gap-4 px-5 py-3.5 transition-colors hover:bg-raised/40"
         >
@@ -38,6 +43,19 @@ export function DeviceList({
             <p className="mt-0.5 truncate font-mono text-[11px] text-muted">
               {device.mqttClientId}
             </p>
+            <div className="mt-2 flex flex-wrap gap-1.5">
+              {metrics.length > 0 ? metrics.map((metric) => (
+                <span
+                  key={metric.key}
+                  className={`inline-flex items-center gap-1 rounded-md bg-raised px-2 py-1 text-xs tabular-nums ${metric.key === 'temperature' ? 'font-medium text-text' : 'text-muted'}`}
+                  title={metric.label}
+                >
+                  {metric.key === 'temperature' ? <span aria-hidden="true">🌡</span> : null}
+                  <span>{metric.label}:</span>
+                  <span>{metric.value?.toFixed(metric.precision)}{metric.unit ? ` ${metric.unit}` : ''}</span>
+                </span>
+              )) : <span className="text-[11px] text-muted">Aucune mesure reçue</span>}
+            </div>
           </div>
 
           <div className="hidden min-w-44 text-right text-[11px] leading-relaxed text-muted sm:block">
@@ -85,7 +103,7 @@ export function DeviceList({
             </button>
           </div>
         </li>
-      ))}
+      })}
     </ul>
   )
 }

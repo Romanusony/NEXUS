@@ -25,6 +25,7 @@ import { useDiagnostics } from '../hooks/use-diagnostics'
 import { useDeviceStore } from '../store/device-store'
 import { useProjectStore } from '../store/project-store'
 import { useDashboardStore } from '../store/dashboard-store'
+import { useSettingsStore } from '../store/settings-store'
 import type {
   DashboardLayoutItem,
   DashboardWidgetConfig,
@@ -96,6 +97,7 @@ export function DashboardPage(): React.JSX.Element {
   const loadProjects = useProjectStore((s) => s.load)
   const devices = useDeviceStore((s) => s.devices)
   const loadDevices = useDeviceStore((s) => s.load)
+  const settings = useSettingsStore((s) => s.settings)
 
   const dashboards = useDashboardStore((s) => s.dashboards)
   const selectedId = useDashboardStore((s) => s.selectedId)
@@ -380,7 +382,7 @@ export function DashboardPage(): React.JSX.Element {
     const definition = WIDGET_REGISTRY[item.type]
     if (!definition) return <MissingWidget />
     const Component = definition.Component
-    return <Component config={item.config} devices={devices} diagnostics={diagnostics} />
+    return <Component config={item.config} devices={devices} diagnostics={diagnostics} wledStrips={settings?.wledStrips} wledGroups={settings?.wledGroups} />
   }
 
   if (!dashboardsReady) {
@@ -634,7 +636,7 @@ export function DashboardPage(): React.JSX.Element {
                   key={item.i}
                   data-widget-id={item.i}
                   title={editing ? 'Fais glisser le coin infÃ©rieur droit pour redimensionner' : undefined}
-                  className={`relative h-full ${focusedWidgetId === item.i ? 'rounded-xl ring-2 ring-accent animate-pulse' : ''}`}
+                  className={`dashboard-widget-container relative h-full ${focusedWidgetId === item.i ? 'rounded-xl ring-2 ring-accent animate-pulse' : ''}`}
                 >
                   {editing ? (
                     <div className="absolute right-2 top-2 z-10 flex gap-1">

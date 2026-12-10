@@ -4,6 +4,7 @@ import { Pencil, Pin, PinOff, X } from 'lucide-react'
 import type { FloatingWidgetRecord } from '@shared/types/floating-widget'
 import type { DeviceRecord } from '@shared/types/project'
 import type { DiagnosticsInfo } from '@shared/types/ipc'
+import type { Settings } from '@shared/schemas/settings'
 import { WIDGET_REGISTRY } from './components/widget-registry'
 import './styles.css'
 
@@ -12,20 +13,23 @@ function FloatingWidgetApp(): React.JSX.Element {
   const [widget, setWidget] = useState<FloatingWidgetRecord | null>(null)
   const [devices, setDevices] = useState<DeviceRecord[]>([])
   const [diagnostics, setDiagnostics] = useState<DiagnosticsInfo | null>(null)
+  const [settings, setSettings] = useState<Settings | null>(null)
 
   useEffect(() => {
     if (!widgetId) return
     let active = true
     const refresh = async (): Promise<void> => {
-      const [widgetResult, deviceResult, diagnosticsResult] = await Promise.all([
+      const [widgetResult, deviceResult, diagnosticsResult, settingsResult] = await Promise.all([
         window.nexus.widgets.get(widgetId),
         window.nexus.devices.list(),
-        window.nexus.diagnostics.get()
+        window.nexus.diagnostics.get(),
+        window.nexus.settings.get()
       ])
       if (!active) return
       if (widgetResult.ok) setWidget(widgetResult.data)
       if (deviceResult.ok) setDevices(deviceResult.data)
       if (diagnosticsResult.ok) setDiagnostics(diagnosticsResult.data)
+      if (settingsResult.ok) setSettings(settingsResult.data)
     }
     void refresh()
     const unsubscribe = window.nexus.mqtt.onDeviceUpdate((device) => {
@@ -52,7 +56,7 @@ function FloatingWidgetApp(): React.JSX.Element {
       <header
         className={`flex h-9 shrink-0 items-center gap-2 border-b border-border bg-raised px-2 ${widget.locked ? '' : 'widget-drag'}`}
       >
-        <span className="min-w-0 flex-1 truncate text-[11px] font-medium">
+        <span className="widget-title min-w-0 flex-1 truncate font-medium">
           {widget.item.config.title ?? Definition.label}
         </span>
         <button
@@ -98,8 +102,8 @@ function FloatingWidgetApp(): React.JSX.Element {
           <X size={14} />
         </button>
       </header>
-      <main className="min-h-0 flex-1 overflow-auto p-2">
-        <Component config={widget.item.config} devices={devices} diagnostics={diagnostics} />
+      <main className="widget-content min-h-0 flex-1 overflow-auto p-2">
+        <Component config={widget.item.config} devices={devices} diagnostics={diagnostics} wledStrips={settings?.wledStrips} wledGroups={settings?.wledGroups} />
       </main>
     </div>
   )

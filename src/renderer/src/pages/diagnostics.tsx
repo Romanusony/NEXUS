@@ -1,18 +1,18 @@
 import {
   Activity,
-  Check,
-  Copy,
   Cpu,
   Database,
-  Eye,
-  EyeOff,
   HardDrive,
   MemoryStick,
+  Radar,
   RefreshCw,
-  Timer
+  ShieldCheck,
+  Timer,
+  Wifi
 } from 'lucide-react'
-import { useCallback, useEffect, useState } from 'react'
-import type { MqttDeviceAccess } from '@shared/types/ipc'
+import { useEffect, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import type { DiscoveryState } from '@shared/types/ipc'
 import { PageHeader } from '../components/page-header'
 import { Badge, Button, Card, CardHeader, StatCard } from '../components/ui'
 import { useDiagnostics } from '../hooks/use-diagnostics'
@@ -33,135 +33,28 @@ function processLabel(type: string): string {
   }
 }
 
-function AccessField({
-  label,
-  value,
-  copied,
-  onCopy,
-  secret = false
-}: {
-  label: string
-  value: string
-  copied: boolean
-  onCopy: (value: string) => void
-  secret?: boolean
-}): React.JSX.Element {
-  const [revealed, setRevealed] = useState(false)
-  return (
-    <div className="rounded-lg border border-border bg-raised/40 px-3 py-2.5">
-      <p className="text-[11px] text-muted">{label}</p>
-      <div className="mt-1 flex items-center gap-2">
-        <code className="min-w-0 flex-1 break-all font-mono text-xs text-primary">
-          {secret && !revealed ? '••••••••••••••••' : value}
-        </code>
-        {secret ? (
-          <button
-            type="button"
-            aria-label={revealed ? 'Masquer le mot de passe' : 'Afficher le mot de passe'}
-            title={revealed ? 'Masquer' : 'Afficher'}
-            onClick={() => setRevealed((current) => !current)}
-            className="rounded p-1 text-muted hover:bg-raised hover:text-text"
-          >
-            {revealed ? <EyeOff size={13} /> : <Eye size={13} />}
-          </button>
-        ) : null}
-        <button
-          type="button"
-          aria-label={`Copier ${label}`}
-          title="Copier"
-          onClick={() => onCopy(value)}
-          className="rounded p-1 text-muted hover:bg-raised hover:text-accent"
-        >
-          {copied ? <Check size={13} className="text-success" /> : <Copy size={13} />}
-        </button>
-      </div>
-    </div>
-  )
-}
-
 export function DiagnosticsPage(): React.JSX.Element {
+  const navigate = useNavigate()
   const { data, error, loading, refresh } = useDiagnostics(3000)
-  const [access, setAccess] = useState<MqttDeviceAccess | null>(null)
-  const [accessError, setAccessError] = useState<string | null>(null)
-  const [accessLoading, setAccessLoading] = useState(false)
-  const [copied, setCopied] = useState<string | null>(null)
-  const [wledHost, setWledHost] = useState('192.168.1.')
-  const [wledColor, setWledColor] = useState('#22D3EE')
-  const [wledBrightness, setWledBrightness] = useState(180)
-  const [wledMessage, setWledMessage] = useState('')
-
-  const setWled = async (input: { on?: boolean; brightness?: number; color?: string }): Promise<void> => {
-    const result = await window.nexus.wled.setState({ host: wledHost, ...input })
-    setWledMessage(result.ok ? 'Commande envoyée à WLED.' : result.error.message)
-  }
-
-  const loadAccess = useCallback(async (): Promise<void> => {
-    setAccessLoading(true)
-    setAccessError(null)
-    try {
-      const result = await window.nexus.mqtt.getDeviceAccess()
-      if (!result.ok) throw new Error(result.error.message)
-      setAccess(result.data)
-    } catch (cause) {
-      setAccess(null)
-      setAccessError(
-        cause instanceof Error ? cause.message : 'Impossible de lire les identifiants partagés.'
-      )
-    } finally {
-      setAccessLoading(false)
-    }
+  const [discovery, setDiscovery] = useState<DiscoveryState>({ candidates: [], error: null })
+  const [mqttActionError, setMqttActionError] = useState<string | null>(null)
+  useEffect(() => {
+    let active = true
+    void window.nexus.discovery.getCandidates().then((result) => {
+      if (active && result.ok) setDiscovery(result.data)
+    })
+    const unsubscribe = window.nexus.discovery.onCandidates((state) => setDiscovery(state))
+    return () => { active = false; unsubscribe() }
   }, [])
 
-  const copy = (key: string, value: string): void => {
-    void window.nexus.clipboard
-      .writeText(value)
-      .then((result) => {
-        if (!result.ok) {
-          setCopied(null)
-          return
-        }
-        setCopied(key)
-        setTimeout(() => setCopied((current) => (current === key ? null : current)), 1500)
-      })
-      .catch(() => setCopied(null))
-  }
-
-  useEffect(() => {
-    if (data?.mqttStatus !== 'connected') return
-    let active = true
-    void window.nexus.mqtt
-      .getDeviceAccess()
-      .then((result) => {
-        if (!active) return
-        if (result.ok) {
-          setAccess(result.data)
-          setAccessError(null)
-        } else {
-          setAccess(null)
-          setAccessError(result.error.message)
-        }
-      })
-      .catch((cause: unknown) => {
-        if (!active) return
-        setAccess(null)
-        setAccessError(
-          cause instanceof Error ? cause.message : 'Impossible de lire les identifiants partagés.'
-        )
-      })
-    return () => {
-      active = false
-    }
-  }, [data?.mqttStatus])
-
   const disconnectMqtt = async (): Promise<void> => {
+    setMqttActionError(null)
     try {
       const result = await window.nexus.mqtt.disconnect()
       if (!result.ok) throw new Error(result.error.message)
-      setAccess(null)
-      setAccessError(null)
       await refresh()
     } catch (cause) {
-      setAccessError(cause instanceof Error ? cause.message : "Impossible d'arreter MQTT.")
+      setMqttActionError(cause instanceof Error ? cause.message : "Impossible d'arrêter MQTT.")
     }
   }
 
@@ -177,19 +70,6 @@ export function DiagnosticsPage(): React.JSX.Element {
           </Button>
         }
       />
-
-      <Card>
-        <CardHeader title="Contrôle WLED" description="Contrôle local d’un ESP32 exécutant WLED via son API HTTP." />
-        <div className="flex flex-wrap items-end gap-3 p-4">
-          <label className="text-xs text-muted">Adresse IP<input value={wledHost} onChange={(e) => setWledHost(e.target.value)} placeholder="192.168.1.40" className="mt-1 block rounded border border-border bg-raised px-2 py-1.5 text-text" /></label>
-          <Button onClick={() => void setWled({ on: true })}>Allumer</Button>
-          <Button onClick={() => void setWled({ on: false })}>Éteindre</Button>
-          <label className="text-xs text-muted">Couleur<input aria-label="Couleur WLED" type="color" value={wledColor} onChange={(e) => setWledColor(e.target.value)} className="ml-2 h-8 w-12 align-middle" /></label>
-          <Button variant="subtle" onClick={() => void setWled({ color: wledColor })}>Appliquer</Button>
-          <label className="text-xs text-muted">Luminosité {wledBrightness}<input aria-label="Luminosité WLED" type="range" min="0" max="255" value={wledBrightness} onChange={(e) => setWledBrightness(Number(e.target.value))} onMouseUp={() => void setWled({ brightness: wledBrightness })} /></label>
-          {wledMessage ? <span role="status" className="text-xs text-muted">{wledMessage}</span> : null}
-        </div>
-      </Card>
 
       {error ? (
         <div className="rounded-lg border border-danger/30 bg-danger/10 px-4 py-3 text-xs text-danger">
@@ -225,6 +105,24 @@ export function DiagnosticsPage(): React.JSX.Element {
           icon={Database}
           tone="accent"
         />
+      </div>
+
+      <div className="grid gap-4 sm:grid-cols-3">
+        <Card className="p-4">
+          <div className="flex items-center gap-2 text-sm font-medium"><Radar size={16} className="text-accent" />Découverte mDNS</div>
+          <p className="mt-1 text-xs leading-relaxed text-muted">Recherche locale des annonces <code className="font-mono">_nexus._tcp</code>. Les appareils MQTT autorisés sont ajoutés à leur première publication.</p>
+          <Badge tone={discovery.error ? 'warning' : 'success'}>{discovery.error ? 'Indisponible' : `${discovery.candidates.length} trouvé(s)`}</Badge>
+        </Card>
+        <Card className="p-4">
+          <div className="flex items-center gap-2 text-sm font-medium"><Wifi size={16} className="text-accent" />Réseau local</div>
+          <p className="mt-1 text-xs leading-relaxed text-muted">Aucune exposition sur Internet. Les appareils WLED sont détectés sur le réseau local.</p>
+          <Badge tone="success">Local uniquement</Badge>
+        </Card>
+        <Card className="p-4">
+          <div className="flex items-center gap-2 text-sm font-medium"><ShieldCheck size={16} className="text-accent" />Compte MQTT partagé</div>
+          <p className="mt-1 text-xs leading-relaxed text-muted">Les identifiants et leur configuration se trouvent dans Paramètres.</p>
+          <Button variant="subtle" className="mt-2" onClick={() => navigate('/settings')}>Ouvrir les paramètres</Button>
+        </Card>
       </div>
 
       <Card>
@@ -333,7 +231,7 @@ export function DiagnosticsPage(): React.JSX.Element {
             {data?.mqtt.lastError ? (
               <p className="text-xs text-danger">{data.mqtt.lastError}</p>
             ) : null}
-            {accessError ? <p className="text-xs text-danger">{accessError}</p> : null}
+            {mqttActionError ? <p className="text-xs text-danger">{mqttActionError}</p> : null}
             <p className="text-xs leading-relaxed text-muted">
               La configuration du broker et le compte MQTT des appareils se gerent dans <span className="text-text">Parametres</span>. Cette page affiche le diagnostic reseau.
             </p>
@@ -366,32 +264,6 @@ export function DiagnosticsPage(): React.JSX.Element {
         </Card>
       </div>
 
-      <Card>
-        <CardHeader
-          title="Compte MQTT partage des ESP32"
-          description="Identifiants partages (lecture). La configuration se fait dans Parametres."
-          action={
-            <Button variant="subtle" onClick={() => void loadAccess()} disabled={accessLoading}>
-              <RefreshCw size={14} className={accessLoading ? 'animate-spin' : undefined} />
-              Actualiser
-            </Button>
-          }
-        />
-        <div className="space-y-3 px-5 py-4">
-          {data?.mqttStatus !== 'connected' ? (
-            <p className="text-xs text-muted">Connecte NEXUS au broker (Parametres) pour afficher le compte partage.</p>
-          ) : access ? (
-            <div className="grid gap-3 sm:grid-cols-2">
-              <AccessField label="Adresse du broker" value={`mqtt://${access.host}:${access.port}`} copied={copied === 'host'} onCopy={(value) => copy('host', value)} />
-              <AccessField label="Nom d'utilisateur" value={access.username} copied={copied === 'user'} onCopy={(value) => copy('user', value)} />
-              <AccessField label="Mot de passe" value={access.password} secret copied={copied === 'pass'} onCopy={(value) => copy('pass', value)} />
-              <p className="self-end text-[11px] text-muted">ClientId unique par appareil (ex. station-meteo-01).</p>
-            </div>
-          ) : (
-            <p className="text-xs text-muted">Chargement du compte partage...</p>
-          )}
-        </div>
-      </Card>
     </div>
   )
 }

@@ -3,13 +3,16 @@ import {
   Activity,
   Cpu,
   ImageOff,
+  Lightbulb,
   Loader2,
+  Power,
   RadioTower,
   Send
 } from 'lucide-react'
 import type { DashboardWidgetConfig } from '@shared/types/dashboard'
 import type { DeviceRecord } from '@shared/types/project'
 import type { DiagnosticsInfo, TelemetryPoint } from '@shared/types/ipc'
+import type { Settings } from '@shared/schemas/settings'
 import { Badge, Button, Card } from './ui'
 import { ConfirmDialog } from './confirm-dialog'
 import { TelemetryChart } from './telemetry-chart'
@@ -34,6 +37,8 @@ export interface WidgetRenderProps {
   config: DashboardWidgetConfig
   devices: DeviceRecord[]
   diagnostics: DiagnosticsInfo | null
+  wledStrips?: Settings['wledStrips']
+  wledGroups?: Settings['wledGroups']
 }
 
 const TONE_TEXT: Record<WidgetTone, string> = {
@@ -141,10 +146,10 @@ export const StatDevicesWidget = memo(function StatDevicesWidget({
       <span className="flex size-10 items-center justify-center rounded-lg bg-accent-soft text-accent">
         <Cpu size={19} />
       </span>
-      <div>
-        <p className="text-[11px] tracking-wide text-muted uppercase">Appareils</p>
-        <p className="text-xl font-semibold">{devices.length}</p>
-        <p className="text-[11px] text-muted">{online} en ligne</p>
+      <div className="min-w-0">
+        <p className="dashboard-widget-label tracking-wide text-muted uppercase">Appareils</p>
+        <p className="dashboard-widget-value font-semibold">{devices.length}</p>
+        <p className="dashboard-widget-secondary text-muted">{online} en ligne</p>
       </div>
     </Card>
   )
@@ -162,11 +167,11 @@ export const StatMqttWidget = memo(function StatMqttWidget({
         <RadioTower size={19} />
       </span>
       <div>
-        <p className="text-[11px] tracking-wide text-muted uppercase">Broker MQTT</p>
+        <p className="dashboard-widget-label tracking-wide text-muted uppercase">Broker MQTT</p>
         <div className="mt-1">
-          <Badge tone={tone}>{MQTT_STATUS_LABELS[status] ?? status}</Badge>
+          <span className="dashboard-widget-scaled-control"><Badge tone={tone}>{MQTT_STATUS_LABELS[status] ?? status}</Badge></span>
         </div>
-        <p className="mt-1 text-[11px] text-muted">
+        <p className="dashboard-widget-secondary mt-1 text-muted">
           {diagnostics?.mqtt.receivedMessages ?? 0} messages recus
         </p>
       </div>
@@ -180,27 +185,27 @@ export const DeviceStatusWidget = memo(function DeviceStatusWidget({
   return (
     <Card className="flex h-full flex-col overflow-hidden">
       <div className="border-b border-border px-4 py-3">
-        <p className="text-sm font-medium">Appareils en direct</p>
-        <p className="text-[11px] text-muted">Etat et derniere communication</p>
+        <p className="dashboard-widget-text font-medium">Appareils en direct</p>
+        <p className="dashboard-widget-small text-muted">Etat et derniere communication</p>
       </div>
       <div className="min-h-0 flex-1 overflow-auto">
         {devices.length === 0 ? (
-          <p className="px-4 py-6 text-center text-xs text-muted">Aucun appareil detecte.</p>
+          <p className="dashboard-widget-text px-4 py-6 text-center text-muted">Aucun appareil detecte.</p>
         ) : (
           <ul className="divide-y divide-border">
             {devices.slice(0, 12).map((device) => (
               <li key={device.id} className="flex items-center justify-between gap-2 px-4 py-2.5">
                 <div className="min-w-0">
-                  <p className="truncate text-xs font-medium">{device.name}</p>
-                  <p className="truncate text-[11px] text-muted">
+                  <p className="dashboard-widget-text truncate font-medium">{device.name}</p>
+                  <p className="dashboard-widget-small truncate text-muted">
                     {device.lastSeenAt
                       ? `Vu ${formatRelativeTime(device.lastSeenAt)}`
                       : 'Aucune communication'}
                   </p>
                 </div>
-                <Badge tone={DEVICE_STATUS_TONES[device.status]}>
+                <span className="dashboard-widget-scaled-control"><Badge tone={DEVICE_STATUS_TONES[device.status]}>
                   {DEVICE_STATUS_LABELS[device.status]}
-                </Badge>
+                </Badge></span>
               </li>
             ))}
           </ul>
@@ -215,20 +220,18 @@ function MetricWidgetView(props: WidgetRenderProps): React.JSX.Element {
   const compact = props.config.variant === 'compact'
   return (
     <Card className={`flex h-full flex-col justify-center ${compact ? 'p-3' : 'p-4'}`}>
-      <p className="truncate text-[11px] tracking-wide text-muted uppercase" title={metric.label}>
+      <p className="dashboard-widget-label truncate tracking-wide text-muted uppercase" title={metric.label}>
         {metric.label}
       </p>
-      <p className="mt-1 truncate text-[11px] text-muted" title={metric.deviceName}>
+      <p className="dashboard-widget-secondary mt-1 truncate text-muted" title={metric.deviceName}>
         {metric.deviceName}
       </p>
       <p
-        className={`mt-2 truncate font-semibold tabular-nums ${TONE_TEXT[metric.tone]} ${
-          compact ? 'text-xl' : 'text-2xl'
-        }`}
+        className={`dashboard-widget-value mt-2 truncate font-semibold tabular-nums ${TONE_TEXT[metric.tone]} ${compact ? 'dashboard-widget-value-compact' : ''}`}
       >
         {metric.text}
         {metric.value !== null && metric.unit ? (
-          <span className="ml-1 text-sm font-medium text-muted">{metric.unit}</span>
+          <span className="dashboard-widget-unit ml-1 font-medium text-muted">{metric.unit}</span>
         ) : null}
       </p>
     </Card>
@@ -247,14 +250,14 @@ function GaugeWidgetView(props: WidgetRenderProps): React.JSX.Element {
   const arcLength = 157
   return (
     <Card className="flex h-full flex-col items-center justify-center p-3">
-      <p className="max-w-full truncate text-[11px] tracking-wide text-muted uppercase">
+      <p className="dashboard-widget-label max-w-full truncate tracking-wide text-muted uppercase">
         {metric.label}
       </p>
       <svg
         viewBox="0 0 120 74"
         role="img"
         aria-label={`${metric.label} : ${metric.text}${metric.unit ? ` ${metric.unit}` : ''}`}
-        className="mt-1 w-full max-w-44"
+        className="mt-1 max-h-[72%] w-full"
       >
         <path
           d="M 12 62 A 48 48 0 0 1 108 62"
@@ -271,17 +274,17 @@ function GaugeWidgetView(props: WidgetRenderProps): React.JSX.Element {
           strokeLinecap="round"
           strokeDasharray={`${(ratio * arcLength).toFixed(1)} ${arcLength}`}
         />
-        <text x="60" y="50" textAnchor="middle" className="fill-text text-[16px] font-semibold">
+        <text x="60" y="50" textAnchor="middle" className="fill-text font-semibold" style={{ fontSize: 'clamp(16px, min(12cqw, 22cqh), 36px)' }}>
           {metric.text}
         </text>
         {metric.unit ? (
-          <text x="60" y="64" textAnchor="middle" className="fill-muted text-[8px]">
+          <text x="60" y="64" textAnchor="middle" className="fill-muted" style={{ fontSize: 'clamp(8px, min(6cqw, 11cqh), 18px)' }}>
             {metric.unit}
           </text>
         ) : null}
       </svg>
-      <p className="max-w-full truncate text-[11px] text-muted">{metric.deviceName}</p>
-      <p className="mt-0.5 text-[10px] text-muted">
+      <p className="dashboard-widget-secondary max-w-full truncate text-muted">{metric.deviceName}</p>
+      <p className="dashboard-widget-small mt-0.5 text-muted">
         {min} – {max}
       </p>
     </Card>
@@ -302,19 +305,19 @@ function IndicatorWidgetView(props: WidgetRenderProps): React.JSX.Element {
     <Card className="flex h-full items-center gap-3 p-4">
       <span className={`size-3 shrink-0 rounded-full ${TONE_BG[metric.tone]}`} />
       <div className="min-w-0">
-        <p className="truncate text-sm font-medium" title={metric.label}>
+        <p className="dashboard-widget-label truncate font-medium" title={metric.label}>
           {metric.label}
         </p>
-        <p className="truncate text-[11px] text-muted">
+        <p className="dashboard-widget-secondary truncate text-muted">
           {metric.deviceName} · {threshold}
         </p>
       </div>
       <p
-        className={`ml-auto shrink-0 text-lg font-semibold tabular-nums ${TONE_TEXT[metric.tone]}`}
+        className={`dashboard-widget-value ml-auto shrink-0 font-semibold tabular-nums ${TONE_TEXT[metric.tone]}`}
       >
         {metric.text}
         {metric.value !== null && metric.unit ? (
-          <span className="ml-1 text-[11px] font-medium text-muted">{metric.unit}</span>
+          <span className="dashboard-widget-unit ml-1 font-medium text-muted">{metric.unit}</span>
         ) : null}
       </p>
     </Card>
@@ -358,7 +361,7 @@ export const TelemetryChartWidget = memo(function TelemetryChartWidget(
   const precision = props.config.precision ?? metricPrecision(key, definition)
   return (
     <Card className="flex h-full flex-col overflow-hidden p-3">
-      <p className="mb-2 truncate text-[11px] text-muted">
+      <p className="dashboard-widget-small mb-2 truncate text-muted">
         {device ? `${device.name} - ${label}` : 'Selectionnez un appareil'}
       </p>
       <div className="min-h-0 flex-1">
@@ -398,17 +401,17 @@ function TableWidgetView(props: WidgetRenderProps): React.JSX.Element {
   return (
     <Card className="flex h-full flex-col overflow-hidden">
       <div className="border-b border-border px-4 py-3">
-        <p className="truncate text-sm font-medium">{props.config.title || 'Tableau des mesures'}</p>
-        <p className="truncate text-[11px] text-muted">
+        <p className="dashboard-widget-text truncate font-medium">{props.config.title || 'Tableau des mesures'}</p>
+        <p className="dashboard-widget-small truncate text-muted">
           {device?.name ?? 'Aucun appareil sélectionné'}
         </p>
       </div>
       <div className="min-h-0 flex-1 overflow-auto">
         {selected.length === 0 ? (
-          <p className="px-4 py-6 text-center text-xs text-muted">Aucune mesure disponible.</p>
+          <p className="dashboard-widget-text px-4 py-6 text-center text-muted">Aucune mesure disponible.</p>
         ) : (
-          <table className="w-full text-left text-xs">
-            <thead className="text-[10px] tracking-wide text-muted uppercase">
+          <table className="dashboard-widget-text w-full text-left">
+            <thead className="dashboard-widget-small tracking-wide text-muted uppercase">
               <tr>
                 <th className="px-4 py-2 font-medium">Mesure</th>
                 <th className="px-4 py-2 text-right font-medium">Valeur</th>
@@ -421,7 +424,7 @@ function TableWidgetView(props: WidgetRenderProps): React.JSX.Element {
                   <td className="px-4 py-2 text-right font-medium tabular-nums">
                     {row.value === null ? '--' : row.value.toFixed(row.precision)}
                     {row.value !== null && row.unit ? (
-                      <span className="ml-1 text-[10px] text-muted">{row.unit}</span>
+                      <span className="dashboard-widget-small ml-1 text-muted">{row.unit}</span>
                     ) : null}
                   </td>
                 </tr>
@@ -445,8 +448,8 @@ export const ImageWidget = memo(function ImageWidget({
     return (
       <Card className="flex h-full flex-col items-center justify-center gap-2 p-4 text-center">
         <ImageOff size={20} className="text-muted" />
-        <p className="text-xs text-muted">Image invalide ou non renseignée.</p>
-        <p className="text-[10px] text-muted">Seules les URL http(s) sont acceptées.</p>
+        <p className="dashboard-widget-text text-muted">Image invalide ou non renseignée.</p>
+        <p className="dashboard-widget-small text-muted">Seules les URL http(s) sont acceptées.</p>
       </Card>
     )
   }
@@ -460,7 +463,7 @@ export const ImageWidget = memo(function ImageWidget({
         className="min-h-0 w-full flex-1 object-cover"
       />
       {caption ? (
-        <p className="truncate border-t border-border px-3 py-2 text-[11px] text-muted">
+        <p className="dashboard-widget-small truncate border-t border-border px-3 py-2 text-muted">
           {caption}
         </p>
       ) : null}
@@ -523,10 +526,11 @@ export const CommandWidget = memo(function CommandWidget({
 
   return (
     <Card className="flex h-full flex-col justify-center gap-2 p-4">
-      <p className="truncate text-[11px] tracking-wide text-muted uppercase">
+      <p className="dashboard-widget-label truncate tracking-wide text-muted uppercase">
         {device?.name ?? 'Aucun appareil sélectionné'}
       </p>
       <Button
+        className="dashboard-widget-scaled-control"
         variant="primary"
         disabled={!device || !definition || busy}
         onClick={() => {
@@ -538,14 +542,14 @@ export const CommandWidget = memo(function CommandWidget({
         {label}
       </Button>
       {device && !definition ? (
-        <p className="text-[10px] text-warning">
+        <p className="dashboard-widget-small text-warning">
           Cette commande n’est pas annoncée par l’appareil.
         </p>
       ) : null}
       {feedback ? (
         <p
           role="status"
-          className={`text-[11px] ${feedback.tone === 'success' ? 'text-success' : 'text-danger'}`}
+          className={`dashboard-widget-small ${feedback.tone === 'success' ? 'text-success' : 'text-danger'}`}
         >
           {feedback.message}
         </p>
@@ -562,9 +566,73 @@ export const CommandWidget = memo(function CommandWidget({
   )
 }, sameCommandProps)
 
+export function WledControlWidget({ config, wledStrips = [], wledGroups = [] }: WidgetRenderProps): React.JSX.Element {
+  const [color, setColor] = useState('#22d3ee')
+  const [brightness, setBrightness] = useState(180)
+  const [busy, setBusy] = useState(false)
+  const [message, setMessage] = useState('')
+
+  const targets = config.wledTargetType === 'group'
+    ? wledStrips.filter((strip) => strip.groupId === config.wledTargetId)
+    : wledStrips.filter((strip) => strip.id === config.wledTargetId)
+  const targetLabel = config.wledTargetType === 'group'
+    ? wledGroups.find((group) => group.id === config.wledTargetId)?.name
+    : targets[0]?.name
+
+  const send = async (command: { on?: boolean; brightness?: number; color?: string }): Promise<void> => {
+    if (!targets.length || busy) return
+    setBusy(true)
+    setMessage('')
+    try {
+      const results = await Promise.all(targets.map((strip) =>
+        window.nexus.wled.setState({ host: strip.host, ...command })
+      ))
+      const successful = results.filter((result) => result.ok && result.data.ok).length
+      setMessage(successful === targets.length
+        ? `Commande envoyée à ${successful} bandeau(x).`
+        : `Commande envoyée à ${successful}/${targets.length}. Vérifie les bandeaux en erreur.`)
+    } catch (cause) {
+      setMessage(errorMessage(cause))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <Card className="flex h-full flex-col justify-center gap-2 overflow-auto p-3">
+      <div className="flex min-w-0 items-center gap-2">
+        <Lightbulb className="shrink-0 text-accent" size={17} />
+        <div className="min-w-0 flex-1">
+          <p className="dashboard-widget-text truncate font-semibold">{config.title || targetLabel || 'Contrôle WLED'}</p>
+          <p className="dashboard-widget-small truncate text-muted">{targetLabel ?? 'Cible WLED indisponible'} · {targets.length} bandeau(x)</p>
+        </div>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <Button className="dashboard-widget-scaled-control" disabled={!targets.length || busy} onClick={() => void send({ on: true })}>
+          <Power size={14} /> Allumer
+        </Button>
+        <Button className="dashboard-widget-scaled-control" variant="subtle" disabled={!targets.length || busy} onClick={() => void send({ on: false })}>
+          <Power size={14} /> Éteindre
+        </Button>
+      </div>
+      <div className="flex flex-wrap items-end gap-3">
+        <label className="dashboard-widget-small text-muted">Couleur
+          <input aria-label="Couleur WLED" type="color" value={color} onChange={(event) => setColor(event.target.value)} className="ml-2 h-7 w-10 align-middle" />
+        </label>
+        <Button className="dashboard-widget-scaled-control" variant="subtle" disabled={!targets.length || busy} onClick={() => void send({ color })}>Appliquer</Button>
+        <label className="dashboard-widget-small min-w-24 flex-1 text-muted">Luminosité {brightness}
+          <input aria-label="Luminosité WLED" type="range" min="0" max="255" value={brightness} onChange={(event) => setBrightness(Number(event.target.value))} className="mt-1 block w-full" />
+        </label>
+        <Button className="dashboard-widget-scaled-control" variant="subtle" disabled={!targets.length || busy} onClick={() => void send({ brightness })}>Régler</Button>
+      </div>
+      {message ? <p role="status" className="dashboard-widget-small text-muted">{message}</p> : null}
+    </Card>
+  )
+}
+
 export const MissingWidget = memo(function MissingWidget(): React.JSX.Element {
   return (
-    <Card className="flex h-full items-center justify-center p-4 text-xs text-muted">
+    <Card className="dashboard-widget-text flex h-full items-center justify-center p-4 text-muted">
       <span className="inline-flex items-center gap-2">
         <Activity size={14} /> Widget indisponible
       </span>
