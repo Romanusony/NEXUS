@@ -41,8 +41,6 @@ resources/mosquitto/passwd
 resources/mosquitto/acl
 resources/mosquitto/certs/
 src/main/**/secrets.*
-firmware/**/secrets.h
-!firmware/**/secrets.example.h
 
 # Données locales
 data/
@@ -64,3 +62,6 @@ apercu-logo.png
 
 # Archives d'import (le contenu est déjà extrait dans assets/)
 *.zip
+
+# Firmware (hors depot public)
+firmware/
