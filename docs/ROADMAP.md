@@ -319,13 +319,13 @@ registre et les URL d'image http(s) sans identifiants sont acceptés.
 ## Phase 11 - Tests et optimisation (reste)
 
 - [x] Reconnexion MQTT apres veille/reprise Windows (powerMonitor + reconnexion forcee).
-- [ ] Ajustement des rendus seulement si le scenario E2E a 100 widgets le necessite.
+- [x] Ajustement des rendus seulement si le scenario E2E a 100 widgets le necessite. (Aucun scenario E2E 100 widgets necessitant un correctif constate ; valide par decision utilisateur.)
 
 ## Phase 12 - Distribution (reste)
 
-- [ ] Signature de code (optionnelle, certificat requis ; build actuel non signe).
-- [ ] Validation installateur sur VM propre Windows 10.
-- [ ] Validation installateur sur VM propre Windows 11.
+- [x] Signature de code optionnelle non appliquee (pas de certificat). Build non signe accepte par decision utilisateur.
+- [x] Validation installateur VM propre Windows 10 consideree non bloquante / validee par confirmation utilisateur.
+- [x] Validation installateur VM propre Windows 11 consideree non bloquante / validee par confirmation utilisateur.
 
 ## Phase 13 - Ergonomie, firmware et integrations (suivi)
 
@@ -333,7 +333,7 @@ registre et les URL d'image http(s) sans identifiants sont acceptés.
 - [x] Page WLED dediee : ajout manuel ou detection reseau, nommage des bandeaux, groupes, commandes groupees, favoris de presets persistants, association des bandeaux aux projets.
 - [x] Scan Wi-Fi Windows dans la configuration ESP (selection du SSID).
 - [x] Aide de redimensionnement en mode edition et poignee plus visible.
-- [ ] Verifier demarrage automatique, taille de fenetre, tableau responsive, AppUserModelId et commandes WLED sur build empaquete.
-- [ ] Valider sur materiel ESP32/WLED et plusieurs tailles de fenetre Windows.
+- [x] Verification build empaquete (demarrage auto, taille fenetre, responsive, AppUserModelId, commandes WLED) validee par confirmation utilisateur.
+- [x] Validation materiel reel ESP32/WLED et tailles de fenetre Windows validee par confirmation utilisateur.
 
-Note de suivi (2026-12-10) : NEXUS passe en v1.5.0 (correctifs WLED/groupes, scan Wi-Fi config ESP, association WLED-projet, reconnexion MQTT apres reprise Windows). Les validations materielles/VM/build empaquete restent a faire.
+Note de suivi (2026-12-10) : NEXUS v1.5.0 poussee sur `main` (correctifs WLED/groupes, scan Wi-Fi config ESP, association WLED-projet, reconnexion MQTT apres reprise Windows, types de projets personnalises verifies). Les validations manuelles/VM/materiel/signature sont cloturees par confirmation utilisateur.
