@@ -30,7 +30,14 @@ describe('settings schema', () => {
   })
 
   it('accepte une mise à jour partielle valide', () => {
-    expect(settingsPatchSchema.parse({ theme: 'light' })).toEqual({ theme: 'light' })
+    expect(settingsPatchSchema.parse({ theme: 'light' })).toEqual({
+      theme: 'light',
+      favoriteAccentColors: ['#8B5CF6', '#F97316', '#22C55E', '#EC4899', '#EF4444'],
+      wledHost: '',
+      wledFavorites: [],
+      wledStrips: [],
+      wledGroups: []
+    })
   })
 
   it('valide la configuration NTFY', () => {

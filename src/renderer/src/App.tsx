@@ -23,6 +23,9 @@ const DevicesPage = lazy(() =>
 const DiagnosticsPage = lazy(() =>
   import('./pages/diagnostics').then((module) => ({ default: module.DiagnosticsPage }))
 )
+const WledPage = lazy(() =>
+  import('./pages/wled').then((module) => ({ default: module.WledPage }))
+)
 const ProjectDetailPage = lazy(() =>
   import('./pages/project-detail').then((module) => ({ default: module.ProjectDetailPage }))
 )
@@ -135,6 +138,7 @@ export default function App(): React.JSX.Element {
                 <Route path="/devices/:id" element={<DeviceDetailPage />} />
                 <Route path="/diagnostics" element={<DiagnosticsPage />} />
                 <Route path="/settings" element={<SettingsPage />} />
+                <Route path="/wled" element={<WledPage />} />
                 <Route path="/firmware" element={<FirmwareConfigPage />} />
                 <Route path="*" element={<Navigate to="/" replace />} />
               </Routes>

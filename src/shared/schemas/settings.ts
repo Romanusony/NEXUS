@@ -1,9 +1,12 @@
-import { z } from 'zod'
+﻿import { z } from 'zod'
 
 export const themePreferenceSchema = z.enum(['dark', 'light', 'system'])
 export const resolvedThemeSchema = z.enum(['dark', 'light'])
 export const accentSchema = z.enum(['cyan', 'blue', 'teal'])
 export const languageSchema = z.enum(['fr'])
+export const DEFAULT_FAVORITE_ACCENT_COLORS = [
+  '#8B5CF6', '#F97316', '#22C55E', '#EC4899', '#EF4444'
+] as const
 
 const ntfyServerSchema = z
   .string()
@@ -28,10 +31,28 @@ const ntfyTopicSchema = z
     'Topic NTFY invalide : lettres, chiffres, tirets et underscores uniquement.'
   )
 
+const wledStripSchema = z.object({
+  id: z.string().min(1).max(64),
+  name: z.string().trim().min(1).max(60),
+  host: z.string().trim().min(1).max(64),
+  groupId: z.string().max(64).nullable(),
+  favorites: z.array(z.number().int().min(1).max(250)).max(250).default([]),
+  presets: z.array(z.object({
+    id: z.number().int().min(1).max(250),
+    name: z.string().trim().min(1).max(120)
+  })).max(250).default([])
+})
+
+const wledGroupSchema = z.object({
+  id: z.string().min(1).max(64),
+  name: z.string().trim().min(1).max(60)
+})
+
 const settingsObjectSchema = z.object({
   theme: themePreferenceSchema,
   accent: accentSchema,
   customAccent: z.string().regex(/^#[0-9A-Fa-f]{6}$/).nullable(),
+  favoriteAccentColors: z.array(z.string().regex(/^#[0-9A-Fa-f]{6}$/)).length(5).default([...DEFAULT_FAVORITE_ACCENT_COLORS]),
   closeToTray: z.boolean(),
   startAtLogin: z.boolean(),
   language: languageSchema,
@@ -43,7 +64,11 @@ const settingsObjectSchema = z.object({
   scheduledNotificationEnabled: z.boolean(),
   scheduledNotificationTime: z.string().regex(/^(?:[01]\d|2[0-3]):[0-5]\d$/),
   scheduledNotificationMessage: z.string().trim().min(1).max(240),
-  scheduledNotificationDays: z.array(z.number().int().min(0).max(6)).max(7)
+  scheduledNotificationDays: z.array(z.number().int().min(0).max(6)).max(7),
+  wledHost: z.string().trim().max(64).default(''),
+  wledFavorites: z.array(z.number().int().min(1).max(250)).max(250).default([]),
+  wledStrips: z.array(wledStripSchema).max(50).default([]),
+  wledGroups: z.array(wledGroupSchema).max(50).default([])
 })
 
 export const settingsSchema = settingsObjectSchema.superRefine((value, context) => {
@@ -69,6 +94,7 @@ export const DEFAULT_SETTINGS: Settings = {
   theme: 'dark',
   accent: 'cyan',
   customAccent: null,
+  favoriteAccentColors: [...DEFAULT_FAVORITE_ACCENT_COLORS],
   closeToTray: true,
   startAtLogin: false,
   language: 'fr',
@@ -79,8 +105,12 @@ export const DEFAULT_SETTINGS: Settings = {
   alertRetentionDays: 90,
   scheduledNotificationEnabled: false,
   scheduledNotificationTime: '09:00',
-  scheduledNotificationMessage: 'Vérifie tes appareils NEXUS.',
-  scheduledNotificationDays: [0, 1, 2, 3, 4, 5, 6]
+  scheduledNotificationMessage: 'Verifie tes appareils NEXUS.',
+  scheduledNotificationDays: [0, 1, 2, 3, 4, 5, 6],
+  wledHost: '',
+  wledFavorites: [],
+  wledStrips: [],
+  wledGroups: []
 }
 
 export function resolveTheme(

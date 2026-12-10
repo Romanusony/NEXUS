@@ -169,7 +169,12 @@ export interface DevicePhoto {
 }
 
 export interface NexusApi {
-  wled: { setState: (input: { host: string; on?: boolean; brightness?: number; color?: string }) => Promise<Result<{ ok: boolean }>> }
+  wled: {
+    setState: (input: { host: string; on?: boolean; brightness?: number; color?: string }) => Promise<Result<{ ok: boolean }>>
+    getPresets: (input: { host: string }) => Promise<Result<{ presets: Array<{ id: number; name: string }> }>>
+    applyPreset: (input: { host: string; presetId: number }) => Promise<Result<{ ok: boolean }>>
+    discover: () => Promise<Result<Array<{ host: string; name: string; version: string | null }>>>
+  }
   widgets: {
     list: () => Promise<Result<FloatingWidgetRecord[]>>
     get: (id: string) => Promise<Result<FloatingWidgetRecord>>
@@ -192,6 +197,9 @@ export interface NexusApi {
   }
   clipboard: {
     writeText: (text: string) => Promise<Result<null>>
+  }
+  wifi: {
+    scan: () => Promise<Result<Array<{ ssid: string; signal: number | null; security: string | null }>>>
   }
   settings: {
     get: () => Promise<Result<Settings>>

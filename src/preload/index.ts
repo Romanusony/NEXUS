@@ -3,7 +3,12 @@ import { IPC_CHANNELS } from '@shared/constants/channels'
 import type { NexusApi } from '@shared/types/ipc'
 
 const api: NexusApi = {
-  wled: { setState: (input) => ipcRenderer.invoke(IPC_CHANNELS.WLED_SET_STATE, input) },
+  wled: {
+    setState: (input) => ipcRenderer.invoke(IPC_CHANNELS.WLED_SET_STATE, input),
+    getPresets: (input) => ipcRenderer.invoke(IPC_CHANNELS.WLED_GET_PRESETS, input),
+    applyPreset: (input) => ipcRenderer.invoke(IPC_CHANNELS.WLED_APPLY_PRESET, input),
+    discover: () => ipcRenderer.invoke(IPC_CHANNELS.WLED_DISCOVER)
+  },
   widgets: {
     list: () => ipcRenderer.invoke(IPC_CHANNELS.FLOATING_WIDGETS_LIST),
     get: (id) => ipcRenderer.invoke(IPC_CHANNELS.FLOATING_WIDGETS_GET, { id }),
@@ -24,6 +29,9 @@ const api: NexusApi = {
   },
   clipboard: {
     writeText: (text) => ipcRenderer.invoke(IPC_CHANNELS.CLIPBOARD_WRITE_TEXT, { text })
+  },
+  wifi: {
+    scan: () => ipcRenderer.invoke(IPC_CHANNELS.WIFI_SCAN)
   },
   settings: {
     get: () => ipcRenderer.invoke(IPC_CHANNELS.SETTINGS_GET),
