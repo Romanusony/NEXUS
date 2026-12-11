@@ -1,5 +1,6 @@
 ﻿import { useMemo, useState } from 'react'
 import { Copy, Download, Pencil, Plus, Trash2, Upload } from 'lucide-react'
+import { useI18n } from '../hooks/use-i18n'
 import type { ProjectTypeDefinition } from '@shared/schemas/project-type'
 import { PROJECT_ICONS } from '../lib/project-icons'
 import { useProjectStore } from '../store/project-store'
@@ -10,6 +11,7 @@ import { ConfirmDialog } from '../components/confirm-dialog'
 const BUILTIN_IDS = new Set(['weather-station', 'plant-watering', 'smart-light', 'energy-monitor', 'photo-frame', 'generic-sensor'])
 
 export function ProjectTypeManager(): React.JSX.Element {
+  const { t } = useI18n()
   const types = useProjectStore((s) => s.types)
   const duplicateType = useProjectStore((s) => s.duplicateType)
   const removeType = useProjectStore((s) => s.removeType)
@@ -44,18 +46,18 @@ export function ProjectTypeManager(): React.JSX.Element {
     <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h2 className="text-sm font-semibold">Types de projets</h2>
-          <p className="mt-1 text-xs text-muted">Modèles déclaratifs. Les types intégrés sont protégés mais duplicables.</p>
+          <h2 className="text-sm font-semibold">{t("projectType.titlePlural")}</h2>
+          <p className="mt-1 text-xs text-muted">{t('projectType.subtitleFull')}</p>
         </div>
         <div className="flex items-center gap-2">
           <Button variant="subtle" onClick={() => void run('import', async () => {
             const res = await importType()
             if (res.imported && res.type) { setNotice(`Type « ${res.type.name} » importé.`); await load(true) }
           })}>
-            <Upload size={14} /> Importer un type
+            <Upload size={14} /> {t('projectType.import')}
           </Button>
           <Button variant="primary" onClick={() => setCreating(true)}>
-            <Plus size={14} /> Nouveau type
+            <Plus size={14} /> {t('projectType.new')}
           </Button>
         </div>
       </div>
@@ -82,12 +84,12 @@ export function ProjectTypeManager(): React.JSX.Element {
                 </div>
               </div>
               <div className="mt-3 flex flex-wrap items-center gap-1 border-t border-border pt-2">
-                <button type="button" title="Dupliquer" aria-label={`Dupliquer ${type.name}`} disabled={busyId === type.id} onClick={() => void run(type.id, async () => { await duplicateType(type.id); setNotice(`Type « ${type.name} » dupliqué.`) })} className="rounded-lg p-2 text-muted hover:bg-raised hover:text-text disabled:opacity-50"><Copy size={14} /></button>
-                <button type="button" title="Exporter" aria-label={`Exporter ${type.name}`} disabled={busyId === type.id} onClick={() => void run(type.id, async () => { const r = await exportType(type.id); if (r.exported && r.path) setNotice(`Type exporté vers ${r.path}`) })} className="rounded-lg p-2 text-muted hover:bg-raised hover:text-text disabled:opacity-50"><Download size={14} /></button>
+                <button type="button" title={t('projectType.duplicate')} aria-label={`${t('projectType.duplicate')} ${type.name}`} disabled={busyId === type.id} onClick={() => void run(type.id, async () => { await duplicateType(type.id); setNotice(`Type « ${type.name} » dupliqué.`) })} className="rounded-lg p-2 text-muted hover:bg-raised hover:text-text disabled:opacity-50"><Copy size={14} /></button>
+                <button type="button" title={t('projects.export')} aria-label={`${t('projects.export')} ${type.name}`} disabled={busyId === type.id} onClick={() => void run(type.id, async () => { const r = await exportType(type.id); if (r.exported && r.path) setNotice(`Type exporté vers ${r.path}`) })} className="rounded-lg p-2 text-muted hover:bg-raised hover:text-text disabled:opacity-50"><Download size={14} /></button>
                 {!builtin ? (
                   <>
-                    <button type="button" title="Modifier" aria-label={`Modifier ${type.name}`} onClick={() => setEditing(type)} className="rounded-lg p-2 text-muted hover:bg-raised hover:text-text"><Pencil size={14} /></button>
-                    <button type="button" title="Supprimer" aria-label={`Supprimer ${type.name}`} onClick={() => setDeleting(type)} className="rounded-lg p-2 text-muted hover:bg-danger/10 hover:text-danger"><Trash2 size={14} /></button>
+                    <button type="button" title={t('common.edit')} aria-label={`${t('common.edit')} ${type.name}`} onClick={() => setEditing(type)} className="rounded-lg p-2 text-muted hover:bg-raised hover:text-text"><Pencil size={14} /></button>
+                    <button type="button" title={t('common.delete')} aria-label={`${t('common.delete')} ${type.name}`} onClick={() => setDeleting(type)} className="rounded-lg p-2 text-muted hover:bg-danger/10 hover:text-danger"><Trash2 size={14} /></button>
                   </>
                 ) : null}
               </div>
@@ -101,7 +103,7 @@ export function ProjectTypeManager(): React.JSX.Element {
 
       <ConfirmDialog
         open={deleting !== null}
-        title="Supprimer ce type ?"
+        title={t('projectType.deleteTitle')}
         description={deleting ? `Le type « ${deleting.name} » sera supprimé. Les projets existants qui l'utilisent bloqueront la suppression.` : ''}
         onClose={() => setDeleting(null)}
         onConfirm={async () => {

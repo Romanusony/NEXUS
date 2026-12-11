@@ -1,5 +1,7 @@
 import { useEffect, type ReactNode } from 'react'
 import { X } from 'lucide-react'
+import { t } from '../i18n'
+import { useSettingsStore } from '../store/settings-store'
 
 const sizes = {
   sm: 'max-w-md',
@@ -39,6 +41,7 @@ export function Modal({
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [open, onClose])
 
+  const lang = useSettingsStore((s) => s.settings?.language ?? 'fr')
   if (!open) {
     return null
   }
@@ -65,7 +68,7 @@ export function Modal({
           </div>
           <button
             type="button"
-            aria-label="Fermer"
+            aria-label={t(lang,'common.close')}
             onClick={onClose}
             className="rounded-lg p-1.5 text-muted transition-colors hover:bg-raised hover:text-text"
           >

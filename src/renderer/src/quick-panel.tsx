@@ -7,8 +7,10 @@ import { Badge, Button, Card } from './components/ui'
 import { DEVICE_STATUS_LABELS, DEVICE_STATUS_TONES } from './lib/device-status'
 import { errorMessage } from './lib/api'
 import './styles.css'
+import { useI18n } from './hooks/use-i18n'
 
 function QuickPanelApp(): React.JSX.Element {
+  const { t } = useI18n()
   const [devices, setDevices] = useState<DeviceRecord[]>([])
   const [diagnostics, setDiagnostics] = useState<DiagnosticsInfo | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -41,7 +43,7 @@ function QuickPanelApp(): React.JSX.Element {
       <header className="flex items-center justify-between px-1 pb-3">
         <div>
           <p className="text-sm font-semibold">NEXUS</p>
-          <p className="text-[11px] text-muted">Panneau rapide</p>
+          <p className="text-[11px] text-muted">{t('quickPanel.title')}</p>
         </div>
         <Badge tone={diagnostics?.mqttStatus === 'connected' ? 'success' : 'neutral'}>
           <RadioTower size={12} /> {diagnostics?.mqttStatus ?? '…'}
@@ -50,7 +52,7 @@ function QuickPanelApp(): React.JSX.Element {
       {error ? <p className="mb-2 text-xs text-danger">{error}</p> : null}
       <div className="min-h-0 flex-1 space-y-2 overflow-auto">
         {devices.length === 0 ? (
-          <Card className="p-4 text-center text-xs text-muted">Aucun appareil détecté.</Card>
+          <Card className="p-4 text-center text-xs text-muted">{t('quickPanel.empty')}</Card>
         ) : (
           devices.map((device) => (
             <Card key={device.id} className="flex items-center justify-between gap-2 px-3 py-2.5">

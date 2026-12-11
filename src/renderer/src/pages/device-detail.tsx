@@ -33,6 +33,7 @@ import {
   telemetryValues
 } from '../lib/telemetry'
 import { useDeviceStore } from '../store/device-store'
+import { useI18n } from '../hooks/use-i18n'
 
 const SLIDE_INTERVALS = [3, 5, 10, 15, 30, 60] as const
 
@@ -59,6 +60,7 @@ function InfoRow({ label, value }: { label: string; value: string }): React.JSX.
 }
 
 export function DeviceDetailPage(): React.JSX.Element {
+  const { t } = useI18n()
   const { id = '' } = useParams()
   const navigate = useNavigate()
 
@@ -132,7 +134,7 @@ export function DeviceDetailPage(): React.JSX.Element {
         <Card>
           <EmptyState
             icon={AlertTriangle}
-            title="Impossible de charger l’appareil"
+            title={t('device.loadErrorTitle')}
             description={devicesError}
             action={
               <Button variant="primary" onClick={() => void loadDevices(true)}>
@@ -156,12 +158,12 @@ export function DeviceDetailPage(): React.JSX.Element {
       <Card>
         <EmptyState
           icon={Cpu}
-          title="Appareil introuvable"
-          description="Cet appareil n’existe plus ou a été supprimé. Reviens à la liste des appareils pour continuer."
+          title={t('device.notFoundTitle')}
+          description={t('device.notFoundDesc')}
           action={
             <Button variant="primary" onClick={() => navigate('/devices')}>
               <ArrowLeft size={15} />
-              Retour aux appareils
+              {t('devices.backToList')}
             </Button>
           }
         />
@@ -226,7 +228,7 @@ export function DeviceDetailPage(): React.JSX.Element {
       setConfig(result.data)
       setDraft(JSON.stringify(result.data.settings, null, 2))
       setNotice(
-        `Configuration ${result.data.revision} publiée. En attente de confirmation de l’appareil.`
+        `{t('device.config')} ${result.data.revision} publiée. En attente de confirmation de l’appareil.`
       )
     } catch (cause) {
       setConfigError(cause instanceof Error ? cause.message : 'La configuration MQTT est invalide.')
@@ -281,7 +283,7 @@ export function DeviceDetailPage(): React.JSX.Element {
             </Badge>
             <Button variant="subtle" onClick={() => setEditOpen(true)}>
               <Pencil size={15} />
-              Modifier
+              {t('common.edit')}
             </Button>
           </div>
         }
@@ -292,7 +294,7 @@ export function DeviceDetailPage(): React.JSX.Element {
           <span>{error}</span>
           <button
             type="button"
-            aria-label="Fermer le message"
+            aria-label={t('common.close')}
             onClick={() => setError(null)}
             className="shrink-0 rounded p-0.5 hover:bg-danger/10"
           >
@@ -306,7 +308,7 @@ export function DeviceDetailPage(): React.JSX.Element {
           <span>{notice}</span>
           <button
             type="button"
-            aria-label="Fermer le message"
+            aria-label={t('common.close')}
             onClick={() => setNotice(null)}
             className="shrink-0 rounded p-0.5 hover:bg-success/10"
           >
@@ -317,29 +319,29 @@ export function DeviceDetailPage(): React.JSX.Element {
 
       <Card>
         <CardHeader
-          title="Informations de l’appareil"
-          description="Identité MQTT, réseau et dernières métadonnées reçues."
+          title={t('device.infoTitle')}
+          description={t('device.infoDesc')}
         />
         <div className="grid gap-2 px-5 py-4 sm:grid-cols-2 lg:grid-cols-3">
-          <InfoRow label="Identifiant MQTT (clientId)" value={device.mqttClientId} />
-          <InfoRow label="Projet" value={device.projectName ?? 'Non associé'} />
-          <InfoRow label="Adresse IP" value={device.ip ?? 'Inconnue'} />
-          <InfoRow label="Adresse MAC" value={device.mac ?? 'Inconnue'} />
+          <InfoRow label={t('device.id')} value={device.mqttClientId} />
+          <InfoRow label={t('device.project')} value={device.projectName ?? 'Non associé'} />
+          <InfoRow label={t('device.ip')} value={device.ip ?? t('common.unknown')} />
+          <InfoRow label={t('device.mac')} value={device.mac ?? t('common.unknown')} />
           <InfoRow
-            label="Modèle"
-            value={device.model ?? (typeof state.model === 'string' ? state.model : 'Inconnu')}
+            label={t('device.model')}
+            value={device.model ?? (typeof state.model === 'string' ? state.model : t('common.unknown'))}
           />
           <InfoRow
-            label="Micrologiciel"
-            value={device.firmware ?? (typeof state.fw === 'string' ? state.fw : 'Inconnu')}
+            label={t('device.firmware')}
+            value={device.firmware ?? (typeof state.fw === 'string' ? state.fw : t('common.unknown'))}
           />
-          <InfoRow label="Signal Wi-Fi" value={rssi === null ? '—' : `${rssi} dBm`} />
+          <InfoRow label={t('device.rssi')} value={rssi === null ? '—' : `${rssi} dBm`} />
           <InfoRow
-            label="Temps de fonctionnement"
+            label={t('device.uptime')}
             value={uptime === null ? '—' : formatUptime(uptime)}
           />
           <InfoRow
-            label="Dernière communication"
+            label={t('device.lastSeen')}
             value={device.lastSeenAt ? formatRelativeTime(device.lastSeenAt) : 'Aucune'}
           />
         </div>
@@ -347,8 +349,8 @@ export function DeviceDetailPage(): React.JSX.Element {
 
       <Card>
         <CardHeader
-          title="Mesures en direct"
-          description="Dernières valeurs reçues par MQTT pour cet appareil."
+          title={t('device.liveTitle')}
+          description={t('device.liveDesc')}
         />
         <div className="px-5 py-4">
           {metrics.length === 0 ? (
@@ -380,8 +382,8 @@ export function DeviceDetailPage(): React.JSX.Element {
 
       <Card>
         <CardHeader
-          title="Commandes"
-          description="Actions immédiates annoncées par l’appareil. Chaque commande attend un acquittement MQTT."
+          title={t('device.commandsTitle')}
+          description={t('device.commandsDesc')}
         />
         <div className="space-y-3 px-5 py-4">
           {commands.length === 0 ? (
@@ -470,8 +472,8 @@ export function DeviceDetailPage(): React.JSX.Element {
 
       <Card>
         <CardHeader
-          title="Configuration persistante"
-          description="Paramètres enregistrés sur l’appareil et confirmés sur nexus/v1/<id>/config/state."
+          title={t('device.configTitle')}
+          description={t('device.configDesc')}
           action={
             <Badge tone={config?.inSync ? 'success' : 'neutral'}>
               {config?.inSync
@@ -521,7 +523,7 @@ export function DeviceDetailPage(): React.JSX.Element {
               </label>
               <div className="rounded-md border border-border bg-base px-2.5">
                 <Toggle
-                  label="Diaporama actif"
+                  label={t('device.slideshow')}
                   checked={slideshow}
                   onChange={(next) => updateConfigField('slideshow_enabled', next)}
                 />
@@ -531,10 +533,10 @@ export function DeviceDetailPage(): React.JSX.Element {
 
           <details className="rounded-lg border border-border bg-raised/20 px-3 py-2">
             <summary className="cursor-pointer text-[11px] font-medium text-muted">
-              Configuration JSON avancée
+              {t('device.config')} JSON avancée
             </summary>
             <textarea
-              aria-label={`Configuration MQTT de ${device.name}`}
+              aria-label={`{t('device.config')} MQTT de ${device.name}`}
               className="mt-2 min-h-28 w-full rounded-md border border-border bg-base px-3 py-2 font-mono text-xs text-primary outline-none focus:border-accent"
               spellCheck={false}
               value={draft ?? '{}'}
@@ -554,8 +556,8 @@ export function DeviceDetailPage(): React.JSX.Element {
       {isPhotoFrame ? (
         <Card>
           <CardHeader
-            title="Photos de la carte SD"
-            description="Aperçu, téléchargement, envoi et suppression des images, directement depuis NEXUS."
+            title={t('device.filesTitle')}
+            description={t('device.filesDesc')}
           />
           <div className="px-5 py-4">
             <DevicePhotoManager key={device.id} device={device} />
@@ -565,19 +567,19 @@ export function DeviceDetailPage(): React.JSX.Element {
 
       <Card>
         <CardHeader
-          title="Historique des mesures"
-          description="Relevés conservés dans la base locale SQLite."
+          title={t('device.historyTitle')}
+          description={t('device.historyDesc')}
           action={
             <div className="flex items-center gap-2">
               <select
-                aria-label="Période de l’historique"
+                aria-label={t('device.historyRange')}
                 value={historyRange}
                 onChange={(event) => setHistoryRange(Number(event.target.value) as 6 | 24 | 168)}
                 className="rounded-lg border border-border bg-bg px-2.5 py-1.5 text-xs text-primary outline-none focus:border-accent"
               >
-                <option value={6}>6 heures</option>
-                <option value={24}>24 heures</option>
-                <option value={168}>7 jours</option>
+                <option value={6}>{t('history.6h')}</option>
+                <option value={24}>{t('history.24h')}</option>
+                <option value={168}>{t('history.7d')}</option>
               </select>
               <Button
                 variant="subtle"
@@ -594,7 +596,7 @@ export function DeviceDetailPage(): React.JSX.Element {
         />
         <div className="px-5 py-4">
           {historyKeys.length === 0 ? (
-            <p className="text-xs text-muted">Aucune métrique connue pour cet appareil.</p>
+            <p className="text-xs text-muted">{t('device.noMetrics')}</p>
           ) : (
             <div className="grid gap-3 lg:grid-cols-2">
               {historyKeys.map((key) => {
@@ -617,7 +619,7 @@ export function DeviceDetailPage(): React.JSX.Element {
 
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-danger/30 bg-danger/5 px-5 py-4">
         <div>
-          <p className="text-sm font-medium">Supprimer cet appareil</p>
+          <p className="text-sm font-medium">{t('common.delete')} cet appareil</p>
           <p className="mt-0.5 text-xs text-muted">
             L’appareil sera retiré de NEXUS. Le matériel et sa carte SD ne sont pas modifiés.
           </p>
@@ -628,7 +630,7 @@ export function DeviceDetailPage(): React.JSX.Element {
           onClick={() => setDeleting(true)}
         >
           <Trash2 size={15} />
-          Supprimer l’appareil
+          {t('common.delete')} l’appareil
         </Button>
       </div>
 
@@ -646,7 +648,7 @@ export function DeviceDetailPage(): React.JSX.Element {
 
       <ConfirmDialog
         open={deleting}
-        title="Supprimer cet appareil ?"
+        title={t('device.deleteTitle')}
         description={`L’appareil « ${device.name} » (${device.mqttClientId}) sera définitivement supprimé de NEXUS.`}
         onClose={() => setDeleting(false)}
         onConfirm={async () => {

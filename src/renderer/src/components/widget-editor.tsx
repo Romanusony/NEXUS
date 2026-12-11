@@ -1,4 +1,5 @@
 import { useMemo, useState, type ReactNode } from 'react'
+import { useI18n } from '../hooks/use-i18n'
 import { Check, Eye, Palette, SlidersHorizontal, X } from 'lucide-react'
 import {
   dashboardWidgetConfigSchema,
@@ -64,6 +65,7 @@ export function WidgetEditor({
   onClose,
   onSubmit
 }: WidgetEditorProps): React.JSX.Element {
+  const { t } = useI18n()
   const settings = useSettingsStore((state) => state.settings)
   const wledStrips = settings?.wledStrips ?? []
   const wledGroups = settings?.wledGroups ?? []
@@ -148,7 +150,7 @@ export function WidgetEditor({
       open
       onClose={onClose}
       title={mode === 'add' ? 'Ajouter un widget' : 'Modifier le widget'}
-      description="Compose un widget déclaratif : aucune ligne de code et aucun JavaScript utilisateur."
+      description={t('widgetEditor.desc')}
       size="lg"
       footer={
         <>
@@ -170,7 +172,7 @@ export function WidgetEditor({
       <div className="space-y-5">
         {mode === 'add' ? (
           <section className="space-y-2">
-            <p className="text-[11px] font-medium tracking-wide text-muted uppercase">Type de widget</p>
+            <p className="text-[11px] font-medium tracking-wide text-muted uppercase">{t("widgetEditor.type")}</p>
             <div className="grid gap-2 sm:grid-cols-2">
               {WIDGET_LIST.map((entry) => {
                 const Icon = entry.icon
@@ -200,7 +202,7 @@ export function WidgetEditor({
             </div>
           </section>
         ) : (
-          <Field label="Type de widget" hint="Changer de type réinitialise les champs spécifiques.">
+          <Field label={t('widgetEditor.type')} hint="Changer de type réinitialise les champs spécifiques.">
             <select
               className={inputClass}
               value={type}
@@ -254,13 +256,13 @@ export function WidgetEditor({
                   ) : null}
 
                   {supportsInternal && config.source === 'internal' ? (
-                    <Field label="Valeur interne">
+                    <Field label={t('widgetEditor.internalKey')}>
                       <select
                         className={inputClass}
                         value={config.internalKey ?? ''}
                         onChange={(event) => setField('internalKey', event.target.value)}
                       >
-                        <option value="">Sélectionner…</option>
+                        <option value="">{t('widgetEditor.select')}</option>
                         {INTERNAL_VALUE_OPTIONS.map((option) => (
                           <option key={option.key} value={option.key}>
                             {option.label}
@@ -270,13 +272,13 @@ export function WidgetEditor({
                     </Field>
                   ) : (
                     <>
-                      <Field label="Appareil">
+                      <Field label={t('deviceForm.project') ? t('dashboard.project').replace('Projet associ?','Appareil').replace('Linked project','Device').replace('Proyecto asociado','Dispositivo').replace('Verkn?pftes Projekt','Ger?t').replace('Progetto associato','Dispositivo').replace('Projeto associado','Dispositivo') : 'Device'}>
                         <select
                           className={inputClass}
                           value={config.deviceId ?? ''}
                           onChange={(event) => changeDevice(event.target.value)}
                         >
-                          <option value="">Sélectionner…</option>
+                          <option value="">{t('widgetEditor.select')}</option>
                           {devices.map((entry) => (
                             <option key={entry.id} value={entry.id}>
                               {entry.name}
@@ -284,13 +286,13 @@ export function WidgetEditor({
                           ))}
                         </select>
                       </Field>
-                      <Field label="Métrique">
+                      <Field label={t('alerts.metric')}>
                         <select
                           className={inputClass}
                           value={config.metricKey ?? ''}
                           onChange={(event) => setField('metricKey', event.target.value)}
                         >
-                          <option value="">Sélectionner…</option>
+                          <option value="">{t('widgetEditor.select')}</option>
                           {metricOptions.map((option) => (
                             <option key={option.key} value={option.key}>
                               {option.label}
@@ -306,13 +308,13 @@ export function WidgetEditor({
 
               {definition.dataSource === 'device-table' ? (
                 <>
-                  <Field label="Appareil">
+                  <Field label={t('deviceForm.project') ? t('dashboard.project').replace('Projet associ?','Appareil').replace('Linked project','Device').replace('Proyecto asociado','Dispositivo').replace('Verkn?pftes Projekt','Ger?t').replace('Progetto associato','Dispositivo').replace('Projeto associado','Dispositivo') : 'Device'}>
                     <select
                       className={inputClass}
                       value={config.deviceId ?? ''}
                       onChange={(event) => changeDevice(event.target.value)}
                     >
-                      <option value="">Sélectionner…</option>
+                      <option value="">{t('widgetEditor.select')}</option>
                       {devices.map((entry) => (
                         <option key={entry.id} value={entry.id}>
                           {entry.name}
@@ -356,13 +358,13 @@ export function WidgetEditor({
 
               {definition.dataSource === 'device-command' ? (
                 <>
-                  <Field label="Appareil">
+                  <Field label={t('deviceForm.project') ? t('dashboard.project').replace('Projet associ?','Appareil').replace('Linked project','Device').replace('Proyecto asociado','Dispositivo').replace('Verkn?pftes Projekt','Ger?t').replace('Progetto associato','Dispositivo').replace('Projeto associado','Dispositivo') : 'Device'}>
                     <select
                       className={inputClass}
                       value={config.deviceId ?? ''}
                       onChange={(event) => changeDevice(event.target.value)}
                     >
-                      <option value="">Sélectionner…</option>
+                      <option value="">{t('widgetEditor.select')}</option>
                       {devices.map((entry) => (
                         <option key={entry.id} value={entry.id}>
                           {entry.name}
@@ -371,7 +373,7 @@ export function WidgetEditor({
                     </select>
                   </Field>
                   <Field
-                    label="Commande"
+                    label={t('widgetEditor.command')}
                     hint={
                       device && commandOptions.length === 0
                         ? 'Cet appareil n’annonce encore aucune commande.'
@@ -383,7 +385,7 @@ export function WidgetEditor({
                       value={config.command ?? ''}
                       onChange={(event) => setField('command', event.target.value)}
                     >
-                      <option value="">Sélectionner…</option>
+                      <option value="">{t('widgetEditor.select')}</option>
                       {commandOptions.map((command) => (
                         <option key={command.key} value={command.key}>
                           {command.label}
@@ -392,14 +394,14 @@ export function WidgetEditor({
                     </select>
                   </Field>
                   {commandDefinition?.kind === 'boolean' ? (
-                    <Field label="Valeur envoyée">
+                    <Field label={t('widgetEditor.sentValue')}>
                       <select
                         className={inputClass}
                         value={String(config.commandValue ?? false)}
                         onChange={(event) => setField('commandValue', event.target.value === 'true')}
                       >
-                        <option value="true">true (activer)</option>
-                        <option value="false">false (désactiver)</option>
+                        <option value="true">{t("widgetEditor.valueTrue")}</option>
+                        <option value="false">{t('widgetEditor.valueFalse')}</option>
                       </select>
                     </Field>
                   ) : null}
@@ -414,8 +416,8 @@ export function WidgetEditor({
                     </Field>
                   ) : null}
                   <Toggle
-                    label="Demander confirmation"
-                    description="Une boîte de dialogue précède l’envoi de la commande."
+                    label={t('widgetEditor.confirm')}
+                    description={t('widgetEditor.confirmDesc')}
                     checked={config.confirm !== false}
                     onChange={(checked) => setField('confirm', checked)}
                   />
@@ -423,7 +425,7 @@ export function WidgetEditor({
               ) : null}
 
               {definition.dataSource === 'wled' ? (
-                <Field label="Bandeau ou groupe WLED">
+                <Field label={t('widgetEditor.wledTarget')}>
                   <select
                     className={inputClass}
                     value={config.wledTargetType && config.wledTargetId
@@ -445,7 +447,7 @@ export function WidgetEditor({
                       })
                     }}
                   >
-                    <option value="">Sélectionner…</option>
+                    <option value="">{t('widgetEditor.select')}</option>
                     {wledStrips.map((strip) => (
                       <option key={`strip:${strip.id}`} value={`strip:${strip.id}`}>
                         Bandeau · {strip.name}
@@ -458,7 +460,7 @@ export function WidgetEditor({
                     ))}
                   </select>
                   {wledStrips.length === 0 ? (
-                    <span className="text-[10px] text-warning">Ajoute d’abord un bandeau dans la page WLED.</span>
+                    <span className="text-[10px] text-warning">{t('widgetEditor.noWled')}</span>
                   ) : null}
                 </Field>
               ) : null}
@@ -466,7 +468,7 @@ export function WidgetEditor({
               {definition.dataSource === 'image' ? (
                 <>
                   <Field
-                    label="URL de l’image"
+                    label={t('widgetEditor.imageUrl')}
                     hint="http(s) uniquement. Les fichiers locaux et data: sont refusés."
                   >
                     <input
@@ -478,13 +480,13 @@ export function WidgetEditor({
                       onChange={(event) => setField('imageUrl', event.target.value)}
                     />
                   </Field>
-                  <Field label="Légende (optionnel)">
+                  <Field label={t('widgetEditor.caption')}>
                     <input
                       type="text"
                       className={inputClass}
                       value={config.caption ?? ''}
                       maxLength={120}
-                      placeholder="Vue du salon"
+                      placeholder={t('widgetEditor.captionPh')}
                       onChange={(event) => setField('caption', event.target.value)}
                     />
                   </Field>
@@ -502,19 +504,19 @@ export function WidgetEditor({
               <p className="flex items-center gap-1.5 text-[11px] font-medium tracking-wide text-muted uppercase">
                 <Eye size={12} /> Affichage
               </p>
-              <Field label="Titre personnalisé (optionnel)">
+              <Field label={t('widgetEditor.customTitle')}>
                 <input
                   type="text"
                   className={inputClass}
                   value={config.title ?? ''}
                   maxLength={80}
-                  placeholder="Titre du widget"
+                  placeholder={t('widgetEditor.customTitlePh')}
                   onChange={(event) => setField('title', event.target.value)}
                 />
               </Field>
               {['metric', 'gauge', 'indicator', 'telemetry-chart'].includes(type) ? (
                 <div className="grid grid-cols-2 gap-3">
-                  <Field label="Décimales">
+                  <Field label={t('widgetEditor.decimals')}>
                     <input
                       type="number"
                       min={0}
@@ -534,7 +536,7 @@ export function WidgetEditor({
                       }
                     />
                   </Field>
-                  <Field label="Unité (optionnel)">
+                  <Field label={t('widgetEditor.unit')}>
                     <input
                       type="text"
                       className={inputClass}
@@ -549,7 +551,7 @@ export function WidgetEditor({
                 </div>
               ) : null}
               {type !== 'image' ? (
-                <Field label="Densité">
+                <Field label={t('widgetEditor.density')}>
                   <select
                     className={inputClass}
                     value={config.variant ?? 'default'}
@@ -557,8 +559,8 @@ export function WidgetEditor({
                       setField('variant', event.target.value === 'compact' ? 'compact' : undefined)
                     }
                   >
-                    <option value="default">Normale</option>
-                    <option value="compact">Compacte</option>
+                    <option value="default">{t("widgetEditor.densityNormal")}</option>
+                    <option value="compact">{t("widgetEditor.densityCompact")}</option>
                   </select>
                 </Field>
               ) : null}
@@ -596,7 +598,7 @@ export function WidgetEditor({
 
                 {['metric', 'gauge', 'indicator'].includes(type) ? (
                   <div className="grid grid-cols-2 gap-3">
-                    <Field label="Sens des seuils">
+                    <Field label={t('widgetEditor.thresholdDir')}>
                       <select
                         className={inputClass}
                         value={config.direction ?? 'above'}
@@ -607,17 +609,17 @@ export function WidgetEditor({
                           )
                         }
                       >
-                        <option value="above">Alerte au-dessus</option>
-                        <option value="below">Alerte en dessous</option>
+                        <option value="above">{t("widgetEditor.alertAbove")}</option>
+                        <option value="below">{t("widgetEditor.alertBelow")}</option>
                       </select>
                     </Field>
                     <div />
-                    <Field label="Seuil d’avertissement">
+                    <Field label={t('widgetEditor.warnThreshold')}>
                       <input
                         type="number"
                         className={inputClass}
                         value={config.warning ?? ''}
-                        placeholder="aucun"
+                        placeholder={t('common.none')}
                         onChange={(event) =>
                           setField(
                             'warning',
@@ -626,12 +628,12 @@ export function WidgetEditor({
                         }
                       />
                     </Field>
-                    <Field label="Seuil de danger">
+                    <Field label={t('widgetEditor.dangerThreshold')}>
                       <input
                         type="number"
                         className={inputClass}
                         value={config.danger ?? ''}
-                        placeholder="aucun"
+                        placeholder={t('common.none')}
                         onChange={(event) =>
                           setField(
                             'danger',
@@ -645,7 +647,7 @@ export function WidgetEditor({
 
                 {type === 'gauge' ? (
                   <div className="grid grid-cols-2 gap-3">
-                    <Field label="Minimum">
+                    <Field label={t('chart.min')}>
                       <input
                         type="number"
                         className={inputClass}
@@ -658,7 +660,7 @@ export function WidgetEditor({
                         }
                       />
                     </Field>
-                    <Field label="Maximum">
+                    <Field label={t('chart.max')}>
                       <input
                         type="number"
                         className={inputClass}
@@ -678,7 +680,7 @@ export function WidgetEditor({
           </div>
 
           <div className="space-y-2">
-            <p className="text-[11px] font-medium tracking-wide text-muted uppercase">Aperçu en direct</p>
+            <p className="text-[11px] font-medium tracking-wide text-muted uppercase">{t('widgetEditor.livePreview')}</p>
             <Card className="h-52 overflow-hidden p-2">
               <div className="h-full">
                 <Preview config={previewConfig} devices={devices} diagnostics={diagnostics} />
@@ -693,7 +695,7 @@ export function WidgetEditor({
 
         {validation.errors.length > 0 ? (
           <div className="rounded-lg border border-warning/30 bg-warning/10 px-3 py-2 text-xs text-warning">
-            <p className="font-medium">Le widget n’est pas encore valide :</p>
+            <p className="font-medium">{t('widgetEditor.invalid')}</p>
             <ul className="mt-1 list-inside list-disc">
               {validation.errors.map((message) => (
                 <li key={message}>{message}</li>
@@ -705,7 +707,7 @@ export function WidgetEditor({
         {error ? (
           <div className="flex items-start justify-between gap-2 rounded-lg border border-danger/30 bg-danger/10 px-3 py-2 text-xs text-danger">
             <span>{error}</span>
-            <button type="button" aria-label="Fermer" onClick={() => setError(null)}>
+            <button type="button" aria-label={t('common.close')} onClick={() => setError(null)}>
               <X size={13} />
             </button>
           </div>

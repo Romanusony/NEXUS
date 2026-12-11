@@ -1,4 +1,5 @@
-﻿import { memo, useEffect, useState } from 'react'
+import { memo, useEffect, useState } from 'react'
+import { useI18n } from '../hooks/use-i18n'
 import {
   Activity,
   Cpu,
@@ -140,6 +141,7 @@ function sameChartProps(previous: WidgetRenderProps, next: WidgetRenderProps): b
 export const StatDevicesWidget = memo(function StatDevicesWidget({
   devices
 }: WidgetRenderProps): React.JSX.Element {
+  const { t } = useI18n()
   const online = devices.filter((device) => device.status === 'online').length
   return (
     <Card className="flex h-full items-center gap-3 p-4">
@@ -147,9 +149,9 @@ export const StatDevicesWidget = memo(function StatDevicesWidget({
         <Cpu size={19} />
       </span>
       <div className="min-w-0">
-        <p className="dashboard-widget-label tracking-wide text-muted uppercase">Appareils</p>
+        <p className="dashboard-widget-label tracking-wide text-muted uppercase">{t("nav.devices")}</p>
         <p className="dashboard-widget-value font-semibold">{devices.length}</p>
-        <p className="dashboard-widget-secondary text-muted">{online} en ligne</p>
+        <p className="dashboard-widget-secondary text-muted">{t('dashboard.devicesOnline').replace('{count}', String(online))}</p>
       </div>
     </Card>
   )
@@ -158,6 +160,7 @@ export const StatDevicesWidget = memo(function StatDevicesWidget({
 export const StatMqttWidget = memo(function StatMqttWidget({
   diagnostics
 }: WidgetRenderProps): React.JSX.Element {
+  const { t } = useI18n()
   const status = diagnostics?.mqttStatus ?? 'not-configured'
   const tone =
     status === 'connected' ? 'success' : status === 'error' ? 'danger' : 'warning'
@@ -167,12 +170,12 @@ export const StatMqttWidget = memo(function StatMqttWidget({
         <RadioTower size={19} />
       </span>
       <div>
-        <p className="dashboard-widget-label tracking-wide text-muted uppercase">Broker MQTT</p>
+        <p className="dashboard-widget-label tracking-wide text-muted uppercase">MQTT</p>
         <div className="mt-1">
           <span className="dashboard-widget-scaled-control"><Badge tone={tone}>{MQTT_STATUS_LABELS[status] ?? status}</Badge></span>
         </div>
         <p className="dashboard-widget-secondary mt-1 text-muted">
-          {diagnostics?.mqtt.receivedMessages ?? 0} messages recus
+          {diagnostics?.mqtt.receivedMessages ?? 0} {t('dashboard.mqttMessages')}
         </p>
       </div>
     </Card>
@@ -182,15 +185,16 @@ export const StatMqttWidget = memo(function StatMqttWidget({
 export const DeviceStatusWidget = memo(function DeviceStatusWidget({
   devices
 }: WidgetRenderProps): React.JSX.Element {
+  const { t } = useI18n()
   return (
     <Card className="flex h-full flex-col overflow-hidden">
       <div className="border-b border-border px-4 py-3">
-        <p className="dashboard-widget-text font-medium">Appareils en direct</p>
-        <p className="dashboard-widget-small text-muted">Etat et derniere communication</p>
+        <p className="dashboard-widget-text font-medium">{t("device.live")}</p>
+        <p className="dashboard-widget-small text-muted">{t("dashboard.liveDesc")}</p>
       </div>
       <div className="min-h-0 flex-1 overflow-auto">
         {devices.length === 0 ? (
-          <p className="dashboard-widget-text px-4 py-6 text-center text-muted">Aucun appareil detecte.</p>
+          <p className="dashboard-widget-text px-4 py-6 text-center text-muted">{t("devices.empty")}</p>
         ) : (
           <ul className="divide-y divide-border">
             {devices.slice(0, 12).map((device) => (
@@ -393,6 +397,7 @@ function sameTableProps(previous: WidgetRenderProps, next: WidgetRenderProps): b
 }
 
 function TableWidgetView(props: WidgetRenderProps): React.JSX.Element {
+  const { t } = useI18n()
   const device = props.devices.find((entry) => entry.id === props.config.deviceId)
   const rows = device ? deviceMetricValues(device) : []
   const selected = props.config.metrics?.length
@@ -401,20 +406,20 @@ function TableWidgetView(props: WidgetRenderProps): React.JSX.Element {
   return (
     <Card className="flex h-full flex-col overflow-hidden">
       <div className="border-b border-border px-4 py-3">
-        <p className="dashboard-widget-text truncate font-medium">{props.config.title || 'Tableau des mesures'}</p>
+        <p className="dashboard-widget-text truncate font-medium">{props.config.title || t('dashboard.metricsTable')}</p>
         <p className="dashboard-widget-small truncate text-muted">
           {device?.name ?? 'Aucun appareil sélectionné'}
         </p>
       </div>
       <div className="min-h-0 flex-1 overflow-auto">
         {selected.length === 0 ? (
-          <p className="dashboard-widget-text px-4 py-6 text-center text-muted">Aucune mesure disponible.</p>
+          <p className="dashboard-widget-text px-4 py-6 text-center text-muted">{t("device.noMetrics")}</p>
         ) : (
           <table className="dashboard-widget-text w-full text-left">
             <thead className="dashboard-widget-small tracking-wide text-muted uppercase">
               <tr>
-                <th className="px-4 py-2 font-medium">Mesure</th>
-                <th className="px-4 py-2 text-right font-medium">Valeur</th>
+                <th className="px-4 py-2 font-medium">{t("alerts.metric")}</th>
+                <th className="px-4 py-2 text-right font-medium">{t("alerts.value")}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
@@ -442,14 +447,15 @@ export const TableWidget = memo(TableWidgetView, sameTableProps)
 export const ImageWidget = memo(function ImageWidget({
   config
 }: WidgetRenderProps): React.JSX.Element {
+  const { t } = useI18n()
   const url = safeImageUrl(config.imageUrl)
   const caption = config.caption || config.title
   if (!url) {
     return (
       <Card className="flex h-full flex-col items-center justify-center gap-2 p-4 text-center">
         <ImageOff size={20} className="text-muted" />
-        <p className="dashboard-widget-text text-muted">Image invalide ou non renseignée.</p>
-        <p className="dashboard-widget-small text-muted">Seules les URL http(s) sont acceptées.</p>
+        <p className="dashboard-widget-text text-muted">{t('widgetEditor.invalidImage')}</p>
+        <p className="dashboard-widget-small text-muted">{t('widgetEditor.httpOnly')}</p>
       </Card>
     )
   }
@@ -475,6 +481,7 @@ export const CommandWidget = memo(function CommandWidget({
   config,
   devices
 }: WidgetRenderProps): React.JSX.Element {
+  const { t } = useI18n()
   const device = devices.find((entry) => entry.id === config.deviceId)
   const commands = device ? deviceCommands(device) : []
   const definition = commands.find((command) => command.key === config.command)
@@ -511,7 +518,7 @@ export const CommandWidget = memo(function CommandWidget({
       if (!result.ok) throw new Error(result.error.message)
       setFeedback(
         result.data.ok
-          ? { tone: 'success', message: 'Commande acquittée par l’appareil.' }
+          ? { tone: 'success', message: t('widget.commandAck') }
           : {
               tone: 'danger',
               message: `Commande refusée : ${result.data.error ?? 'erreur de l’appareil'}`
@@ -556,9 +563,9 @@ export const CommandWidget = memo(function CommandWidget({
       ) : null}
       <ConfirmDialog
         open={confirmOpen}
-        title={`Envoyer « ${label} » ?`}
-        description={`La commande sera publiée vers ${device?.name ?? 'l’appareil'} et attend un acquittement MQTT.`}
-        confirmLabel="Envoyer"
+        title={`{t('common.send') ?? t('wled.applyAll')} « ${label} » ?`}
+        description={t('widget.commandConfirm').replace('{device}', device?.name ?? t('widget.theDevice'))}
+        confirmLabel={t('common.send')}
         onClose={() => setConfirmOpen(false)}
         onConfirm={send}
       />
@@ -567,6 +574,7 @@ export const CommandWidget = memo(function CommandWidget({
 }, sameCommandProps)
 
 export function WledControlWidget({ config, wledStrips = [], wledGroups = [] }: WidgetRenderProps): React.JSX.Element {
+  const { t } = useI18n()
   const [color, setColor] = useState('#22d3ee')
   const [brightness, setBrightness] = useState(180)
   const [busy, setBusy] = useState(false)
@@ -617,13 +625,13 @@ export function WledControlWidget({ config, wledStrips = [], wledGroups = [] }: 
       </div>
       <div className="flex flex-wrap items-end gap-3">
         <label className="dashboard-widget-small text-muted">Couleur
-          <input aria-label="Couleur WLED" type="color" value={color} onChange={(event) => setColor(event.target.value)} className="ml-2 h-7 w-10 align-middle" />
+          <input aria-label={t('wled.color')} type="color" value={color} onChange={(event) => setColor(event.target.value)} className="ml-2 h-7 w-10 align-middle" />
         </label>
-        <Button className="dashboard-widget-scaled-control" variant="subtle" disabled={!targets.length || busy} onClick={() => void send({ color })}>Appliquer</Button>
+        <Button className="dashboard-widget-scaled-control" variant="subtle" disabled={!targets.length || busy} onClick={() => void send({ color })}>{t("wled.apply")}</Button>
         <label className="dashboard-widget-small min-w-24 flex-1 text-muted">Luminosité {brightness}
-          <input aria-label="Luminosité WLED" type="range" min="0" max="255" value={brightness} onChange={(event) => setBrightness(Number(event.target.value))} className="mt-1 block w-full" />
+          <input aria-label={t('wled.brightness')} type="range" min="0" max="255" value={brightness} onChange={(event) => setBrightness(Number(event.target.value))} className="mt-1 block w-full" />
         </label>
-        <Button className="dashboard-widget-scaled-control" variant="subtle" disabled={!targets.length || busy} onClick={() => void send({ brightness })}>Régler</Button>
+        <Button className="dashboard-widget-scaled-control" variant="subtle" disabled={!targets.length || busy} onClick={() => void send({ brightness })}>{t('wled.applyBrightness')}</Button>
       </div>
       {message ? <p role="status" className="dashboard-widget-small text-muted">{message}</p> : null}
     </Card>

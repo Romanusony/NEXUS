@@ -8,6 +8,7 @@ import { useProjectStore } from '../store/project-store'
 import { Field, FormError, Select, TextInput } from './form'
 import { Modal } from './modal'
 import { Button } from './ui'
+import { useI18n } from '../hooks/use-i18n'
 
 interface DeviceFormState {
   name: string
@@ -98,6 +99,7 @@ function DeviceFormContent({
   const update = useDeviceStore((state) => state.update)
   const [form, setForm] = useState<DeviceFormState>(() => initialState(device, presetProjectId))
   const [error, setError] = useState<string | null>(null)
+  const { t } = useI18n()
   const [saving, setSaving] = useState(false)
   const [serialPorts, setSerialPorts] = useState<Array<{ path: string; manufacturer: string | null }>>([])
 
@@ -112,7 +114,7 @@ function DeviceFormContent({
     setError(null)
 
     if (form.name.trim().length === 0) {
-      setError("Le nom de l'appareil est requis.")
+      setError(t('deviceForm.nameRequired'))
       return
     }
     if (!MQTT_CLIENT_ID_PATTERN.test(form.mqttClientId.trim())) {
@@ -154,7 +156,7 @@ function DeviceFormContent({
     <Modal
       open
       onClose={onClose}
-      title={device ? "Modifier l'appareil" : 'Ajouter un appareil'}
+      title={device ? t('deviceForm.titleEdit') : t('deviceForm.titleNew')}
       description={
         device
           ? 'Ajustez les informations de cet appareil.'
@@ -173,7 +175,7 @@ function DeviceFormContent({
             className="min-w-28"
           >
             {saving ? <Loader2 size={14} className="animate-spin" /> : null}
-            {device ? 'Enregistrer' : "Ajouter l'appareil"}
+            {device ? t('common.save') : t('deviceForm.add')}
           </Button>
         </>
       }
@@ -182,24 +184,24 @@ function DeviceFormContent({
         {error ? <FormError>{error}</FormError> : null}
 
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Nom" required>
+          <Field label={t('deviceForm.name')} required>
             <TextInput
               value={form.name}
               onChange={(event) => setForm((state) => ({ ...state, name: event.target.value }))}
-              placeholder="ESP32 salon"
+              placeholder={t('deviceForm.namePh')}
               maxLength={80}
               autoFocus
             />
           </Field>
 
-          <Field label="Projet" hint="Un appareil peut rester non rattaché.">
+          <Field label={t('deviceForm.project')} hint={t('deviceForm.projectHint')}>
             <Select
               value={form.projectId}
               onChange={(event) =>
                 setForm((state) => ({ ...state, projectId: event.target.value }))
               }
             >
-              <option value="">Aucun projet</option>
+              <option value="">{t('deviceForm.noneProject')}</option>
               {projects.map((project) => (
                 <option key={project.id} value={project.id}>
                   {project.name}
@@ -210,13 +212,13 @@ function DeviceFormContent({
         </div>
 
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Connexion" hint="MQTT (Wi-Fi) ou USB (serie JSONL).">
+          <Field label={t('deviceForm.connection')} hint={t('deviceForm.connectionHint')}>
             <Select value={form.transport} onChange={(event) => setForm((state) => ({ ...state, transport: event.target.value as 'mqtt' | 'serial' }))}>
-              <option value="mqtt">Wi-Fi / MQTT</option>
-              <option value="serial">USB / Serie</option>
+              <option value="mqtt">{t('deviceForm.connMqtt')}</option>
+              <option value="serial">{t('deviceForm.connUsb')}</option>
             </Select>
           </Field>
-          <Field label="Identifiant appareil" hint="ID unique NEXUS. Pour MQTT, doit matcher le clientId firmware." required>
+          <Field label={t('deviceForm.deviceId')} hint={t('deviceForm.deviceIdHint')} required>
             <TextInput
               value={form.mqttClientId}
               onChange={(event) =>
@@ -232,16 +234,16 @@ function DeviceFormContent({
 
         {form.transport === 'serial' ? (
           <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="Port serie" hint="Port COM de l'ESP32/macropad." required>
+            <Field label={t('deviceForm.serialPort')} hint={t('deviceForm.serialPortHint')} required>
               <Select value={form.serialPort} onChange={(event) => setForm((state) => ({ ...state, serialPort: event.target.value }))}>
-                <option value="">Selectionner un port...</option>
+                <option value="">{t('deviceForm.selectPort')}</option>
                 {serialPorts.map((port) => (
                   <option key={port.path} value={port.path}>{port.path}{port.manufacturer ? ` — ${port.manufacturer}` : ''}</option>
                 ))}
                 {form.serialPort && !serialPorts.some((p) => p.path === form.serialPort) ? <option value={form.serialPort}>{form.serialPort}</option> : null}
               </Select>
             </Field>
-            <Field label="Vitesse (baud)">
+            <Field label={t('deviceForm.baud')}>
               <Select value={form.serialBaud} onChange={(event) => setForm((state) => ({ ...state, serialBaud: event.target.value }))}>
                 {[9600,19200,38400,57600,115200,230400,460800,921600].map((b) => <option key={b} value={String(b)}>{b}</option>)}
               </Select>
@@ -250,7 +252,7 @@ function DeviceFormContent({
         ) : null}
 
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Adresse IP" hint="Facultatif, ex. 192.168.1.50">
+          <Field label={t('deviceForm.ip')} hint={t('deviceForm.ipHint')}>
             <TextInput
               value={form.ip}
               onChange={(event) => setForm((state) => ({ ...state, ip: event.target.value }))}
@@ -260,7 +262,7 @@ function DeviceFormContent({
             />
           </Field>
 
-          <Field label="Adresse MAC" hint="Facultatif, ex. A4:CF:12:34:56:78">
+          <Field label={t('deviceForm.mac')} hint={t('deviceForm.macHint')}>
             <TextInput
               value={form.mac}
               onChange={(event) => setForm((state) => ({ ...state, mac: event.target.value }))}
@@ -271,7 +273,7 @@ function DeviceFormContent({
             />
           </Field>
 
-          <Field label="Modèle" hint="Facultatif, ex. ESP32-WROOM-32">
+          <Field label={t('deviceForm.model')} hint={t('deviceForm.modelHint')}>
             <TextInput
               value={form.model}
               onChange={(event) => setForm((state) => ({ ...state, model: event.target.value }))}
@@ -280,7 +282,7 @@ function DeviceFormContent({
             />
           </Field>
 
-          <Field label="Firmware" hint="Facultatif, ex. 1.0.0">
+          <Field label={t('deviceForm.firmware')} hint={t('deviceForm.firmwareHint')}>
             <TextInput
               value={form.firmware}
               onChange={(event) => setForm((state) => ({ ...state, firmware: event.target.value }))}

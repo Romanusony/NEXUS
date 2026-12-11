@@ -11,8 +11,10 @@ import { PROJECT_ICONS } from '../lib/project-icons'
 import { formatRelativeTime } from '../lib/format'
 import { useDeviceStore } from '../store/device-store'
 import { useProjectStore } from '../store/project-store'
+import { useI18n } from '../hooks/use-i18n'
 
 export function ProjectsPage(): React.JSX.Element {
+  const { t } = useI18n()
   const projects = useProjectStore((state) => state.projects)
   const types = useProjectStore((state) => state.types)
   const loading = useProjectStore((state) => state.loading)
@@ -65,7 +67,7 @@ export function ProjectsPage(): React.JSX.Element {
     try {
       const result = await exportProject(project.id)
       if (result.exported && result.path) {
-        setNotice(`Projet exporté vers ${result.path}`)
+        setNotice(t('projects.exported').replace('{path}', result.path))
       }
     } catch {
       // L'erreur est déjà exposée par le store.
@@ -78,7 +80,7 @@ export function ProjectsPage(): React.JSX.Element {
     try {
       const result = await importProject()
       if (result.imported && result.project) {
-        setNotice(`Projet « ${result.project.name} » importé.`)
+        setNotice(t('projects.imported').replace('{name}', result.project.name))
         await loadDevices(true)
       }
     } catch {
@@ -91,17 +93,17 @@ export function ProjectsPage(): React.JSX.Element {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Projets"
-        description="Un projet regroupe un ou plusieurs appareils et leurs tableaux de bord."
+        title={t('projects.title')}
+        description={t('projects.subtitle')}
         action={
           <div className="flex flex-wrap items-center gap-2">
             <Button variant="subtle" onClick={() => void handleImport()} disabled={busy}>
               <Upload size={15} />
-              Importer
+              {t('projects.import')}
             </Button>
             <Button variant="primary" onClick={() => openCreate()}>
               <Plus size={15} />
-              Nouveau projet
+              {t('projects.new')}
             </Button>
           </div>
         }
@@ -118,7 +120,7 @@ export function ProjectsPage(): React.JSX.Element {
           <span>{notice}</span>
           <button
             type="button"
-            aria-label="Fermer le message"
+            aria-label={t('common.close')}
             onClick={() => setNotice(null)}
             className="shrink-0 rounded p-0.5 hover:bg-success/10"
           >
@@ -136,8 +138,8 @@ export function ProjectsPage(): React.JSX.Element {
           <input
             value={search}
             onChange={(event) => setSearch(event.target.value)}
-            placeholder="Rechercher un projet…"
-            aria-label="Rechercher un projet"
+            placeholder={t('projects.search')}
+            aria-label={t('projects.searchLabel')}
             className="w-full rounded-lg border border-border bg-surface py-2 pr-3 pl-9 text-sm outline-none transition-colors placeholder:text-muted/70 focus:border-accent"
           />
         </div>
@@ -156,17 +158,15 @@ export function ProjectsPage(): React.JSX.Element {
         <Card>
           <EmptyState
             icon={Boxes}
-            title="Aucun projet pour l'instant"
-            description="Créez un projet à partir d'un modèle (station météo, arrosage, éclairage…) ou importez un projet exporté depuis NEXUS."
+            title={t('projects.emptyTitle')}
+            description={t('projects.emptyDesc')}
             action={
               <div className="flex flex-wrap justify-center gap-2">
                 <Button variant="primary" onClick={() => openCreate()}>
-                  <Plus size={15} />
-                  Créer le premier projet
-                </Button>
+                  <Plus size={15} />{t('projects.createFirst')}</Button>
                 <Button variant="subtle" onClick={() => void handleImport()} disabled={busy}>
                   <Upload size={15} />
-                  Importer un fichier
+                  {t('projects.import')} un fichier
                 </Button>
               </div>
             }
@@ -176,11 +176,11 @@ export function ProjectsPage(): React.JSX.Element {
         <Card>
           <EmptyState
             icon={Search}
-            title="Aucun projet ne correspond"
-            description={`Aucun projet ne contient « ${search.trim()} ».`}
+            title={t('projects.noMatchTitle')}
+            description={t('projects.noMatchDesc').replace('{q}', search.trim())}
             action={
               <Button variant="subtle" onClick={() => setSearch('')}>
-                Effacer la recherche
+                {t('projects.clearSearch')}
               </Button>
             }
           />
@@ -207,23 +207,23 @@ export function ProjectsPage(): React.JSX.Element {
                     </p>
                   </div>
                   <Badge tone={project.deviceCount > 0 ? 'accent' : 'neutral'}>
-                    {project.deviceCount} appareil{project.deviceCount > 1 ? 's' : ''}
+                    {t('projects.deviceCount').replace('{n}', String(project.deviceCount))}
                   </Badge>
                 </div>
 
                 <p className="mt-3 line-clamp-2 min-h-8 text-xs leading-relaxed text-muted">
-                  {project.description || 'Aucune description.'}
+                  {project.description || t('projects.noDescription')}
                 </p>
 
                 <div className="mt-4 flex items-center justify-between gap-2 border-t border-border pt-3">
                   <span className="text-[11px] text-muted">
-                    Modifié {formatRelativeTime(project.updatedAt)}
+                    {t('projects.updated').replace('{when}', formatRelativeTime(project.updatedAt))}
                   </span>
                   <div className="flex items-center gap-1">
                     <button
                       type="button"
                       aria-label={`Exporter ${project.name}`}
-                      title="Exporter"
+                      title={t('common.export') ?? t('projects.export')}
                       onClick={() => void handleExport(project)}
                       className="rounded-lg p-2 text-muted transition-colors hover:bg-raised hover:text-text"
                     >
@@ -232,7 +232,7 @@ export function ProjectsPage(): React.JSX.Element {
                     <button
                       type="button"
                       aria-label={`Modifier ${project.name}`}
-                      title="Modifier"
+                      title={t('common.edit')}
                       onClick={() => openEdit(project)}
                       className="rounded-lg p-2 text-muted transition-colors hover:bg-raised hover:text-text"
                     >
@@ -241,7 +241,7 @@ export function ProjectsPage(): React.JSX.Element {
                     <button
                       type="button"
                       aria-label={`Supprimer ${project.name}`}
-                      title="Supprimer"
+                      title={t('common.delete')}
                       onClick={() => setDeleting(project)}
                       className="rounded-lg p-2 text-muted transition-colors hover:bg-danger/10 hover:text-danger"
                     >
@@ -257,9 +257,9 @@ export function ProjectsPage(): React.JSX.Element {
 
       {types.length > 0 ? (
         <div>
-          <h2 className="text-sm font-semibold">Modèles disponibles</h2>
+          <h2 className="text-sm font-semibold">{t('projects.templates')}</h2>
           <p className="mt-1 text-xs text-muted">
-            Types déclaratifs installés localement. Cliquez sur un modèle pour créer un projet.
+            {t('projects.templatesDesc')}
           </p>
           <div className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
             {types.map((type) => {
@@ -280,7 +280,7 @@ export function ProjectsPage(): React.JSX.Element {
                       {type.description}
                     </span>
                     <span className="mt-1 block text-[10px] text-muted">
-                      {type.metrics.length} métrique(s) · {type.widgets.length} widget(s)
+                      {type.metrics.length} {t('projects.metrics')} ? {type.widgets.length} {t('projects.widgets')}
                     </span>
                   </span>
                 </button>
@@ -305,10 +305,10 @@ export function ProjectsPage(): React.JSX.Element {
 
       <ConfirmDialog
         open={deleting !== null}
-        title="Supprimer ce projet ?"
+        title={t('projects.deleteTitle')}
         description={
           deleting
-            ? `Le projet « ${deleting.name} » sera supprimé. Ses appareils ne seront pas supprimés : ils deviendront non rattachés.`
+            ? t('projects.deleteDesc').replace('{name}', deleting.name)
             : ''
         }
         onClose={() => setDeleting(null)}

@@ -4,6 +4,7 @@ import { DEVICE_STATUS_LABELS, DEVICE_STATUS_TONES } from '../lib/device-status'
 import { formatRelativeTime } from '../lib/format'
 import { deviceMetricValues } from '../lib/telemetry'
 import { Badge } from './ui'
+import { useI18n } from '../hooks/use-i18n'
 
 export function DeviceList({
   devices,
@@ -18,6 +19,7 @@ export function DeviceList({
   onEdit: (device: DeviceRecord) => void
   onDelete: (device: DeviceRecord) => void
 }): React.JSX.Element {
+  const { t } = useI18n()
   return (
     <ul className="divide-y divide-border">
       {devices.map((device) => {
@@ -54,7 +56,7 @@ export function DeviceList({
                   <span>{metric.label}:</span>
                   <span>{metric.value?.toFixed(metric.precision)}{metric.unit ? ` ${metric.unit}` : ''}</span>
                 </span>
-              )) : <span className="text-[11px] text-muted">Aucune mesure reçue</span>}
+              )) : <span className="text-[11px] text-muted">{t('device.noMetrics')}</span>}
             </div>
           </div>
 
@@ -63,12 +65,12 @@ export function DeviceList({
               <p className="truncate">Projet : {device.projectName ?? 'Non associé'}</p>
             ) : null}
             <p className="truncate">
-              {device.ip ?? 'IP inconnue'}
+              {device.ip ?? t('device.ipUnknown')}
               {device.model ? ` · ${device.model}` : ''}
             </p>
             <p>
               {device.lastSeenAt
-                ? `Vu ${formatRelativeTime(device.lastSeenAt)}`
+                ? t('device.seenAgo').replace('{when}', formatRelativeTime(device.lastSeenAt))
                 : 'Aucune connexion enregistrée'}
             </p>
           </div>
@@ -78,7 +80,7 @@ export function DeviceList({
               <button
                 type="button"
                 aria-label={`Gérer ${device.name}`}
-                title="Gérer l’appareil"
+                title={t('device.manage')}
                 onClick={() => onOpen(device)}
                 className="rounded-lg p-2 text-muted transition-colors hover:bg-accent-soft hover:text-accent"
               >
@@ -87,7 +89,7 @@ export function DeviceList({
             ) : null}
             <button
               type="button"
-              aria-label={`Modifier ${device.name}`}
+              aria-label={`${t('common.edit')} ${device.name}`}
               onClick={() => onEdit(device)}
               className="rounded-lg p-2 text-muted transition-colors hover:bg-raised hover:text-text"
             >
@@ -95,7 +97,7 @@ export function DeviceList({
             </button>
             <button
               type="button"
-              aria-label={`Supprimer ${device.name}`}
+              aria-label={`${t('common.delete')} ${device.name}`}
               onClick={() => onDelete(device)}
               className="rounded-lg p-2 text-muted transition-colors hover:bg-danger/10 hover:text-danger"
             >

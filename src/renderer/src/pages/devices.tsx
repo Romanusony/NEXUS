@@ -10,8 +10,10 @@ import { DeviceList } from '../components/device-list'
 import { Button, Card, CardHeader, EmptyState } from '../components/ui'
 import { useDeviceStore } from '../store/device-store'
 import { useProjectStore } from '../store/project-store'
+import { useI18n } from '../hooks/use-i18n'
 
 export function DevicesPage(): React.JSX.Element {
+  const { t } = useI18n()
   const navigate = useNavigate()
   const devices = useDeviceStore((state) => state.devices)
   const loading = useDeviceStore((state) => state.loading)
@@ -110,12 +112,12 @@ export function DevicesPage(): React.JSX.Element {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Appareils"
-        description="Appareils locaux et état de présence mis à jour à la réception des messages MQTT."
+        title={t('devices.title')}
+        description={t('devices.subtitle')}
         action={
           <Button variant="primary" onClick={openCreate}>
             <Plus size={15} />
-            Ajouter un appareil
+            {t('devices.add')}
           </Button>
         }
       />
@@ -128,12 +130,12 @@ export function DevicesPage(): React.JSX.Element {
 
       {discovery.candidates.length > 0 ? (
         <Card>
-          <CardHeader title="Appareils découverts" description="Vérifiez l’identifiant puis associez un appareil à un projet. La découverte seule ne crée aucun accès MQTT." />
+          <CardHeader title={t('devices.discovered')} description={t('devices.discoveredDesc')} />
           <div className="space-y-3 px-5 py-4">
             <label className="flex max-w-sm flex-col gap-1 text-xs text-muted">
-              Projet à associer
+              {t('devices.projectToLink')}
               <select value={pairingProject} onChange={(event) => setPairingProject(event.target.value)} className="rounded-lg border border-border bg-bg px-2.5 py-2 text-xs text-primary">
-                <option value="">Aucun projet</option>
+                <option value="">{t('devices.noProject')}</option>
                 {projects.map((project) => <option key={project.id} value={project.id}>{project.name}</option>)}
               </select>
             </label>
@@ -145,11 +147,7 @@ export function DevicesPage(): React.JSX.Element {
                   <p className="mt-0.5 font-mono text-[11px] text-muted">{candidate.mqttClientId} · {candidate.ip ?? 'IP indisponible'} · {candidate.model ?? candidate.type}</p>
                 </div>
                 <Button disabled={pairingId !== null || devices.some((device) => device.mqttClientId === candidate.mqttClientId)} onClick={() => void pairCandidate(candidate)}>
-                  {pairingId === candidate.mqttClientId
-                    ? 'Ajout…'
-                    : devices.some((device) => device.mqttClientId === candidate.mqttClientId)
-                      ? 'Déjà ajouté'
-                      : 'Associer cet appareil'}
+                  {pairingId === candidate.mqttClientId ? t('devices.adding') : devices.some((device) => device.mqttClientId === candidate.mqttClientId) ? t('devices.alreadyAdded') : t('devices.associate')}
                 </Button>
               </div>
             ))}
@@ -159,8 +157,8 @@ export function DevicesPage(): React.JSX.Element {
 
       <Card>
         <CardHeader
-          title={`Appareils enregistrés (${devices.length})`}
-          description="Chaque appareil possède un identifiant MQTT unique utilisé dans les topics."
+          title={t('devices.registered').replace('{count}', String(devices.length))}
+          description={t('devices.registeredDesc')}
           action={
             devices.length > 0 ? (
               <div className="flex flex-wrap items-center gap-2">
@@ -172,19 +170,19 @@ export function DevicesPage(): React.JSX.Element {
                   <input
                     value={search}
                     onChange={(event) => setSearch(event.target.value)}
-                    placeholder="Rechercher…"
-                    aria-label="Rechercher un appareil"
+                    placeholder={t('devices.search')}
+                    aria-label={t('devices.searchLabel')}
                     className="w-48 rounded-lg border border-border bg-bg py-1.5 pr-2.5 pl-8 text-xs outline-none transition-colors placeholder:text-muted/70 focus:border-accent"
                   />
                 </div>
                 <select
                   value={projectFilter}
                   onChange={(event) => setProjectFilter(event.target.value)}
-                  aria-label="Filtrer par projet"
+                  aria-label={t('devices.projectToLink')}
                   className="rounded-lg border border-border bg-bg px-2.5 py-1.5 text-xs outline-none transition-colors focus:border-accent"
                 >
-                  <option value="all">Tous les projets</option>
-                  <option value="none">Sans projet</option>
+                  <option value="all">{t('devices.allProjects')}</option>
+                  <option value="none">{t('devices.withoutProject')}</option>
                   {projects.map((project) => (
                     <option key={project.id} value={project.id}>
                       {project.name}
@@ -197,24 +195,24 @@ export function DevicesPage(): React.JSX.Element {
         />
 
         {loading && devices.length === 0 ? (
-          <p className="px-5 py-6 text-xs text-muted">Chargement des appareils…</p>
+          <p className="px-5 py-6 text-xs text-muted">{t('devices.loading')}</p>
         ) : devices.length === 0 ? (
           <EmptyState
             icon={Cpu}
-            title="Aucun appareil enregistré"
-            description="Les annonces _nexus._tcp apparaîtront ici lorsqu’un appareil est visible sur le réseau. Vous pouvez aussi ajouter un appareil manuellement."
+            title={t('devices.emptyTitle')}
+            description={t('devices.emptyDesc')}
             action={
               <Button variant="primary" onClick={openCreate}>
                 <Plus size={15} />
-                Ajouter un appareil
+                {t('devices.add')}
               </Button>
             }
           />
         ) : filtered.length === 0 ? (
           <EmptyState
             icon={Search}
-            title="Aucun appareil ne correspond"
-            description="Ajustez la recherche ou le filtre de projet."
+            title={t('devices.noMatchTitle')}
+            description={t('devices.noMatchDesc')}
             action={
               <Button
                 variant="subtle"
@@ -222,9 +220,7 @@ export function DevicesPage(): React.JSX.Element {
                   setSearch('')
                   setProjectFilter('all')
                 }}
-              >
-                Réinitialiser les filtres
-              </Button>
+              >{t('devices.resetFilters')}</Button>
             }
           />
         ) : (
@@ -253,10 +249,10 @@ export function DevicesPage(): React.JSX.Element {
 
       <ConfirmDialog
         open={deleting !== null}
-        title="Supprimer cet appareil ?"
+        title={t('devices.deleteTitle')}
         description={
           deleting
-            ? `L'appareil « ${deleting.name} » (${deleting.mqttClientId}) sera définitivement supprimé de NEXUS.`
+            ? t('devices.deleteDesc').replace('{name}', deleting.name).replace('{id}', deleting.mqttClientId)
             : ''
         }
         onClose={() => setDeleting(null)}

@@ -3,12 +3,13 @@ import { Loader2 } from 'lucide-react'
 import { errorMessage } from '../lib/api'
 import { Modal } from './modal'
 import { Button } from './ui'
+import { useI18n } from '../hooks/use-i18n'
 
 export function ConfirmDialog({
   open,
   title,
   description,
-  confirmLabel = 'Supprimer',
+  confirmLabel,
   onClose,
   onConfirm
 }: {
@@ -44,10 +45,11 @@ function ConfirmDialogContent({
 }: {
   title: string
   description: string
-  confirmLabel: string
+  confirmLabel?: string
   onClose: () => void
   onConfirm: () => Promise<void>
 }): React.JSX.Element {
+  const { t } = useI18n()
   const [working, setWorking] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -73,7 +75,7 @@ function ConfirmDialogContent({
       footer={
         <>
           <Button type="button" variant="ghost" onClick={onClose} disabled={working}>
-            Annuler
+            {t('common.cancel')}
           </Button>
           <Button
             type="button"
@@ -83,7 +85,7 @@ function ConfirmDialogContent({
             className="bg-danger! text-white! hover:opacity-90"
           >
             {working ? <Loader2 size={14} className="animate-spin" /> : null}
-            {confirmLabel}
+            {confirmLabel ?? t('common.delete')}
           </Button>
         </>
       }

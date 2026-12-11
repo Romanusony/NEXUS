@@ -1,3 +1,4 @@
+import { useI18n } from '../hooks/use-i18n'
 import {
   Activity,
   Cpu,
@@ -34,6 +35,7 @@ function processLabel(type: string): string {
 }
 
 export function DiagnosticsPage(): React.JSX.Element {
+  const { t } = useI18n()
   const navigate = useNavigate()
   const { data, error, loading, refresh } = useDiagnostics(3000)
   const [discovery, setDiscovery] = useState<DiscoveryState>({ candidates: [], error: null })
@@ -54,15 +56,15 @@ export function DiagnosticsPage(): React.JSX.Element {
       if (!result.ok) throw new Error(result.error.message)
       await refresh()
     } catch (cause) {
-      setMqttActionError(cause instanceof Error ? cause.message : "Impossible d'arrêter MQTT.")
+      setMqttActionError(cause instanceof Error ? cause.message : t('common.error'))
     }
   }
 
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Diagnostics"
-        description="Mesures réelles du processus NEXUS. Actualisation automatique toutes les 3 secondes."
+        title={t('diagnostics.title')}
+        description={t('diagnostics.subtitle')}
         action={
           <Button variant="subtle" onClick={() => void refresh()} disabled={loading}>
             <RefreshCw size={14} className={loading ? 'animate-spin' : undefined} />
@@ -79,29 +81,29 @@ export function DiagnosticsPage(): React.JSX.Element {
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard
-          label="Temps de fonctionnement"
+          label={t('diagnostics.uptime')}
           value={data ? formatUptime(data.uptimeSeconds) : '—'}
-          hint="Processus principal"
+          hint={t('diagnostics.mainProcess')}
           icon={Timer}
         />
         <StatCard
-          label="Processeur"
+          label={t('diagnostics.cpu')}
           value={data ? formatPercent(data.cpuPercent) : '—'}
-          hint="Processus principal"
+          hint={t('diagnostics.mainProcess')}
           icon={Cpu}
           tone="neutral"
         />
         <StatCard
-          label="Mémoire privée"
+          label={t('diagnostics.privateMemory')}
           value={data ? formatBytes(data.memory.privateBytes) : '—'}
           hint={data ? `${formatBytes(data.memory.workingSetBytes)} au total` : '—'}
           icon={MemoryStick}
           tone="success"
         />
         <StatCard
-          label="Base SQLite"
+          label={t('diagnostics.db')}
           value={data ? formatBytes(data.databaseSizeBytes) : '—'}
-          hint="Fichiers base, WAL et SHM"
+          hint={t('diagnostics.dbFiles')}
           icon={Database}
           tone="accent"
         />
@@ -109,26 +111,26 @@ export function DiagnosticsPage(): React.JSX.Element {
 
       <div className="grid gap-4 sm:grid-cols-3">
         <Card className="p-4">
-          <div className="flex items-center gap-2 text-sm font-medium"><Radar size={16} className="text-accent" />Découverte mDNS</div>
-          <p className="mt-1 text-xs leading-relaxed text-muted">Recherche locale des annonces <code className="font-mono">_nexus._tcp</code>. Les appareils MQTT autorisés sont ajoutés à leur première publication.</p>
+          <div className="flex items-center gap-2 text-sm font-medium"><Radar size={16} className="text-accent" />{t('diagnostics.mdns')}</div>
+          <p className="mt-1 text-xs leading-relaxed text-muted">{t('diagnostics.mdnsDesc')} <code className="font-mono">_nexus._tcp</code>. Les appareils MQTT autorisés sont ajoutés à leur première publication.</p>
           <Badge tone={discovery.error ? 'warning' : 'success'}>{discovery.error ? 'Indisponible' : `${discovery.candidates.length} trouvé(s)`}</Badge>
         </Card>
         <Card className="p-4">
-          <div className="flex items-center gap-2 text-sm font-medium"><Wifi size={16} className="text-accent" />Réseau local</div>
-          <p className="mt-1 text-xs leading-relaxed text-muted">Aucune exposition sur Internet. Les appareils WLED sont détectés sur le réseau local.</p>
-          <Badge tone="success">Local uniquement</Badge>
+          <div className="flex items-center gap-2 text-sm font-medium"><Wifi size={16} className="text-accent" />{t('diagnostics.localNetwork')}</div>
+          <p className="mt-1 text-xs leading-relaxed text-muted">{t('diagnostics.localNetworkDesc')}</p>
+          <Badge tone="success">{t('diagnostics.localOnly')}</Badge>
         </Card>
         <Card className="p-4">
-          <div className="flex items-center gap-2 text-sm font-medium"><ShieldCheck size={16} className="text-accent" />Compte MQTT partagé</div>
-          <p className="mt-1 text-xs leading-relaxed text-muted">Les identifiants et leur configuration se trouvent dans Paramètres.</p>
-          <Button variant="subtle" className="mt-2" onClick={() => navigate('/settings')}>Ouvrir les paramètres</Button>
+          <div className="flex items-center gap-2 text-sm font-medium"><ShieldCheck size={16} className="text-accent" />{t('diagnostics.mqttShared')}</div>
+          <p className="mt-1 text-xs leading-relaxed text-muted">{t('diagnostics.mqttSharedDesc')}</p>
+          <Button variant="subtle" className="mt-2" onClick={() => navigate('/settings')}>{t('diagnostics.openSettings')}</Button>
         </Card>
       </div>
 
       <Card>
         <CardHeader
-          title="Processus Electron"
-          description="Répartition de la charge entre l'interface, le GPU et les utilitaires."
+          title={t('diagnostics.processesTitle')}
+          description={t('diagnostics.processesDesc')}
           action={
             <Badge tone="accent">
               <Activity size={12} />
@@ -140,11 +142,11 @@ export function DiagnosticsPage(): React.JSX.Element {
           <table className="w-full min-w-[560px] text-left text-xs">
             <thead className="text-[11px] tracking-wide text-muted uppercase">
               <tr className="border-b border-border">
-                <th className="px-5 py-3 font-medium">Processus</th>
+                <th className="px-5 py-3 font-medium">{t("diagnostics.process")}</th>
                 <th className="px-5 py-3 font-medium">PID</th>
                 <th className="px-5 py-3 text-right font-medium">CPU</th>
-                <th className="px-5 py-3 text-right font-medium">Mémoire privée</th>
-                <th className="px-5 py-3 text-right font-medium">Mémoire totale</th>
+                <th className="px-5 py-3 text-right font-medium">{t('diagnostics.privateMemory')}</th>
+                <th className="px-5 py-3 text-right font-medium">{t('diagnostics.totalMemory')}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
@@ -174,13 +176,13 @@ export function DiagnosticsPage(): React.JSX.Element {
 
       <div className="grid gap-4 lg:grid-cols-2">
         <Card>
-          <CardHeader title="Stockage local" description="Emplacement des données NEXUS." />
+          <CardHeader title={t('diagnostics.storageTitle')} description={t('diagnostics.storageDesc')} />
           <div className="flex items-start gap-3 px-5 py-4">
             <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-raised text-muted">
               <HardDrive size={17} strokeWidth={1.8} />
             </span>
             <div className="min-w-0">
-              <p className="text-xs font-medium">Base de données</p>
+              <p className="text-xs font-medium">{t('diagnostics.database')}</p>
               <p className="mt-1 break-all font-mono text-[11px] leading-relaxed text-muted">
                 {data?.databasePath ?? '—'}
               </p>
@@ -190,8 +192,8 @@ export function DiagnosticsPage(): React.JSX.Element {
 
         <Card>
           <CardHeader
-            title="Broker MQTT"
-            description="Etat du broker local et diagnostics reseau. La configuration se fait dans Parametres."
+            title={t('diagnostics.brokerTitle')}
+            description={t('diagnostics.brokerDesc')}
           />
           <div className="space-y-4 px-5 py-4">
             <div className="flex flex-wrap items-center gap-2">
@@ -233,16 +235,16 @@ export function DiagnosticsPage(): React.JSX.Element {
             ) : null}
             {mqttActionError ? <p className="text-xs text-danger">{mqttActionError}</p> : null}
             <p className="text-xs leading-relaxed text-muted">
-              La configuration du broker et le compte MQTT des appareils se gerent dans <span className="text-text">Parametres</span>. Cette page affiche le diagnostic reseau.
+              La configuration du broker et le compte MQTT des appareils se gerent dans <span className="text-text">{t("nav.settings")}</span>. Cette page affiche le diagnostic reseau.
             </p>
             <div className="flex flex-wrap gap-2">
               {data?.mqttStatus === 'connected' || data?.mqttStatus === 'connecting' || data?.mqttStatus === 'reconnecting' ? (
-                <Button onClick={() => void disconnectMqtt()}>Deconnecter</Button>
+                <Button onClick={() => void disconnectMqtt()}>{t('diagnostics.disconnect')}</Button>
               ) : null}
             </div>
 
             <div className="border-t border-border pt-3">
-              <p className="text-xs font-medium">Abonnements actifs</p>
+              <p className="text-xs font-medium">{t("diagnostics.activeSubscriptions")}</p>
               {data?.mqtt.subscriptions.length ? (
                 <ul className="mt-2 grid gap-1 font-mono text-[11px] text-muted sm:grid-cols-2">
                   {data.mqtt.subscriptions.map((topic) => (

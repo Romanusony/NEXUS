@@ -9,6 +9,7 @@ import { useApplyTheme } from './hooks/use-apply-theme'
 import { useDiagnostics } from './hooks/use-diagnostics'
 import { useDeviceStore } from './store/device-store'
 import { useSettingsStore } from './store/settings-store'
+import { useI18n } from './hooks/use-i18n'
 import { useDashboardStore } from './store/dashboard-store'
 
 const DashboardPage = lazy(() =>
@@ -40,12 +41,13 @@ const FirmwareConfigPage = lazy(() =>
 )
 
 function Splash(): React.JSX.Element {
+  const { t } = useI18n()
   return (
     <div className="flex h-full flex-col items-center justify-center gap-4 bg-bg">
       <img src={logoUrl} alt="NEXUS" className="size-16 rounded-2xl shadow-lg" />
       <div className="text-center">
         <p className="text-sm font-semibold tracking-[0.2em]">NEXUS</p>
-        <p className="mt-1 text-xs text-muted">Chargement de l'environnement local…</p>
+        <p className="mt-1 text-xs text-muted">{t('common.loading')}…</p>
       </div>
     </div>
   )
@@ -58,11 +60,12 @@ function StartError({
   message: string
   onRetry: () => void
 }): React.JSX.Element {
+  const { t } = useI18n()
   return (
     <div className="flex h-full flex-col items-center justify-center gap-4 bg-bg px-6">
       <img src={logoUrl} alt="NEXUS" className="size-14 rounded-2xl" />
       <div className="max-w-md text-center">
-        <p className="text-sm font-semibold">NEXUS n'a pas pu démarrer</p>
+        <p className="text-sm font-semibold">{t('app.startError')}</p>
         <p className="mt-1 text-xs leading-relaxed text-muted">{message}</p>
       </div>
       <Button variant="primary" onClick={onRetry}>

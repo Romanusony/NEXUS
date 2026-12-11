@@ -32,6 +32,7 @@ import type {
   DashboardWidgetType
 } from '@shared/types/dashboard'
 import { formatDate } from '../lib/format'
+import { useI18n } from '../hooks/use-i18n'
 
 /**
  * Placement libre : les widgets restent exactement la ou ils sont deposes.
@@ -88,6 +89,7 @@ interface EditorState {
 }
 
 export function DashboardPage(): React.JSX.Element {
+  const { t } = useI18n()
   const navigate = useNavigate()
   const { width, containerRef, mounted } = useContainerWidth()
   const { data: diagnostics } = useDiagnostics(5000)
@@ -237,12 +239,12 @@ export function DashboardPage(): React.JSX.Element {
     setSaving(true)
     try {
       await updateDashboard(selected.id, { layout: draftLayout })
-      setNotice('Tableau de bord enregistre.')
+      setNotice(t('dashboard.saved'))
       setEditing(false)
       setDraftLayout(null)
       setEditor(null)
     } catch {
-      setNotice('Impossible d enregistrer le tableau de bord.')
+      setNotice(t('dashboard.saveError'))
     } finally {
       setSaving(false)
     }
@@ -254,7 +256,7 @@ export function DashboardPage(): React.JSX.Element {
         layout: selected.layout.filter((item) => item.i !== widgetId)
       })
         .then(() => setNotice(null))
-        .catch(() => setNotice('Impossible de supprimer le widget.'))
+        .catch(() => setNotice(t('dashboard.deleteWidgetError')))
       return
     }
     mutateLayout((base) => base.filter((item) => item.i !== widgetId))
@@ -389,7 +391,7 @@ export function DashboardPage(): React.JSX.Element {
     return (
       <div className="flex items-center gap-2 text-sm text-muted">
         <span className="size-2 animate-pulse rounded-full bg-accent" />
-        Chargement du tableau de bord...
+        {t('dashboard.loading')}
       </div>
     )
   }
@@ -397,44 +399,41 @@ export function DashboardPage(): React.JSX.Element {
   return (
     <div className="space-y-5">
       <PageHeader
-        title="Tableau de bord"
-        description={`${today} - ${selected?.name ?? 'Aucun tableau'}${
-          selected?.isDefault ? ' (par defaut)' : ''
-        }`}
+        title={t('dashboard.title')}
+        description={`${today} - ${selected?.name ?? t('dashboard.empty')}${selected?.isDefault ? ' ' + t('dashboard.default') : ''}`}
         action={
           <div className="flex flex-wrap items-center gap-2">
             {editing ? (
               <>
                 <Button variant="subtle" onClick={openAdd}>
                   <Plus size={15} />
-                  Ajouter un widget
+                  {t('dashboard.addWidgetBtn')}
                 </Button>
                 <Button variant="subtle" onClick={cancelEdit}>
                   <RotateCcw size={15} />
-                  Annuler
+                  {t('dashboard.cancel')}
                 </Button>
                 <Button variant="primary" onClick={() => void saveEdit()} disabled={saving}>
                   <Save size={15} />
-                  {saving ? 'Enregistrement...' : 'Enregistrer'}
+                  {saving ? t('dashboard.saving') : t('dashboard.save')}
                 </Button>
               </>
             ) : (
               <>
                 <Button variant="subtle" onClick={() => setShowCreate(true)}>
                   <Plus size={15} />
-                  Nouveau tableau
+                  {t('dashboard.new')}
                 </Button>
                 <Button variant="primary" onClick={startEdit} disabled={!selected}>
                   <Pencil size={15} />
-                  Modifier
+                  {t('dashboard.modify')}
                 </Button>
               </>
             )}
           </div>
         }
       />
-      {editing ? <p className="-mt-3 text-xs text-muted">Deplace les widgets par leur en-tete. Redimensionne-les en tirant le coin en bas a droite, puis enregistre le tableau.</p> : null}
-      {editing ? <p className="-mt-3 text-xs text-muted">Deplace les widgets par leur en-tete. Redimensionne-les en tirant le coin en bas a droite, puis enregistre le tableau.</p> : null}
+      {editing ? <p className="-mt-3 text-xs text-muted">{t('dashboard.editHint')}</p> : null}
       {dashboardsError ? (
         <div className="rounded-lg border border-danger/30 bg-danger/10 px-4 py-3 text-xs text-danger">
           {dashboardsError}
@@ -469,14 +468,14 @@ export function DashboardPage(): React.JSX.Element {
             <Button
               variant="ghost"
               onClick={() => setShowSettings((v) => !v)}
-              aria-label="Parametres du tableau"
+              aria-label={t('dashboard.settingsTitle')}
             >
               <Settings2 size={15} />
             </Button>
             <Button
               variant="ghost"
               onClick={() => navigate('/projects')}
-              aria-label="Voir les projets"
+              aria-label={t('dashboard.viewProjects')}
             >
               <ArrowRight size={15} />
             </Button>
@@ -486,10 +485,10 @@ export function DashboardPage(): React.JSX.Element {
 
       {showSettings && selected ? (
         <Card className="space-y-3 p-4">
-          <p className="text-sm font-medium">Parametres du tableau</p>
+          <p className="text-sm font-medium">{t('dashboard.settingsTitle')}</p>
           <div className="grid gap-3 sm:grid-cols-3">
             <label className="flex flex-col gap-1 text-[11px] text-muted">
-              Nom
+              {t('dashboard.name')}
               <input
                 className="rounded-md border border-border bg-base px-2.5 py-2 text-xs text-primary outline-none focus:border-accent"
                 defaultValue={selected.name}
@@ -497,13 +496,13 @@ export function DashboardPage(): React.JSX.Element {
               />
             </label>
             <label className="flex flex-col gap-1 text-[11px] text-muted">
-              Projet associe
+              {t('dashboard.project')}
               <select
                 className="rounded-md border border-border bg-base px-2.5 py-2 text-xs text-primary outline-none focus:border-accent"
                 value={selected.projectId ?? ''}
                 onChange={(e) => void handleSetProject(e.target.value)}
               >
-                <option value="">Aucun (global)</option>
+                <option value="">{t('dashboard.noneGlobal')}</option>
                 {projects.map((p) => (
                   <option key={p.id} value={p.id}>
                     {p.name}
@@ -518,7 +517,7 @@ export function DashboardPage(): React.JSX.Element {
                 disabled={selected.isDefault}
               >
                 <Check size={14} />
-                {selected.isDefault ? 'Par defaut' : 'Definir par defaut'}
+                {selected.isDefault ? t('dashboard.isDefault') : t('dashboard.setDefault')}
               </Button>
               <Button
                 variant="ghost"
@@ -526,7 +525,7 @@ export function DashboardPage(): React.JSX.Element {
                 onClick={() => setDeleteConfirm(true)}
               >
                 <Trash2 size={14} />
-                Supprimer
+                {t('dashboard.delete')}
               </Button>
             </div>
           </div>
@@ -535,10 +534,10 @@ export function DashboardPage(): React.JSX.Element {
 
       {showCreate ? (
         <Card className="space-y-3 p-4">
-          <p className="text-sm font-medium">Nouveau tableau de bord</p>
+          <p className="text-sm font-medium">{t('dashboard.newTitle')}</p>
           <div className="grid gap-3 sm:grid-cols-3">
             <label className="flex flex-col gap-1 text-[11px] text-muted">
-              Nom
+              {t('dashboard.name')}
               <input
                 className="rounded-md border border-border bg-base px-2.5 py-2 text-xs text-primary"
                 value={newName}
@@ -546,13 +545,13 @@ export function DashboardPage(): React.JSX.Element {
               />
             </label>
             <label className="flex flex-col gap-1 text-[11px] text-muted">
-              Projet associe (optionnel)
+              {t('dashboard.project')} (optionnel)
               <select
                 className="rounded-md border border-border bg-base px-2.5 py-2 text-xs text-primary"
                 value={newProjectId}
                 onChange={(e) => setNewProjectId(e.target.value)}
               >
-                <option value="">Aucun (global)</option>
+                <option value="">{t('dashboard.noneGlobal')}</option>
                 {projects.map((p) => (
                   <option key={p.id} value={p.id}>
                     {p.name}
@@ -562,10 +561,10 @@ export function DashboardPage(): React.JSX.Element {
             </label>
             <div className="flex items-end gap-2">
               <Button variant="primary" onClick={() => void handleCreate()}>
-                Creer
+                {t('dashboard.create')}
               </Button>
               <Button variant="ghost" onClick={() => setShowCreate(false)}>
-                Annuler
+                {t('dashboard.cancel')}
               </Button>
             </div>
           </div>
@@ -576,12 +575,12 @@ export function DashboardPage(): React.JSX.Element {
         <Card>
           <EmptyState
             icon={LayoutDashboard}
-            title="Aucun tableau de bord"
-            description="Creez un tableau pour organiser vos widgets."
+            title={t('dashboard.empty')}
+            description={t('dashboard.emptyDesc')}
             action={
               <Button variant="primary" onClick={() => setShowCreate(true)}>
                 <Plus size={15} />
-                Creer un tableau
+                {t('dashboard.create')} un tableau
               </Button>
             }
           />
@@ -590,22 +589,21 @@ export function DashboardPage(): React.JSX.Element {
         <Card>
           <EmptyState
             icon={LayoutDashboard}
-            title="Tableau vide"
+            title={t('dashboard.emptyBoard')}
             description={
               editing
-                ? 'Ajoutez des widgets depuis le crÃ©ateur visuel.'
-                : 'Passez en mode edition pour ajouter des widgets.'
+                ? t('dashboard.emptyBoardEdit') : t('dashboard.emptyBoardView')
             }
             action={
               editing ? (
                 <Button variant="primary" onClick={openAdd}>
                   <Plus size={15} />
-                  Ajouter un widget
+                  {t('dashboard.addWidgetBtn')}
                 </Button>
               ) : (
                 <Button variant="primary" onClick={startEdit}>
                   <Pencil size={15} />
-                  Modifier le tableau
+                  {t('dashboard.modify')} le tableau
                 </Button>
               )
             }
@@ -635,20 +633,20 @@ export function DashboardPage(): React.JSX.Element {
                 <div
                   key={item.i}
                   data-widget-id={item.i}
-                  title={editing ? 'Fais glisser le coin infÃ©rieur droit pour redimensionner' : undefined}
+                  title={editing ? t('dashboard.editHint') : undefined}
                   className={`dashboard-widget-container relative h-full ${focusedWidgetId === item.i ? 'rounded-xl ring-2 ring-accent animate-pulse' : ''}`}
                 >
                   {editing ? (
                     <div className="absolute right-2 top-2 z-10 flex gap-1">
                       <button
                         type="button"
-                        aria-label="Afficher le widget sur le bureau"
-                        title="Afficher sur le bureau"
+                        aria-label={t('dashboard.showOnDesktop')}
+                        title={t('dashboard.showOnDesktop')}
                         onClick={() => {
                           if (!selected) return
                           void window.nexus.widgets.open(selected.id, item.i).then((result) => {
                             setNotice(
-                              result.ok ? 'Widget affichÃ© sur le bureau.' : result.error.message
+                              result.ok ? t('dashboard.widgetAdded') : result.error.message
                             )
                           })
                         }}
@@ -658,7 +656,7 @@ export function DashboardPage(): React.JSX.Element {
                       </button>
                       <button
                         type="button"
-                        aria-label="Modifier le widget"
+                        aria-label={t('dashboard.modify')}
                         onClick={() => openEdit(item)}
                         className="rounded-md border border-border bg-surface/90 p-1 text-muted hover:text-accent"
                       >
@@ -666,7 +664,7 @@ export function DashboardPage(): React.JSX.Element {
                       </button>
                       <button
                         type="button"
-                        aria-label="Dupliquer le widget"
+                        aria-label={t('dashboard.duplicate')}
                         onClick={() => duplicateWidget(item)}
                         className="rounded-md border border-border bg-surface/90 p-1 text-muted hover:text-accent"
                       >
@@ -674,7 +672,7 @@ export function DashboardPage(): React.JSX.Element {
                       </button>
                       <button
                         type="button"
-                        aria-label="Supprimer le widget"
+                        aria-label={t('dashboard.removeWidget')}
                         onClick={() => removeWidget(item.i)}
                         className="rounded-md border border-border bg-surface/90 p-1 text-muted hover:text-danger"
                       >
@@ -707,8 +705,8 @@ export function DashboardPage(): React.JSX.Element {
 
       <ConfirmDialog
         open={deleteConfirm}
-        title="Supprimer ce tableau ?"
-        description={selected ? `Le tableau "${selected.name}" sera supprime.` : ''}
+        title={t('dashboard.deleteConfirm')}
+        description={selected ? t('dashboard.deleteConfirmDesc').replace('{name}', selected.name) : ''}
         onClose={() => setDeleteConfirm(false)}
         onConfirm={async () => {
           await handleDelete()

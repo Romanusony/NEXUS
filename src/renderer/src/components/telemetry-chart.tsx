@@ -1,4 +1,5 @@
 import type { TelemetryPoint } from '@shared/types/ipc'
+import { useI18n } from '../hooks/use-i18n'
 import { formatRelativeTime } from '../lib/format'
 
 export function TelemetryChart({
@@ -14,12 +15,13 @@ export function TelemetryChart({
   unit: string
   precision: number
 }): React.JSX.Element {
+  const { t } = useI18n()
   const series = points.filter((point) => point.metricKey === metricKey)
   if (series.length === 0) {
     return (
       <div className="rounded-lg border border-border bg-raised/30 p-3">
         <p className="dashboard-widget-text font-medium">{label}</p>
-        <p className="dashboard-widget-small mt-3 text-muted">Aucun historique pour cette période.</p>
+        <p className="dashboard-widget-small mt-3 text-muted">{t('history.empty')}</p>
       </div>
     )
   }

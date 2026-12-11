@@ -28,6 +28,7 @@ import { METRIC_LABELS, METRIC_UNITS, telemetryValues } from '../lib/telemetry'
 import { useDeviceStore } from '../store/device-store'
 import { useProjectStore } from '../store/project-store'
 import { useSettingsStore } from '../store/settings-store'
+import { useI18n } from '../hooks/use-i18n'
 import { TelemetryChart } from '../components/telemetry-chart'
 
 function parseConfigDraft(draft: string): Record<string, unknown> {
@@ -62,6 +63,7 @@ function deviceWidgets(device: DeviceRecord, fallback: string[]) {
 }
 
 export function ProjectDetailPage(): React.JSX.Element {
+  const { t } = useI18n()
   const { id = '' } = useParams()
   const navigate = useNavigate()
 
@@ -268,7 +270,7 @@ export function ProjectDetailPage(): React.JSX.Element {
         <Card>
           <EmptyState
             icon={AlertTriangle}
-            title="Impossible de charger le projet"
+            title={t('project.loadErrorTitle')}
             description={projectsError}
             action={
               <Button variant="primary" onClick={() => void loadProjects(true)}>
@@ -293,12 +295,12 @@ export function ProjectDetailPage(): React.JSX.Element {
       <Card>
         <EmptyState
           icon={Cpu}
-          title="Projet introuvable"
-          description="Ce projet n'existe plus ou a été supprimé. Revenez à la liste des projets pour continuer."
+          title={t('project.notFoundTitle')}
+          description={t('project.notFoundDesc')}
           action={
             <Button variant="primary" onClick={() => navigate('/projects')}>
               <ArrowLeft size={15} />
-              Retour aux projets
+              {t('projects.backToList')}
             </Button>
           }
         />
@@ -325,15 +327,15 @@ export function ProjectDetailPage(): React.JSX.Element {
           <div className="flex flex-wrap items-center gap-2">
             <Button variant="subtle" onClick={() => void handleExport()}>
               <Download size={15} />
-              Exporter
+              {t('common.export')}
             </Button>
             <Button variant="subtle" onClick={() => setEditOpen(true)}>
               <Pencil size={15} />
-              Modifier
+              {t('common.edit')}
             </Button>
             <Button variant="primary" onClick={() => setDeviceFormOpen(true)}>
               <Plus size={15} />
-              Ajouter un appareil
+              {t('devices.add')}
             </Button>
           </div>
         }
@@ -350,7 +352,7 @@ export function ProjectDetailPage(): React.JSX.Element {
           <span>{notice}</span>
           <button
             type="button"
-            aria-label="Fermer le message"
+            aria-label={t('common.close')}
             onClick={() => setNotice(null)}
             className="shrink-0 rounded p-0.5 hover:bg-success/10"
           >
@@ -365,7 +367,7 @@ export function ProjectDetailPage(): React.JSX.Element {
             <Icon size={19} strokeWidth={1.8} />
           </span>
           <div>
-            <p className="text-[11px] tracking-wide text-muted uppercase">Type</p>
+            <p className="text-[11px] tracking-wide text-muted uppercase">{t('project.type')}</p>
             <p className="text-sm font-medium">{type?.name ?? project.typeId}</p>
           </div>
         </Card>
@@ -375,7 +377,7 @@ export function ProjectDetailPage(): React.JSX.Element {
             <Cpu size={19} strokeWidth={1.8} />
           </span>
           <div>
-            <p className="text-[11px] tracking-wide text-muted uppercase">Appareils</p>
+            <p className="text-[11px] tracking-wide text-muted uppercase">{t('nav.devices')}</p>
             <p className="text-sm font-medium">{projectDevices.length}</p>
           </div>
         </Card>
@@ -385,7 +387,7 @@ export function ProjectDetailPage(): React.JSX.Element {
             <CalendarClock size={19} strokeWidth={1.8} />
           </span>
           <div>
-            <p className="text-[11px] tracking-wide text-muted uppercase">Modifié</p>
+            <p className="text-[11px] tracking-wide text-muted uppercase">{t('project.modified')}</p>
             <p className="text-sm font-medium">{formatRelativeTime(project.updatedAt)}</p>
           </div>
         </Card>
@@ -393,12 +395,12 @@ export function ProjectDetailPage(): React.JSX.Element {
 
             <Card>
         <CardHeader
-          title="Bandeaux WLED du projet"
-          description="Associe des bandeaux WLED a ce projet pour les retrouver ici. La gestion complete reste dans la page WLED."
-          action={<Link to="/wled" className="text-xs text-accent hover:underline">Ouvrir WLED</Link>}
+          title={t('project.wledTitle')}
+          description={t('project.wledDesc')}
+          action={<Link to="/wled" className="text-xs text-accent hover:underline">{t('nav.wled')}</Link>}
         />
         {projectWledStrips.length === 0 ? (
-          <p className="px-5 py-4 text-xs text-muted">Aucun bandeau WLED dans ce projet.</p>
+          <p className="px-5 py-4 text-xs text-muted">{t('wled.noStripInProject')}</p>
         ) : (
           <div className="divide-y divide-border">
             {projectWledStrips.map((strip) => (
@@ -407,7 +409,7 @@ export function ProjectDetailPage(): React.JSX.Element {
                   <p className="text-sm font-medium text-text">{strip.name}</p>
                   <p className="text-xs text-muted">{strip.host}</p>
                 </div>
-                <Button variant="subtle" onClick={() => void assignWledToProject(strip.id, null)}>Retirer du projet</Button>
+                <Button variant="subtle" onClick={() => void assignWledToProject(strip.id, null)}>{t('project.removeFromProject')}</Button>
               </div>
             ))}
           </div>
@@ -416,7 +418,7 @@ export function ProjectDetailPage(): React.JSX.Element {
           <label className="block text-xs text-muted">Ajouter un bandeau existant
             <div className="mt-2 flex flex-wrap gap-2">
               <select id="add-wled-project" defaultValue="" className="min-w-[220px] rounded border border-border bg-raised px-2 py-1.5 text-sm text-text">
-                <option value="">Selectionner un bandeau...</option>
+                <option value="">{t('project.selectStrip')}</option>
                 {availableWledStrips.filter((s) => s.projectId !== id).map((strip) => (
                   <option key={strip.id} value={strip.id}>{strip.name} ({strip.host})</option>
                 ))}
@@ -425,19 +427,19 @@ export function ProjectDetailPage(): React.JSX.Element {
                 const el = document.getElementById('add-wled-project') as HTMLSelectElement | null
                 const value = el?.value
                 if (value) { void assignWledToProject(value, id); if (el) el.value = '' }
-              }}>Ajouter au projet</Button>
+              }}>{t('project.addToProject')}</Button>
             </div>
           </label>
           {availableWledStrips.filter((s) => s.projectId !== id).length === 0 ? (
-            <p className="mt-2 text-[11px] text-muted">Aucun autre bandeau disponible. Ajoute-en depuis la page WLED.</p>
+            <p className="mt-2 text-[11px] text-muted">{t('wled.noMoreStrips')}</p>
           ) : null}
         </div>
       </Card>
 
 <Card>
         <CardHeader
-          title="Appareils du projet"
-          description="Les appareils rattachés à ce projet et leur présence MQTT en temps réel."
+          title={t('project.devicesTitle')}
+          description={t('project.devicesDesc')}
           action={
             <Button variant="subtle" onClick={() => setDeviceFormOpen(true)}>
               <Plus size={14} />
@@ -446,16 +448,16 @@ export function ProjectDetailPage(): React.JSX.Element {
           }
         />
         {!devicesReady && projectDevices.length === 0 ? (
-          <p className="px-5 py-6 text-xs text-muted">Chargement des appareils…</p>
+          <p className="px-5 py-6 text-xs text-muted">{t('common.loading')}…</p>
         ) : projectDevices.length === 0 ? (
           <EmptyState
             icon={Cpu}
-            title="Aucun appareil dans ce projet"
-            description="Ajoutez un ESP32 pour préparer sa connexion au broker local. Vous pourrez aussi le rattacher depuis la page Appareils."
+            title={t('project.noDevicesTitle')}
+            description={t('project.noDevicesDesc')}
             action={
               <Button variant="primary" onClick={() => setDeviceFormOpen(true)}>
                 <Plus size={15} />
-                Ajouter un appareil
+                {t('devices.add')}
               </Button>
             }
           />
@@ -475,12 +477,12 @@ export function ProjectDetailPage(): React.JSX.Element {
       {projectDevices.length > 0 ? (
         <Card>
           <CardHeader
-            title="Identifiants MQTT des appareils"
-            description="Un compte MQTT partagé pour tous les ESP32 ; chaque appareil reste identifié par son propre clientId."
+            title={t('project.mqttCredsTitle')}
+            description={t('project.mqttCredsDesc')}
           />
           <div className="space-y-3 px-5 py-4">
             <p className="text-xs leading-relaxed text-muted">
-              Recopie le compte partagé affiché dans <strong>Paramètres → MQTT (broker et appareils)</strong>,
+              {t('project.copyMqttCredsPrefix')} <strong>{t('settings.mqtt.title')}</strong>,
               puis utilise l’identifiant MQTT ci-dessous comme clientId dans le firmware. NEXUS
               reconnaît l’appareil automatiquement dès sa première publication.
             </p>
@@ -619,12 +621,12 @@ export function ProjectDetailPage(): React.JSX.Element {
         <div className="grid gap-4 lg:grid-cols-2">
           <Card>
             <CardHeader
-              title="Mesures en direct"
-              description="Dernières valeurs reçues par MQTT. Les mesures sans donnée restent vides jusqu’à leur première publication."
+              title={t('project.liveTitle')}
+              description={t('project.liveDesc')}
             />
             <div className="space-y-4 px-5 py-4">
               {projectDevices.length === 0 ? (
-                <p className="text-xs text-muted">Ajoute un appareil au projet pour recevoir ses mesures.</p>
+                <p className="text-xs text-muted">{t('project.addDeviceHint')}</p>
               ) : (
                 projectDevices.map((device) => {
                   const values = telemetryValues(device)
@@ -676,8 +678,8 @@ export function ProjectDetailPage(): React.JSX.Element {
 
           <Card>
             <CardHeader
-              title="Commandes et widgets"
-              description="Chaque appareil annonce ses propres commandes et mesures. Les commandes attendent un acquittement MQTT."
+              title={t('project.widgetsTitle')}
+              description={t('project.widgetsDesc')}
             />
             <div className="space-y-4 px-5 py-4">
               <div className="flex flex-wrap gap-2">
@@ -690,7 +692,7 @@ export function ProjectDetailPage(): React.JSX.Element {
                   </Badge>
                 ))}
                 {projectDevices.every((device) => deviceCommands(device, type.commands).length === 0) && projectDevices.every((device) => deviceWidgets(device, type.widgets).length === 0) ? (
-                  <p className="text-xs text-muted">Aucune capacité déclarée.</p>
+                  <p className="text-xs text-muted">{t('project.noCapabilities')}</p>
                 ) : null}
               </div>
               {projectDevices.some((device) => deviceCommands(device, type.commands).length > 0) ? (
@@ -775,7 +777,7 @@ export function ProjectDetailPage(): React.JSX.Element {
 
       {photoDevices.length > 0 ? (
         <Card>
-          <CardHeader title="Photos des cadres" description="Aperçois, télécharge, envoie ou supprime les photos de la carte SD depuis NEXUS." />
+          <CardHeader title={t('project.photosTitle')} description="Aperçois, télécharge, envoie ou supprime les photos de la carte SD depuis NEXUS." />
           <div className="space-y-5 px-5 py-4">
             {photoDevices.map((device) => (
               <DevicePhotoManager key={device.id} device={device} />
@@ -787,18 +789,18 @@ export function ProjectDetailPage(): React.JSX.Element {
       {type && projectDevices.length > 0 ? (
         <Card>
           <CardHeader
-            title="Historique des mesures"
-            description="Les relevés sont conservés dans la base locale et regroupés par intervalle pour alléger les graphiques."
+            title={t('project.historyTitle')}
+            description={t('project.historyDesc')}
             action={
               <select
-                aria-label="Période de l’historique"
+                aria-label={t('device.historyRange')}
                 value={historyRange}
                 onChange={(event) => setHistoryRange(Number(event.target.value) as 6 | 24 | 168)}
                 className="rounded-lg border border-border bg-bg px-2.5 py-1.5 text-xs text-primary outline-none focus:border-accent"
               >
-                <option value={6}>6 heures</option>
-                <option value={24}>24 heures</option>
-                <option value={168}>7 jours</option>
+                <option value={6}>{t('history.6h')}</option>
+                <option value={24}>{t('history.24h')}</option>
+                <option value={168}>{t('history.7d')}</option>
               </select>
             }
           />
@@ -814,7 +816,7 @@ export function ProjectDetailPage(): React.JSX.Element {
                 <div key={device.id} className="space-y-3">
                   <p className="text-xs font-medium">{device.name}</p>
                   {keys.length === 0 ? (
-                    <p className="text-xs text-muted">Aucune métrique connue pour cet appareil.</p>
+                    <p className="text-xs text-muted">{t('device.noMetrics')}</p>
                   ) : (
                     <div className="grid gap-3 lg:grid-cols-2">
                       {keys.map((key) => {
@@ -841,7 +843,7 @@ export function ProjectDetailPage(): React.JSX.Element {
 
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-danger/30 bg-danger/5 px-5 py-4">
         <div>
-          <p className="text-sm font-medium">Supprimer ce projet</p>
+          <p className="text-sm font-medium">{t('common.delete')} ce projet</p>
           <p className="mt-0.5 text-xs text-muted">
             Les appareils resteront enregistrés mais ne seront plus rattachés à un projet.
           </p>
@@ -852,7 +854,7 @@ export function ProjectDetailPage(): React.JSX.Element {
           onClick={() => setDeletingProject(true)}
         >
           <Trash2 size={15} />
-          Supprimer le projet
+          {t('common.delete')} le projet
         </Button>
       </div>
 
@@ -876,7 +878,7 @@ export function ProjectDetailPage(): React.JSX.Element {
 
       <ConfirmDialog
         open={deletingDevice !== null}
-        title="Retirer cet appareil ?"
+        title={t('project.removeDeviceTitle')}
         description={
           deletingDevice
             ? `L'appareil « ${deletingDevice.name} » sera définitivement supprimé de NEXUS.`
@@ -893,7 +895,7 @@ export function ProjectDetailPage(): React.JSX.Element {
 
       <ConfirmDialog
         open={deletingProject}
-        title="Supprimer le projet ?"
+        title={t('project.deleteTitle')}
         description={`Le projet « ${project.name} » sera supprimé. Ses appareils resteront enregistrés et deviendront non rattachés.`}
         onClose={() => setDeletingProject(false)}
         onConfirm={async () => {

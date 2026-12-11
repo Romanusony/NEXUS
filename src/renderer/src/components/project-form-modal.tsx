@@ -9,6 +9,7 @@ import { useProjectStore } from '../store/project-store'
 import { Field, FormError, Select, TextArea, TextInput } from './form'
 import { Modal } from './modal'
 import { Button } from './ui'
+import { useI18n } from '../hooks/use-i18n'
 
 interface ProjectFormState {
   name: string
@@ -76,6 +77,7 @@ function ProjectFormContent({
     initialState(project, initialTypeId ?? types[0]?.id ?? 'weather-station')
   )
   const [error, setError] = useState<string | null>(null)
+  const { t } = useI18n()
   const [saving, setSaving] = useState(false)
 
   const submit = async (event: React.FormEvent): Promise<void> => {
@@ -83,7 +85,7 @@ function ProjectFormContent({
     setError(null)
 
     if (form.name.trim().length === 0) {
-      setError('Le nom du projet est requis.')
+      setError(t('project.nameRequired'))
       return
     }
 
@@ -117,7 +119,7 @@ function ProjectFormContent({
     <Modal
       open
       onClose={onClose}
-      title={project ? 'Modifier le projet' : 'Nouveau projet'}
+      title={project ? t('project.editTitle') : t('projects.new')}
       description={
         project
           ? 'Renommez le projet ou ajustez sa présentation.'
@@ -144,18 +146,18 @@ function ProjectFormContent({
       <form id="project-form" onSubmit={(event) => void submit(event)} className="space-y-4">
         {error ? <FormError>{error}</FormError> : null}
 
-        <Field label="Nom" required>
+        <Field label={t('projects.name')} required>
           <TextInput
             value={form.name}
             onChange={(event) => setForm((state) => ({ ...state, name: event.target.value }))}
-            placeholder="Station météo du salon"
+            placeholder={t('project.namePlaceholder')}
             maxLength={80}
             autoFocus
           />
         </Field>
 
         <Field
-          label="Type de projet"
+          label={t('project.type')}
           hint={
             project
               ? 'Le type ne peut pas être changé après la création.'
@@ -176,7 +178,7 @@ function ProjectFormContent({
           </Select>
         </Field>
 
-        <Field label="Description" hint="Facultatif, 500 caractères maximum.">
+        <Field label={t('project.description')} hint={t('project.descriptionHint')}>
           <TextArea
             value={form.description}
             onChange={(event) =>
@@ -184,11 +186,11 @@ function ProjectFormContent({
             }
             rows={3}
             maxLength={500}
-            placeholder="Ce que mesure ou contrôle ce projet…"
+            placeholder={t('project.descriptionPlaceholder')}
           />
         </Field>
 
-        <Field label="Icône">
+        <Field label={t('project.icon')}>
           <div className="flex flex-wrap gap-2">
             {PROJECT_ICON_OPTIONS.map(({ value, icon: Icon }) => {
               const active = value === form.icon
@@ -196,7 +198,7 @@ function ProjectFormContent({
                 <button
                   key={value}
                   type="button"
-                  aria-label={`Icône ${value}`}
+                  aria-label={`${t('project.icon')} ${value}`}
                   aria-pressed={active}
                   onClick={() => setForm((state) => ({ ...state, icon: value }))}
                   className={`flex size-10 items-center justify-center rounded-lg border transition-colors ${

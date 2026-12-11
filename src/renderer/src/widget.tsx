@@ -7,8 +7,10 @@ import type { DiagnosticsInfo } from '@shared/types/ipc'
 import type { Settings } from '@shared/schemas/settings'
 import { WIDGET_REGISTRY } from './components/widget-registry'
 import './styles.css'
+import { useI18n } from './hooks/use-i18n'
 
 function FloatingWidgetApp(): React.JSX.Element {
+  const { t } = useI18n()
   const widgetId = new URLSearchParams(location.search).get('widgetId')
   const [widget, setWidget] = useState<FloatingWidgetRecord | null>(null)
   const [devices, setDevices] = useState<DeviceRecord[]>([])
@@ -42,7 +44,7 @@ function FloatingWidgetApp(): React.JSX.Element {
   }, [widgetId])
 
   if (!widgetId || !widget)
-    return <div className="p-4 text-xs text-muted">Chargement du widget…</div>
+    return <div className="p-4 text-xs text-muted">{t('widget.loading')}…</div>
   const Definition = WIDGET_REGISTRY[widget.item.type]
   const Component = Definition.Component
   const update = (patch: Parameters<typeof window.nexus.widgets.update>[1]): void => {
@@ -61,7 +63,7 @@ function FloatingWidgetApp(): React.JSX.Element {
         </span>
         <button
           type="button"
-          title="Modifier ce widget dans NEXUS"
+          title={t('widget.editInNexus')}
           onClick={() => void window.nexus.widgets.edit(widget.id)}
           className="widget-no-drag rounded p-1 text-muted hover:text-accent"
         >
@@ -84,8 +86,8 @@ function FloatingWidgetApp(): React.JSX.Element {
           {widget.locked ? 'Verrouillé' : 'Déplaçable'}
         </button>
         <input
-          aria-label="Opacité du widget"
-          title="Opacité"
+          aria-label={t('widget.opacity')}
+          title={t('widget.opacity')}
           type="range"
           min="35"
           max="100"
@@ -95,7 +97,7 @@ function FloatingWidgetApp(): React.JSX.Element {
         />
         <button
           type="button"
-          title="Fermer le widget"
+          title={t('widget.close')}
           onClick={() => void window.nexus.widgets.close(widget.id)}
           className="widget-no-drag rounded p-1 text-muted hover:text-danger"
         >

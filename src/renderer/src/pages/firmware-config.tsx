@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { useI18n } from '../hooks/use-i18n'
 import { Copy, RefreshCw } from 'lucide-react'
 import { PageHeader } from '../components/page-header'
 import { Button, Card, CardHeader } from '../components/ui'
@@ -6,6 +7,7 @@ import { Button, Card, CardHeader } from '../components/ui'
 interface WifiNetwork { ssid: string; signal: number | null; security: string | null }
 
 export function FirmwareConfigPage(): React.JSX.Element {
+  const { t } = useI18n()
   const [wifiSsid, setWifiSsid] = useState('')
   const [wifiPassword, setWifiPassword] = useState('')
   const [wifiNetworks, setWifiNetworks] = useState<WifiNetwork[]>([])
@@ -48,7 +50,7 @@ const int MQTT_PORT = 1883;
 const char* MQTT_USER = ${q}${user}${q};
 const char* MQTT_PASSWORD = ${q}${password}${q};
 const char* DEVICE_ID = ${q}${deviceId}${q}; // meme ID que dans NEXUS
-// Cadence de mesure (secondes). NEXUS peut la modifier via report_interval_seconds.
+// {t('firmware.intervalSeconds')}. NEXUS peut la modifier via report_interval_seconds.
 unsigned long measureIntervalMs = ${intervalMs};
 WiFiClient wifi; PubSubClient mqtt(wifi);
 unsigned long lastMeasure = 0; unsigned long sequenceNumber = 0;
@@ -113,40 +115,40 @@ void loop() {
 }`
   }, [broker, user, password, deviceId, intervalMs, wifiSsidValue, wifiPasswordValue])
 
-  return <div className="space-y-5"><PageHeader title="Configuration firmware" description="Genere un exemple MQTT ESP32 Arduino pret a adapter a ton capteur." />
-    <Card><CardHeader title="Reseau Wi-Fi" description="Choisis le reseau Wi-Fi detecte par ce PC ou saisis le SSID manuellement. Le mot de passe n'est pas sauvegarde par NEXUS."/>
+  return <div className="space-y-5"><PageHeader title={t('firmware.title')} description={t('firmware.subtitle')} />
+    <Card><CardHeader title={t('firmware.wifiTitle')} description={t('firmware.wifiDesc')}/>
       <div className="grid gap-3 p-4 sm:grid-cols-2">
-        <label className="text-xs text-muted">Nom du reseau Wi-Fi (SSID)
+        <label className="text-xs text-muted">{t('firmware.ssid')}
           <div className="mt-1 flex gap-2">
-            <input value={wifiSsid} type="text" onChange={e=>setWifiSsid(e.target.value)} placeholder="MonWifi" className="min-w-0 flex-1 rounded border border-border bg-raised px-3 py-2 text-text"/>
+            <input value={wifiSsid} type="text" onChange={e=>setWifiSsid(e.target.value)} placeholder={t('firmware.ssidPlaceholder')} className="min-w-0 flex-1 rounded border border-border bg-raised px-3 py-2 text-text"/>
             <Button variant="subtle" onClick={() => void scanWifi()} disabled={wifiScanning}>
               <RefreshCw size={14} className={wifiScanning ? 'animate-spin' : undefined} />
-              {wifiScanning ? 'Scan...' : 'Scanner'}
+              {wifiScanning ? t('firmware.scanning') : t('firmware.scan')}
             </Button>
           </div>
         </label>
-        <label className="text-xs text-muted">Mot de passe Wi-Fi<input value={wifiPassword} type="password" onChange={e=>setWifiPassword(e.target.value)} placeholder="Mot de passe du Wi-Fi" className="mt-1 w-full rounded border border-border bg-raised px-3 py-2 text-text"/></label>
+        <label className="text-xs text-muted">{t('firmware.password')}<input value={wifiPassword} type="password" onChange={e=>setWifiPassword(e.target.value)} placeholder={t('firmware.password')} className="mt-1 w-full rounded border border-border bg-raised px-3 py-2 text-text"/></label>
       </div>
       {wifiNetworks.length > 0 ? <div className="px-4 pb-2">
-        <label className="text-xs text-muted">Reseaux detectes
+        <label className="text-xs text-muted">{t('firmware.wifiNetworks')}
           <select value={wifiNetworks.some((n) => n.ssid === wifiSsid) ? wifiSsid : ''} onChange={(e) => setWifiSsid(e.target.value)} className="mt-1 block w-full rounded border border-border bg-raised px-3 py-2 text-sm text-text">
-            <option value="">Selectionner un reseau...</option>
+            <option value="">{t('firmware.selectNetwork')}</option>
             {wifiNetworks.map((network) => <option key={network.ssid} value={network.ssid}>{network.ssid}{network.signal !== null ? ` (${network.signal}%)` : ''}{network.security ? ` - ${network.security}` : ''}</option>)}
           </select>
         </label>
       </div> : null}
       {wifiMessage ? <p role="status" className="px-4 pb-4 text-xs text-muted">{wifiMessage}</p> : null}
     </Card>
-    <Card><CardHeader title="Parametres de depart" description="Utilise l'adresse du broker et le compte partage affiches dans Parametres/Diagnostics."/><div className="grid gap-3 p-4 sm:grid-cols-2">
-      {[["ID de l'appareil",deviceId,setDeviceId],["Adresse IP du broker",broker,setBroker],["Utilisateur MQTT",user,setUser],["Mot de passe MQTT",password,setPassword]].map(([label,value,set])=><label key={label as string} className="text-xs text-muted">{label as string}<input value={value as string} type={(label as string).includes('Mot de passe')?'password':'text'} onChange={e=>(set as (v:string)=>void)(e.target.value)} className="mt-1 w-full rounded border border-border bg-raised px-3 py-2 text-text"/></label>)}
-      <label className="text-xs text-muted">Cadence de mesure (secondes)<input type="number" min="1" max="3600" step="1" value={intervalSeconds} onChange={e=>setIntervalSeconds(Math.max(1, Math.min(3600, Number(e.target.value) || 1)))} className="mt-1 block rounded border border-border bg-raised px-3 py-2 text-text"/></label>
+    <Card><CardHeader title={t('firmware.paramsTitle')} description={t('firmware.paramsDesc')}/><div className="grid gap-3 p-4 sm:grid-cols-2">
+      {[[t('firmware.deviceId'),deviceId,setDeviceId],[t('firmware.brokerIp'),broker,setBroker],[t('settings.mqtt.user'),user,setUser],[t('settings.mqtt.password'),password,setPassword]].map(([label,value,set])=><label key={label as string} className="text-xs text-muted">{label as string}<input value={value as string} type={(label as string).includes('Mot de passe')?'password':'text'} onChange={e=>(set as (v:string)=>void)(e.target.value)} className="mt-1 w-full rounded border border-border bg-raised px-3 py-2 text-text"/></label>)}
+      <label className="text-xs text-muted">{t('firmware.intervalSeconds')}<input type="number" min="1" max="3600" step="1" value={intervalSeconds} onChange={e=>setIntervalSeconds(Math.max(1, Math.min(3600, Number(e.target.value) || 1)))} className="mt-1 block rounded border border-border bg-raised px-3 py-2 text-text"/></label>
     </div>
-    <p className="px-4 pb-4 text-[11px] text-muted">Limite recommandee : 1 a 3600 secondes. NEXUS envoie le reglage <code>report_interval_seconds</code> (en secondes) via MQTT config.</p>
+    <p className="px-4 pb-4 text-[11px] text-muted">{t('firmware.intervalHint')}</p>
     </Card>
-    <Card><CardHeader title="Code Arduino" action={<Button variant="subtle" onClick={()=>void window.nexus.clipboard.writeText(code)}><Copy size={14}/>Copier le code</Button>}/><pre className="max-h-[55vh] overflow-auto whitespace-pre-wrap p-4 text-xs text-muted">{code}</pre></Card>
+    <Card><CardHeader title={t('firmware.codeTitle')} action={<Button variant="subtle" onClick={()=>void window.nexus.clipboard.writeText(code)}><Copy size={14}/>{t('firmware.copy')}</Button>}/><pre className="max-h-[55vh] overflow-auto whitespace-pre-wrap p-4 text-xs text-muted">{code}</pre></Card>
     <div className="space-y-1 text-xs text-muted">
-      <p>Ajoute la bibliotheque PubSubClient dans Arduino IDE. Remplace la lecture d'exemple par ton capteur.</p>
-      <p>Ce firmware d'exemple applique <code>report_interval_seconds</code> recu depuis NEXUS et renvoie un accus? de config. Un firmware tiers doit implementer ce reglage pour que le changement depuis NEXUS ait un effet.</p>
+      <p>{t('firmware.noteLib')}</p>
+      <p>{t('firmware.noteConfig')}</p>
     </div>
   </div>
 }

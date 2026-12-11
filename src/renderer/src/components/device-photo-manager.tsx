@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Download, Eye, Loader2, RefreshCw, Trash2, Upload, X } from 'lucide-react'
 import type { DeviceRecord } from '@shared/types/project'
 import type { DevicePhoto } from '@shared/types/ipc'
+import { useI18n } from '../hooks/use-i18n'
 import { formatBytes } from '../lib/format'
 import { ConfirmDialog } from './confirm-dialog'
 import { Button } from './ui'
@@ -45,6 +46,7 @@ export function DevicePhotoManager({
 }: {
   device: DeviceRecord
 }): React.JSX.Element {
+  const { t } = useI18n()
   const [photos, setPhotos] = useState<DevicePhoto[] | null>(null)
   const [preview, setPreview] = useState<{ name: string; url: string } | null>(null)
   const [busy, setBusy] = useState<string | null>(null)
@@ -151,11 +153,11 @@ export function DevicePhotoManager({
         <div className="flex flex-wrap items-center gap-2">
           <Button variant="ghost" disabled={busy !== null} onClick={reload}>
             <RefreshCw size={14} className={photos === null ? 'animate-spin' : ''} />
-            Actualiser
+            {t('photos.refresh')}
           </Button>
           <label className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-lg bg-accent px-3.5 py-2 text-xs font-semibold text-[#07131a] hover:opacity-90">
             {busy === 'upload' ? <Loader2 size={14} className="animate-spin" /> : <Upload size={14} />}
-            {busy === 'upload' ? 'Envoi…' : 'Envoyer une photo'}
+            {busy === 'upload' ? t('common.loading') : t('photos.upload')}
             <input
               type="file"
               accept="image/jpeg,image/png,image/webp"
@@ -192,16 +194,16 @@ export function DevicePhotoManager({
               <a
                 href={preview.url}
                 download={preview.name}
-                title="Télécharger la photo"
-                aria-label={`Télécharger ${preview.name}`}
+                title={t('photos.download')}
+                aria-label={`${t('photos.download')} ${preview.name}`}
                 className="rounded p-1.5 text-muted transition-colors hover:bg-raised hover:text-text"
               >
                 <Download size={15} />
               </a>
               <button
                 type="button"
-                aria-label="Fermer l’aperçu"
-                title="Fermer l’aperçu"
+                aria-label={t('photos.closePreview')}
+                title={t('photos.closePreview')}
                 onClick={() => setPreview(null)}
                 className="rounded p-1.5 text-muted transition-colors hover:bg-raised hover:text-text"
               >
@@ -211,7 +213,7 @@ export function DevicePhotoManager({
           </div>
           <img
             src={preview.url}
-            alt={`Aperçu de ${preview.name}`}
+            alt={`${t('photos.preview')} ${preview.name}`}
             className="max-h-80 max-w-full rounded-lg border border-border object-contain"
           />
         </div>
@@ -219,7 +221,7 @@ export function DevicePhotoManager({
 
       {photos === null || (error !== null && photos.length === 0) ? null : photos.length === 0 ? (
         <p className="rounded-lg border border-dashed border-border px-3 py-4 text-center text-xs text-muted">
-          Aucune photo sur la carte SD. Envoie une image pour commencer.
+          {t('photos.empty')}
         </p>
       ) : (
         <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
@@ -231,19 +233,19 @@ export function DevicePhotoManager({
               <button
                 type="button"
                 className="min-w-0 flex-1 text-left"
-                title={`Afficher ${photo.name}`}
+                title={`${t('photos.preview')} ${photo.name}`}
                 disabled={busy !== null}
                 onClick={() => void previewPhoto(photo.name)}
               >
                 <span className="block truncate text-xs text-accent hover:underline">
-                  {busy === `preview:${photo.name}` ? 'Chargement…' : photo.name}
+                  {busy === `preview:${photo.name}` ? `${t('common.loading')}?` : photo.name}
                 </span>
                 <span className="block text-[10px] text-muted">{formatBytes(photo.size)}</span>
               </button>
               <button
                 type="button"
-                aria-label={`Aperçu de ${photo.name}`}
-                title="Aperçu"
+                aria-label={`${t('photos.preview')} ${photo.name}`}
+                title={t('photos.preview')}
                 className="rounded p-1.5 text-muted transition-colors hover:bg-raised hover:text-text disabled:opacity-50"
                 disabled={busy !== null}
                 onClick={() => void previewPhoto(photo.name)}
@@ -257,7 +259,7 @@ export function DevicePhotoManager({
               <button
                 type="button"
                 aria-label={`Supprimer ${photo.name}`}
-                title="Supprimer"
+                title={t('photos.delete')}
                 className="rounded p-1.5 text-muted transition-colors hover:bg-danger/10 hover:text-danger disabled:opacity-50"
                 disabled={busy !== null}
                 onClick={() => setDeleting(photo.name)}
@@ -271,10 +273,10 @@ export function DevicePhotoManager({
 
       <ConfirmDialog
         open={deleting !== null}
-        title="Supprimer cette photo ?"
+        title={t('photos.deleteTitle')}
         description={
           deleting
-            ? `La photo « ${deleting} » sera définitivement supprimée de la carte SD de ${device.name}.`
+            ? t('photos.deleteDesc').replace('{name}', deleting ?? '')
             : ''
         }
         onClose={() => setDeleting(null)}

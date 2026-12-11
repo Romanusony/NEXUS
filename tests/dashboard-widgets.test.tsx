@@ -145,7 +145,7 @@ describe('widgets de tableau de bord', () => {
 
   it('affiche l’état vide et le nom des appareils', () => {
     const empty = renderToStaticMarkup(<DeviceStatusWidget {...props({}, [])} />)
-    expect(empty).toContain('Aucun appareil detecte.')
+    expect(empty).toContain('Aucun appareil')
 
     const filled = renderToStaticMarkup(
       <DeviceStatusWidget {...props({}, [device({ name: 'Capteur salon' })])} />

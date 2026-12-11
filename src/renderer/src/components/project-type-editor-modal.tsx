@@ -16,6 +16,7 @@ import { useProjectStore } from '../store/project-store'
 import { Modal } from './modal'
 import { Button } from './ui'
 import { Field, FormError, Select, TextArea, TextInput } from './form'
+import { useI18n } from '../hooks/use-i18n'
 
 const WIDGET_OPTIONS = [
   { value: 'metric', label: 'Metrique' },
@@ -50,7 +51,7 @@ function emptyDraft(): Draft {
     name: '',
     description: '',
     icon: 'cpu',
-    category: 'PersonnalisÃ©',
+    category: 'Custom',
     page: 'generic',
     metrics: [],
     commands: [],
@@ -111,6 +112,7 @@ function Content({
   onClose: () => void
   onSaved: () => void
 }): React.JSX.Element {
+  const { t } = useI18n()
   const createType = useProjectStore((s) => s.createType)
   const updateType = useProjectStore((s) => s.updateType)
   const [draft, setDraft] = useState<Draft>(() => (typeDef ? fromType(typeDef) : emptyDraft()))
@@ -150,14 +152,14 @@ function Content({
       open
       onClose={onClose}
       size="lg"
-      title={typeDef ? 'Modifier le type de projet' : 'Nouveau type de projet'}
-      description="DÃ©finition dÃ©clarative : mÃ©triques, commandes, rÃ©glages et topics. Aucun code exÃ©cutÃ©."
+      title={typeDef ? t('typeEditor.titleEdit') : t('typeEditor.titleNew')}
+      description={t('typeEditor.desc')}
       footer={
         <>
-          <Button type="button" variant="ghost" onClick={onClose} disabled={saving}>Annuler</Button>
+          <Button type="button" variant="ghost" onClick={onClose} disabled={saving}>{t('typeEditor.cancel')}</Button>
           <Button type="submit" form="project-type-form" variant="primary" disabled={saving}>
             {saving ? <Loader2 size={14} className="animate-spin" /> : null}
-            {typeDef ? 'Enregistrer' : 'CrÃ©er le type'}
+            {typeDef ? t('typeEditor.save') : t('typeEditor.createType')}
           </Button>
         </>
       }
@@ -166,33 +168,33 @@ function Content({
         {error ? <FormError>{error}</FormError> : null}
 
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Nom" required>
+          <Field label={t('typeEditor.name')} required>
             <TextInput value={draft.name} onChange={(e) => {
               const name = e.target.value
               setDraft((d) => ({ ...d, name, id: autoId && !typeDef ? slugify(name) : d.id }))
-            }} placeholder="Capteur de luminositÃ©" maxLength={60} autoFocus />
+            }} placeholder={t('typeEditor.namePh')} maxLength={60} autoFocus />
           </Field>
-          <Field label="Identifiant" required hint={typeDef ? 'Identifiant figÃ© aprÃ¨s crÃ©ation.' : 'Minuscules, chiffres et tirets.'}>
-            <TextInput value={draft.id} disabled={Boolean(typeDef)} onChange={(e) => { setAutoId(false); set('id', e.target.value) }} placeholder="capteur-luminosite" maxLength={49} />
+          <Field label={t('typeEditor.id')} required hint={typeDef ? t('typeEditor.idHintLocked') : t('typeEditor.idHint')}>
+            <TextInput value={draft.id} disabled={!!typeDef} onChange={(e) => { setAutoId(false); set('id', e.target.value) }} maxLength={49} />
           </Field>
-          <Field label="CatÃ©gorie" required>
+          <Field label={t('typeEditor.category')} required>
             <TextInput value={draft.category} onChange={(e) => set('category', e.target.value)} placeholder="Environnement" maxLength={40} />
           </Field>
-          <Field label="Version">
+          <Field label={t('typeEditor.version')}>
             <TextInput type="number" min={1} step={1} value={draft.version} onChange={(e) => set('version', Number(e.target.value))} />
           </Field>
         </div>
 
-        <Field label="Description">
-          <TextArea value={draft.description} onChange={(e) => set('description', e.target.value)} rows={2} maxLength={300} placeholder="Ce que ce type mesure ou contrÃ´leâ€¦" />
+        <Field label={t('typeEditor.description')}>
+          <TextArea value={draft.description} onChange={(e) => set('description', e.target.value)} rows={2} maxLength={300} placeholder={t('typeEditor.descriptionPh')} />
         </Field>
 
-        <Field label="IcÃ´ne">
+        <Field label={t('typeEditor.icon')}>
           <div className="flex flex-wrap gap-2">
             {PROJECT_ICON_OPTIONS.map(({ value, icon: Icon }) => {
               const active = value === draft.icon
               return (
-                <button key={value} type="button" aria-label={`IcÃ´ne ${value}`} aria-pressed={active} onClick={() => set('icon', value)}
+                <button key={value} type="button" aria-label={`${t('typeEditor.icon')} ${value}`} aria-pressed={active} onClick={() => set('icon', value)}
                   className={`flex size-10 items-center justify-center rounded-lg border transition-colors ${active ? 'border-accent bg-accent-soft text-accent' : 'border-border text-muted hover:text-text'}`}>
                   <Icon size={18} strokeWidth={1.8} />
                 </button>
@@ -201,28 +203,28 @@ function Content({
           </div>
         </Field>
 
-        <Section title="MÃ©triques" onAdd={() => set('metrics', [...draft.metrics, { key: '', label: '', unit: null, precision: 1 }])}>
+        <Section title={t('typeEditor.metrics')} onAdd={() => set('metrics', [...draft.metrics, { key: '', label: '', unit: null, precision: 1 }])}>
           {draft.metrics.map((m, i) => (
             <Row key={i} onRemove={() => set('metrics', draft.metrics.filter((_, idx) => idx !== i))}>
-              <TextInput placeholder="clÃ© (ex. luminosity)" value={m.key} onChange={(e) => set('metrics', draft.metrics.map((x, idx) => idx === i ? { ...x, key: e.target.value } : x))} />
-              <TextInput placeholder="LibellÃ©" value={m.label} onChange={(e) => set('metrics', draft.metrics.map((x, idx) => idx === i ? { ...x, label: e.target.value } : x))} />
-              <TextInput placeholder="UnitÃ©" value={m.unit ?? ''} onChange={(e) => set('metrics', draft.metrics.map((x, idx) => idx === i ? { ...x, unit: e.target.value || null } : x))} />
-              <TextInput type="number" min={0} max={4} placeholder="DÃ©cimales" value={m.precision} onChange={(e) => set('metrics', draft.metrics.map((x, idx) => idx === i ? { ...x, precision: Number(e.target.value) } : x))} />
+              <TextInput placeholder={t('typeEditor.keyPh')} value={m.key} onChange={(e) => set('metrics', draft.metrics.map((x, idx) => idx === i ? { ...x, key: e.target.value } : x))} />
+              <TextInput placeholder={t('typeEditor.labelPh')} value={m.label} onChange={(e) => set('metrics', draft.metrics.map((x, idx) => idx === i ? { ...x, label: e.target.value } : x))} />
+              <TextInput placeholder={t('typeEditor.unitPh')} value={m.unit ?? ''} onChange={(e) => set('metrics', draft.metrics.map((x, idx) => idx === i ? { ...x, unit: e.target.value || null } : x))} />
+              <TextInput type="number" min={0} max={4} placeholder={t('typeEditor.decimalsPh')} value={m.precision} onChange={(e) => set('metrics', draft.metrics.map((x, idx) => idx === i ? { ...x, precision: Number(e.target.value) } : x))} />
             </Row>
           ))}
         </Section>
 
-        <Section title="Commandes" onAdd={() => set('commands', [...draft.commands, { key: '', label: '', kind: 'action' }])}>
+        <Section title={t('typeEditor.commands')} onAdd={() => set('commands', [...draft.commands, { key: '', label: '', kind: 'action' }])}>
           {draft.commands.map((c, i) => (
             <Row key={i} onRemove={() => set('commands', draft.commands.filter((_, idx) => idx !== i))}>
-              <TextInput placeholder="clÃ© (ex. restart)" value={c.key} onChange={(e) => set('commands', draft.commands.map((x, idx) => idx === i ? { ...x, key: e.target.value } : x))} />
-              <TextInput placeholder="LibellÃ©" value={c.label} onChange={(e) => set('commands', draft.commands.map((x, idx) => idx === i ? { ...x, label: e.target.value } : x))} />
+              <TextInput placeholder={t('typeEditor.commandKeyPh')} value={c.key} onChange={(e) => set('commands', draft.commands.map((x, idx) => idx === i ? { ...x, key: e.target.value } : x))} />
+              <TextInput placeholder={t('typeEditor.labelPh')} value={c.label} onChange={(e) => set('commands', draft.commands.map((x, idx) => idx === i ? { ...x, label: e.target.value } : x))} />
               <Select value={c.kind} onChange={(e) => set('commands', draft.commands.map((x, idx) => idx === i ? { ...x, kind: e.target.value as CommandDefinition['kind'] } : x))}>
-                <option value="action">Action</option>
-                <option value="boolean">BoolÃ©en</option>
-                <option value="number">Nombre</option>
+                <option value="action">{t("typeEditor.kindAction")}</option>
+                <option value="boolean">{t('typeEditor.kindBool')}</option>
+                <option value="number">{t("typeEditor.kindNumber")}</option>
               </Select>
-              <TextInput placeholder="UnitÃ© (optionnel)" value={c.unit ?? ''} onChange={(e) => set('commands', draft.commands.map((x, idx) => idx === i ? { ...x, unit: e.target.value || undefined } : x))} />
+              <TextInput placeholder={t('typeEditor.unitPh')} value={c.unit ?? ''} onChange={(e) => set('commands', draft.commands.map((x, idx) => idx === i ? { ...x, unit: e.target.value || undefined } : x))} />
             </Row>
           ))}
         </Section>
@@ -231,33 +233,33 @@ function Content({
           {draft.settings.map((s, i) => (
             <Row key={i} onRemove={() => set('settings', draft.settings.filter((_, idx) => idx !== i))}>
               <TextInput placeholder="clÃ© (ex. interval_s)" value={s.key} onChange={(e) => set('settings', draft.settings.map((x, idx) => idx === i ? { ...x, key: e.target.value } : x))} />
-              <TextInput placeholder="LibellÃ©" value={s.label} onChange={(e) => set('settings', draft.settings.map((x, idx) => idx === i ? { ...x, label: e.target.value } : x))} />
+              <TextInput placeholder={t('typeEditor.labelPh')} value={s.label} onChange={(e) => set('settings', draft.settings.map((x, idx) => idx === i ? { ...x, label: e.target.value } : x))} />
               <Select value={s.kind} onChange={(e) => set('settings', draft.settings.map((x, idx) => idx === i ? { ...x, kind: e.target.value as SettingDefinition['kind'] } : x))}>
-                <option value="number">Nombre</option>
-                <option value="boolean">BoolÃ©en</option>
-                <option value="string">Texte</option>
+                <option value="number">{t("typeEditor.kindNumber")}</option>
+                <option value="boolean">{t('typeEditor.kindBool')}</option>
+                <option value="string">{t("typeEditor.kindText")}</option>
               </Select>
-              <TextInput placeholder="UnitÃ©" value={s.unit ?? ''} onChange={(e) => set('settings', draft.settings.map((x, idx) => idx === i ? { ...x, unit: e.target.value || undefined } : x))} />
+              <TextInput placeholder={t('typeEditor.unitPh')} value={s.unit ?? ''} onChange={(e) => set('settings', draft.settings.map((x, idx) => idx === i ? { ...x, unit: e.target.value || undefined } : x))} />
             </Row>
           ))}
         </Section>
 
         <Section title="Topics (dÃ©claratifs)" onAdd={() => set('topics', [...draft.topics, { key: '', label: '', suffix: '', direction: 'subscribe' }])}>
-          {draft.topics.map((t, i) => (
+          {draft.topics.map((topic, i) => (
             <Row key={i} onRemove={() => set('topics', draft.topics.filter((_, idx) => idx !== i))}>
-              <TextInput placeholder="clÃ©" value={t.key} onChange={(e) => set('topics', draft.topics.map((x, idx) => idx === i ? { ...x, key: e.target.value } : x))} />
-              <TextInput placeholder="LibellÃ©" value={t.label} onChange={(e) => set('topics', draft.topics.map((x, idx) => idx === i ? { ...x, label: e.target.value } : x))} />
-              <TextInput placeholder="suffixe (ex. telemetry)" value={t.suffix} onChange={(e) => set('topics', draft.topics.map((x, idx) => idx === i ? { ...x, suffix: e.target.value } : x))} />
-              <Select value={t.direction} onChange={(e) => set('topics', draft.topics.map((x, idx) => idx === i ? { ...x, direction: e.target.value as TopicPattern['direction'] } : x))}>
-                <option value="subscribe">Subscribe</option>
-                <option value="publish">Publish</option>
+              <TextInput placeholder="clÃ©" value={topic.key} onChange={(e) => set('topics', draft.topics.map((x, idx) => idx === i ? { ...x, key: e.target.value } : x))} />
+              <TextInput placeholder={t('typeEditor.labelPh')} value={topic.label} onChange={(e) => set('topics', draft.topics.map((x, idx) => idx === i ? { ...x, label: e.target.value } : x))} />
+              <TextInput placeholder={t('typeEditor.suffixPh')} value={topic.suffix} onChange={(e) => set('topics', draft.topics.map((x, idx) => idx === i ? { ...x, suffix: e.target.value } : x))} />
+              <Select value={topic.direction} onChange={(e) => set('topics', draft.topics.map((x, idx) => idx === i ? { ...x, direction: e.target.value as TopicPattern['direction'] } : x))}>
+                <option value="subscribe">{t('typeEditor.subscribe')}</option>
+                <option value="publish">{t('typeEditor.publish')}</option>
               </Select>
             </Row>
           ))}
         </Section>
 
         <div className="space-y-2">
-          <p className="text-xs font-medium">Widgets suggeres</p>
+          <p className="text-xs font-medium">{t("typeEditor.suggestedWidgets")}</p>
           <div className="flex flex-wrap gap-2">
             {WIDGET_OPTIONS.map((option) => {
               const active = draft.widgets.includes(option.value)
@@ -274,12 +276,12 @@ function Content({
               )
             })}
           </div>
-          <p className="text-[11px] text-muted">Ces widgets seront proposes par defaut pour les projets de ce type.</p>
+          <p className="text-[11px] text-muted">{t('typeEditor.suggestedWidgetsHint')}</p>
         </div>
 
         <div className="rounded-lg border border-border bg-raised/40 p-3">
           <div className="flex items-center justify-between gap-2">
-            <p className="text-xs font-medium">AperÃ§u / validation</p>
+            <p className="text-xs font-medium">{t('typeEditor.previewValidation')}</p>
             <span className={`text-[11px] ${preview.success ? 'text-success' : 'text-danger'}`}>{preview.success ? 'DÃ©finition valide' : `${preview.error.issues.length} problÃ¨me(s)`}</span>
           </div>
           {!preview.success ? (
@@ -296,11 +298,12 @@ function Content({
 }
 
 function Section({ title, onAdd, children }: { title: string; onAdd: () => void; children: ReactNode }): React.JSX.Element {
+  const { t } = useI18n()
   return (
     <div className="space-y-2">
       <div className="flex items-center justify-between gap-2">
         <p className="text-xs font-medium">{title}</p>
-        <Button type="button" variant="subtle" onClick={onAdd}><Plus size={13} /> Ajouter</Button>
+        <Button type="button" variant="subtle" onClick={onAdd}><Plus size={13} /> {t("typeEditor.add")}</Button>
       </div>
       {children}
     </div>
@@ -308,10 +311,11 @@ function Section({ title, onAdd, children }: { title: string; onAdd: () => void;
 }
 
 function Row({ children, onRemove }: { children: ReactNode; onRemove: () => void }): React.JSX.Element {
+  const { t } = useI18n()
   return (
     <div className="grid gap-2 rounded-lg border border-border bg-base/40 p-2 sm:grid-cols-[1fr_1fr_1fr_1fr_auto]">
       {children}
-      <button type="button" aria-label="Supprimer la ligne" onClick={onRemove} className="self-center rounded-lg p-2 text-muted hover:bg-danger/10 hover:text-danger">
+      <button type="button" aria-label={t('typeEditor.removeLine')} onClick={onRemove} className="self-center rounded-lg p-2 text-muted hover:bg-danger/10 hover:text-danger">
         <Trash2 size={14} />
       </button>
     </div>

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useI18n } from '../hooks/use-i18n'
 import { Bell, BellOff, Plus, Trash2 } from 'lucide-react'
 import type {
   AlertEvent,
@@ -40,6 +41,7 @@ export function DeviceAlerts({
   device: DeviceRecord
   metrics: DeviceMetricValue[]
 }): React.JSX.Element {
+  const { t } = useI18n()
   const [rules, setRules] = useState<AlertRule[]>([])
   const [events, setEvents] = useState<AlertEvent[]>([])
   const [notifications, setNotifications] = useState<AlertNotificationRecord[]>([])
@@ -155,7 +157,7 @@ export function DeviceAlerts({
   const addRule = async (): Promise<void> => {
     const value = Number(threshold.replace(',', '.'))
     if (!Number.isFinite(value)) {
-      setError('Le seuil doit être un nombre valide.')
+      setError(t('alerts.invalidThreshold'))
       return
     }
     setBusy(true)
@@ -231,12 +233,10 @@ export function DeviceAlerts({
   return (
     <Card>
       <CardHeader
-        title="Alertes de seuil"
-        description="Surveillance locale dans NEXUS : un événement est créé quand une mesure franchit le seuil, et résolu quand elle repasse en dessous."
+        title={t('alerts.title')}
+        description={t('alerts.desc')}
         action={
-          <Badge tone={activeCount > 0 ? 'danger' : 'neutral'}>
-            {activeCount > 0 ? `${activeCount} active(s)` : 'Aucune alerte active'}
-          </Badge>
+          <Badge tone={activeCount > 0 ? 'danger' : 'neutral'}>{activeCount > 0 ? `${activeCount} ${t('alerts.active').toLowerCase()}` : t('alerts.noneActive')}</Badge>
         }
       />
       <div className="space-y-4 px-5 py-4">
@@ -247,11 +247,10 @@ export function DeviceAlerts({
         ) : null}
 
         {loading ? (
-          <p className="text-xs text-muted">Chargement des alertes…</p>
+          <p className="text-xs text-muted">{t('common.loading')}…</p>
         ) : rules.length === 0 ? (
           <p className="rounded-lg border border-dashed border-border px-3 py-4 text-center text-xs text-muted">
-            Aucune règle. Ajoutez un seuil pour être averti lorsqu’une mesure sort de la plage
-            attendue.
+            {t('alerts.none')}
           </p>
         ) : (
           <ul className="divide-y divide-border rounded-lg border border-border">
@@ -268,19 +267,19 @@ export function DeviceAlerts({
                     </span>
                   </p>
                   <p className="mt-0.5 text-[11px] text-muted">
-                    {rule.enabled ? 'Règle active' : 'Règle désactivée'}
+                    {rule.enabled ? t('alerts.ruleActive') : t('alerts.ruleDisabled')}
                   </p>
                 </div>
                 <Button disabled={busy} onClick={() => void toggleRule(rule)}>
                   {rule.enabled ? <Bell size={13} /> : <BellOff size={13} />}
-                  {rule.enabled ? 'Désactiver' : 'Activer'}
+                  {rule.enabled ? t('alerts.disable') : t('alerts.enable')}
                 </Button>
                 <Button
                   variant="ghost"
                   className="text-danger hover:bg-danger/10 hover:text-danger"
                   disabled={busy}
                   onClick={() => void deleteRule(rule)}
-                  aria-label="Supprimer la règle"
+                  aria-label="{t('common.delete')} la règle"
                 >
                   <Trash2 size={13} />
                 </Button>
@@ -291,7 +290,7 @@ export function DeviceAlerts({
 
         <div className="grid gap-3 sm:grid-cols-6">
           <label className="flex flex-col gap-1 text-[11px] text-muted">
-            Mesure
+            {t('alerts.metric')}
             <select
               className="rounded-md border border-border bg-base px-2.5 py-2 text-xs text-primary outline-none focus:border-accent"
               value={effectiveMetricKey}
@@ -316,7 +315,7 @@ export function DeviceAlerts({
             />
           </label>
           <label className="flex flex-col gap-1 text-[11px] text-muted">
-            Cooldown (s)
+            {t('alerts.cooldown')}
             <input
               type="number"
               min="0"
@@ -328,7 +327,7 @@ export function DeviceAlerts({
             />
           </label>
           <label className="flex flex-col gap-1 text-[11px] text-muted">
-            Action au déclenchement
+            {t('alerts.action')}
             <select
               value={actionKind}
               onChange={(event) =>
@@ -336,24 +335,24 @@ export function DeviceAlerts({
               }
               className="rounded-md border border-border bg-base px-2.5 py-2 text-xs text-primary outline-none focus:border-accent"
             >
-              <option value="notify">Notification</option>
-              <option value="command">Envoyer une commande</option>
-              <option value="widget">Activer un widget</option>
+              <option value="notify">{t('alerts.notify')}</option>
+              <option value="command">{t('alerts.commandAction')}</option>
+              <option value="widget">{t('alerts.widgetAction')}</option>
             </select>
           </label>
           {actionKind === 'command' ? (
             <>
               <label className="flex flex-col gap-1 text-[11px] text-muted">
-                Clé de commande
+                {t('alerts.commandKey')}
                 <input
                   value={commandKey}
                   onChange={(event) => setCommandKey(event.target.value)}
-                  placeholder="ex. relay"
+                  placeholder={t('alerts.metricPlaceholder')}
                   className="rounded-md border border-border bg-base px-2.5 py-2 text-xs text-primary outline-none focus:border-accent"
                 />
               </label>
               <label className="flex flex-col gap-1 text-[11px] text-muted">
-                Valeur (facultative)
+                {t('alerts.commandValue')}
                 <input
                   value={commandValue}
                   onChange={(event) => setCommandValue(event.target.value)}
@@ -371,7 +370,7 @@ export function DeviceAlerts({
                 onChange={(event) => setWidgetChoice(event.target.value)}
                 className="rounded-md border border-border bg-base px-2.5 py-2 text-xs text-primary outline-none focus:border-accent"
               >
-                <option value="">Sélectionner un widget…</option>
+                <option value="">{t('widgetEditor.select')}</option>
                 {widgetTargets.map((target) => (
                   <option
                     key={`${target.dashboardId}|${target.widgetId}`}
@@ -384,7 +383,7 @@ export function DeviceAlerts({
             </label>
           ) : null}
           <label className="flex flex-col gap-1 text-[11px] text-muted">
-            Condition
+            {t('alerts.operator')}
             <select
               className="rounded-md border border-border bg-base px-2.5 py-2 text-xs text-primary outline-none focus:border-accent"
               value={operator}
@@ -398,7 +397,7 @@ export function DeviceAlerts({
             </select>
           </label>
           <label className="flex flex-col gap-1 text-[11px] text-muted">
-            Seuil
+            {t('alerts.value')}
             {metricUnit(metrics, effectiveMetricKey)
               ? ` (${metricUnit(metrics, effectiveMetricKey)})`
               : ''}
@@ -409,7 +408,7 @@ export function DeviceAlerts({
               value={threshold}
               onChange={(event) => setThreshold(event.target.value)}
               className="rounded-md border border-border bg-base px-2.5 py-2 text-xs text-primary outline-none focus:border-accent"
-              placeholder="Ex. 30"
+              placeholder={t('alerts.secondsPlaceholder')}
             />
           </label>
           <div className="flex items-end">
@@ -434,7 +433,7 @@ export function DeviceAlerts({
             Derniers événements
           </p>
           {events.length === 0 ? (
-            <p className="text-xs text-muted">Aucun franchissement enregistré.</p>
+            <p className="text-xs text-muted">{t('alerts.noHistory')}</p>
           ) : (
             <ul className="space-y-1.5">
               {events.slice(0, 8).map((event) => (
