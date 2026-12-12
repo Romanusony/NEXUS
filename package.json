@@ -5,7 +5,7 @@
   "description": "NEXUS - Personal Electronics Control Center",
   "main": "./out/main/index.js",
   "author": "NEXUS",
-  "license": "UNLICENSED",
+  "license": "MIT",
   "private": true,
   "scripts": {
     "format": "prettier --write .",

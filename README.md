@@ -78,4 +78,6 @@ NEXUS est un projet personnel en ?volution. Les versions et installateurs sont p
 
 ## Licence
 
-Aucune licence open-source n'est accord?e pour le moment (tous droits réserves), sauf mention contraire.
+Le code original de NEXUS est distribué sous licence MIT (voir [LICENSE](LICENSE)).
+Les composants tiers, notamment ceux de `vendor/mosquitto/`, restent soumis à
+leurs propres licences indiquées dans leurs fichiers de notice et de licence.
