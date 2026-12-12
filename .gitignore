@@ -65,3 +65,6 @@ apercu-logo.png
 
 # Firmware (hors depot public)
 firmware/
+
+# Exports / conversations locales
+conv open code

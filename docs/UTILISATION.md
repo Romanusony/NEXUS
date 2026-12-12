@@ -1,94 +1,59 @@
-# Installer et maintenir NEXUS
+# Utiliser NEXUS (Windows)
 
-## Installation Windows
+Ce guide explique comment installer NEXUS et le configurer pour vos appareils.
 
-1. Récupère `nexus-<version>-setup.exe` depuis la livraison choisie.
-2. Lance l’installateur NSIS et sélectionne le dossier si nécessaire.
-3. Le paquet contient Mosquitto 2.1.4 avec ses licences. NEXUS démarre son
-   broker local automatiquement lors de la configuration MQTT ; aucun service
-   Mosquitto séparé n'est nécessaire.
-4. Démarre NEXUS depuis le menu Démarrer ou le raccourci du bureau.
-5. Configure MQTT dans **Diagnostics** et vérifie que les états indiquent
-   « Connecté » et « Géré par NEXUS ».
+## Installation
 
-Les builds actuels ciblent Windows x64. Le build et les essais d’intégration
-exécutés pour cette livraison sont vérifiés sur Windows 11 ; un essai sur une
-machine virtuelle Windows 10 propre reste requis avant d’annoncer la compatibilité
-de cette version sur Windows 10.
+1. T?l?chargez `nexus-<version>-setup.exe` depuis la page Releases du d?p?t GitHub.
+2. Lancez l'installateur.
+3. D?marrez NEXUS depuis le menu D?marrer.
 
-## Données, sauvegardes et désinstallation
-
-NEXUS conserve sa base et ses réglages dans `%APPDATA%/NEXUS/`, ses journaux dans
-`%APPDATA%/NEXUS/logs/`. Avant une mise à niveau ou un changement de machine,
-crée une sauvegarde dans **Paramètres → Sauvegarde** et copie le fichier `.db`
-exporté vers un emplacement sûr. Pour restaurer, choisis le fichier dans le même
-écran ; NEXUS redémarre ensuite avec les données restaurées.
-
-La désinstallation NSIS conserve les données de l’utilisateur. Pour repartir de
-zéro, désinstalle NEXUS puis supprime manuellement `%APPDATA%/NEXUS/` après avoir
-conservé les sauvegardes souhaitées.
-
-## Mises à jour
-
-Les mises à jour sont manuelles : ferme NEXUS, lance l’installateur de la
-nouvelle version, puis relance l’application. L’installateur met les fichiers
-de l’application à jour sans effacer `%APPDATA%/NEXUS/`. Fais une sauvegarde
-avant une mise à niveau importante ; les migrations SQLite s’appliquent au
-démarrage.
-
-## Smart App Control, signature et notifications
-
-Les installateurs et binaires Mosquitto ne sont pas signés par défaut. Smart App
-Control peut bloquer leur exécution. L'installateur NEXUS ne peut pas désactiver
-ni contourner cette protection. Sur le build non signé, si Smart App Control
-bloque le broker, l'utilisateur peut devoir le désactiver manuellement dans
-**Sécurité Windows → Contrôle des applications et du navigateur → Paramètres
-Smart App Control → Désactivé**. Cela réduit la protection contre les
-applications inconnues ; ne le faire que si l'installateur provient du site
-officiel et que sa provenance a été vérifiée. La possibilité de réactivation
-dépend de la version de Windows. La solution recommandée pour une publication
-publique est de signer l'installateur et les exécutables avec un certificat de
-signature de code reconnu, protégé et jamais stocké dans le dépôt.
-
-Si Windows bloque encore un binaire alors que l'utilisateur a vérifié qu'il
-provient bien du site officiel NEXUS, il peut consulter **Sécurité Windows →
-Contrôle des applications et du navigateur → Paramètres Smart App Control**.
-Smart App Control ne propose pas d'exception par application ; sa désactivation
-est une décision de sécurité Windows et peut être difficile à annuler selon la
-version de Windows. Ne recommande pas sa désactivation comme étape standard.
-SmartScreen peut aussi afficher un avertissement distinct pour un éditeur non
-reconnu.
-
-Les notifications d’alerte utilisent les notifications Windows standard. Elles
-nécessitent que NEXUS soit installé et lancé ; l’envoi NTFY reste une option
-distincte, désactivée par défaut.
-
-## Test de charge d’une heure
-
-Sur Windows 11 avec Mosquitto installé, exécute `npm run build` puis :
+Alternative en ligne de commande (PowerShell) :
 
 ```powershell
-npm run test:soak -- --duration-seconds 3600 --output logs/phase11-mqtt-soak.json
+$version = "1.5.1"
+$url = "https://github.com/Romanusony/NEXUS/releases/download/v$version/nexus-$version-setup.exe"
+$out = "$env:USERPROFILE\Downloads\nexus-$version-setup.exe"
+Invoke-WebRequest -Uri $url -OutFile $out
+Start-Process -FilePath $out
 ```
 
-Le test démarre un broker temporaire limité à localhost, une instance isolée de
-NEXUS et dix appareils simulés à une mesure
-par seconde. Il relève les messages reçus/rejetés, le CPU, la mémoire et la
-taille SQLite une fois par minute, puis nettoie ses données temporaires. Pour un
-contrôle rapide, utilise `--duration-seconds 10`.
+## Configuration MQTT
 
-## Construire un installateur
+1. Ouvrez **Param?tres > MQTT**.
+2. Renseignez l'adresse du broker et les identifiants.
+3. Pour le broker local int?gr?, utilisez `mqtt://127.0.0.1:1883` puis enregistrez/connectez.
+4. V?rifiez l'?tat dans **Diagnostics**.
 
-Depuis un clone avec les dépendances installées :
+Notes :
+- Les identifiants MQTT sont stock?s localement sur votre machine.
+- Le port MQTT ne doit pas ?tre expos? ? Internet.
 
-```powershell
-npm ci
-npm test
-npm run lint
-npm run build:win
-```
+## Connecter un ESP32
 
-L’installateur x64 est généré dans `release/phase12/`. Vérifie-le sur une VM propre,
-installe-le, lance NEXUS, configure un broker MQTT local, vérifie une notification
-et une sauvegarde/restauration, puis désinstalle-le. Confirme que les données
-restent présentes après la désinstallation.
+1. Dans NEXUS, cr?ez un projet puis un appareil.
+2. Ouvrez **Configuration ESP** pour r?cup?rer/g?n?rer les param?tres (Wi-Fi, broker, identifiant, topic).
+3. Copiez ces valeurs dans votre firmware.
+4. Le firmware doit utiliser le protocole MQTT de NEXUS (voir `MQTT_PROTOCOL.md`).
+
+## Donn?es et sauvegarde
+
+- Donn?es : `%APPDATA%\NEXUS\`
+- Logs : `%APPDATA%\NEXUS\logs\`
+- Sauvegarde : **Param?tres > Sauvegarde NEXUS > Exporter / Importer**
+
+La d?sinstallation ne supprime pas automatiquement `%APPDATA%\NEXUS\`.
+
+## Mise ? jour
+
+1. (Recommand?) Exportez une sauvegarde.
+2. Fermez NEXUS.
+3. Installez la nouvelle version par-dessus.
+4. Relancez NEXUS.
+
+## D?pannage
+
+- **MQTT non connect?** : v?rifiez l'adresse, le port, le login/mot de passe et l'?tat du broker dans Diagnostics.
+- **Appareil hors ligne** : v?rifiez le Wi-Fi, l'alimentation, l'identifiant appareil et les topics MQTT.
+- **Avertissement Windows / SmartScreen** : v?rifiez la provenance du fichier (Release GitHub officielle). Les builds non sign?s peuvent d?clencher un avertissement.
+- **WLED non d?tect?** : v?rifiez que le PC et le bandeau sont sur le m?me r?seau local, puis ajoutez l'IP manuellement si besoin.

@@ -17,6 +17,10 @@ files:
   - '!{.prettierignore,.prettierrc.yaml,.editorconfig,.gitignore}'
   - '!{.env,.env.*,.npmrc,pnpm-lock.yaml}'
   - '!{README.md,CHANGELOG.md}'
+  - '!release/**'
+  - '!vendor/**'
+  - '!.git/**'
+  - '!*.log'
 asarUnpack:
   - resources/**
 extraResources:

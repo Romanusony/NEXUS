@@ -1,107 +1,81 @@
 # NEXUS
 
-Centre de pilotage personnel d'?lectronique (Electron + React + TypeScript).
+NEXUS est une application Windows pour piloter et surveiller vos appareils ?lectroniques (ESP32, MQTT, WLED) depuis un seul endroit, en local sur votre PC.
 
-NEXUS permet de g?rer des projets/appareils (ESP32, MQTT), visualiser la t?l?m?trie, piloter des appareils, cr?er des tableaux de bord et contr?ler des bandeaux WLED.
+![NEXUS](assets/branding/logo/nexus-horizontal.svg)
 
-## Fonctionnalit?s (v1.5.0)
+## Ce que fait NEXUS
 
-- **Projets & appareils** : cr?ation/?dition/suppression, types int?gr?s + types personnalis?s (sch?ma JSON versionn?, ?diteur, import/export, duplication).
-- **MQTT local** : broker Mosquitto g?r? par NEXUS (ou broker existant), d?couverte/config appareil, t?l?m?trie, commandes, ?tat en ligne/hors ligne.
-- **Tableaux de bord** : grille 12 colonnes, widgets configurables, layout persist?.
-- **WLED** : d?couverte r?seau, ajout manuel IP, groupes, commande on/off/couleur/luminosit?, presets favoris, association bandeau ? projet.
-- **Config firmware ESP** : g?n?ration d'un exemple Arduino (Wi-Fi/MQTT/cadence), scan Wi-Fi Windows (s?lection du SSID).
-- **Notifications** : alertes locales + NTFY (optionnel).
-- **Windows** : tray, d?marrage auto (option), reconnexion MQTT apr?s veille/reprise.
+- **Appareils & projets** : organiser vos appareils par projet, avec des types d'appareils pr?ts ? l'emploi ou personnalisables.
+- **MQTT local** : connexion ? un broker MQTT (Mosquitto int?gr? ou broker existant) pour recevoir les mesures et envoyer des commandes.
+- **Tableaux de bord** : cr?er des tableaux de bord avec des widgets (valeurs, graphiques, boutons, ?tats, etc.).
+- **WLED** : d?tecter et contr?ler des bandeaux WLED sur le r?seau local (on/off, couleur, luminosit?, presets).
+- **Alertes** : notifications locales Windows, et envoi optionnel via NTFY.
+- **Sauvegarde** : export/import des r?glages et tableaux de bord, export/import de projets.
 
-## Pr?requis
+Les donn?es restent sur votre ordinateur. Aucun compte ni serveur cloud n'est n?cessaire pour l'utilisation normale.
 
-- Windows 10/11
-- Node.js LTS
-- npm
-- (Optionnel) Mosquitto inclus dans \`vendor/mosquitto\` pour le broker g?r? par NEXUS
+## Installation (Windows)
 
-## D?marrage rapide (dev)
+### Pr?requis
 
-```powershell
-cd NEXUS
-npm.cmd install
-npm.cmd run dev
-```
+- Windows 10 ou Windows 11 (64 bits)
+- Rien d'autre ? installer pour utiliser NEXUS (l'installateur embarque ce qu'il faut)
 
-## Validation
+### T?l?charger et installer
 
-```powershell
-npm.cmd run lint
-npm.cmd run typecheck
-npm.cmd test
-npm.cmd run build
-```
+1. Ouvrez la page des versions : https://github.com/Romanusony/NEXUS/releases/latest
+2. T?l?chargez le fichier `nexus-<version>-setup.exe`.
+3. Lancez l'installateur et suivez les ?tapes.
+4. D?marrez **NEXUS** depuis le menu D?marrer.
 
-Tests E2E (build local) :
+### Installation en ligne de commande (PowerShell)
+
+Ouvrez PowerShell, puis ex?cutez :
 
 ```powershell
-npm.cmd run test:e2e
+# Remplacez la version par celle que vous voulez installer
+$version = "1.5.1"
+$url = "https://github.com/Romanusony/NEXUS/releases/download/v$version/nexus-$version-setup.exe"
+$out = "$env:USERPROFILE\Downloads\nexus-$version-setup.exe"
+
+Invoke-WebRequest -Uri $url -OutFile $out
+Start-Process -FilePath $out
 ```
 
-## Build installateur Windows
+L'installateur Windows s'ouvre ensuite normalement.
 
-```powershell
-npm.cmd run build:win
-```
+## Premier d?marrage
 
-Sortie : `release/phase12/nexus-<version>-setup.exe`
+1. Ouvrez **Param?tres** dans NEXUS.
+2. Configurez la connexion MQTT (broker local int?gr? ou broker existant), puis enregistrez.
+3. Ajoutez un projet, puis un appareil.
+4. Pour un ESP32, utilisez la page **Configuration ESP** pour g?n?rer un exemple de configuration (Wi-Fi / MQTT / identifiant appareil) ? copier dans votre firmware.
 
-## Configuration ESP32 (r?sum?)
-
-1. Dans NEXUS, ouvrir **Param?tres** / **Diagnostics** pour r?cup?rer les infos broker/compte.
-2. Ouvrir **Configuration ESP** (page firmware) :
-   - s?lectionner le Wi-Fi (bouton **Scanner** sur Windows) ou saisir le SSID,
-   - saisir le mot de passe Wi-Fi (non sauvegard? par NEXUS),
-   - renseigner l'ID appareil / broker / identifiants MQTT,
-   - copier le code g?n?r? dans Arduino IDE.
-3. Le firmware doit publier/?couter le namespace MQTT NEXUS (voir \`docs/MQTT_PROTOCOL.md\`).
-
-Cadence de mesure ESP32 (firmware NEXUS) : \`report_interval_seconds\` (secondes, 1-3600), envoy? via config MQTT.
-
-## WLED
-
-1. Ouvrir la page **WLED**.
-2. Cliquer **D?tecter** (mDNS/scan local) ou ajouter une IP manuellement.
-3. Assigner un groupe/projet si besoin.
-4. Charger les presets du bandeau et marquer des favoris.
-
-Notes :
-- NEXUS contr?le WLED en HTTP local (API JSON WLED).
-- Les validations r?seau/mat?riel d?pendent de ton environnement.
-
-## D?pannage MQTT
-
-- Si le broker local ?choue au d?marrage, v?rifier les DLL Mosquitto (\`vendor/mosquitto\`) et le port.
-- Si NEXUS n'est pas le gestionnaire du broker, la page Param?tres affiche le mode ?broker non g?r??.
-- V?rifier les logs : \`%APPDATA%\\NEXUS\\logs\\main.log\`.
-- Apr?s veille/reprise Windows, NEXUS tente une reconnexion MQTT automatique (v1.5.0+).
-
-## Sauvegarde / export
-
-- **Projet** : export/import JSON depuis la page Projets.
-- **Type de projet** : export/import JSON depuis la section Types de projets.
-- **Sauvegarde compl?te r?glages + dashboards** (v1.5.0+) :
-  - Param?tres > ?Sauvegarde NEXUS? > **Exporter**
-  - Param?tres > ?Sauvegarde NEXUS? > **Importer**
-  - Inclut : r?glages, dashboards, layouts/widgets, th?mes/couleurs/WLED/favoris.
-
-## Structure (rep?res)
-
-- \`src/main\` : main Electron, IPC, DB SQLite, MQTT, services
-- \`src/preload\` : bridge s?curis?
-- \`src/renderer\` : UI React
-- \`src/shared\` : sch?mas/types partag?s
-- \`docs/\` : architecture, protocole MQTT, roadmap
-
-## Documentation
-
-- [Architecture](docs/ARCHITECTURE.md)
+Documentation utile :
+- [Utilisation / installation d?taill?e](docs/UTILISATION.md)
 - [Protocole MQTT](docs/MQTT_PROTOCOL.md)
-- [Roadmap](docs/ROADMAP.md)
-- [Branding](docs/BRANDING.md)
+- [Configuration station m?t?o](docs/STATION_METEO.md)
+
+## Donn?es et sauvegarde
+
+- Les donn?es NEXUS sont stock?es localement dans `%APPDATA%\NEXUS\`.
+- Les journaux sont dans `%APPDATA%\NEXUS\logs\`.
+- Pour sauvegarder : **Param?tres > Sauvegarde NEXUS > Exporter**.
+- Pour restaurer : **Param?tres > Sauvegarde NEXUS > Importer**.
+
+La d?sinstallation ne supprime pas automatiquement vos donn?es locales.
+
+## Notes Windows / s?curit?
+
+- L'installateur peut ?tre signal? par SmartScreen si la version n'est pas sign?e. V?rifiez que le fichier provient bien de la page GitHub officielle avant de continuer.
+- Smart App Control (Windows) peut bloquer des applications non sign?es. Le projet recommande d'utiliser un installateur sign? pour une distribution publique.
+- Le broker MQTT local est pr?vu pour un usage sur le r?seau local. N'exposez pas le port MQTT sur Internet.
+
+## ?tat du projet
+
+NEXUS est un projet personnel en ?volution. Les versions et installateurs sont publi?s dans l'onglet [Releases](https://github.com/Romanusony/NEXUS/releases).
+
+## Licence
+
+Aucune licence open-source n'est accord?e pour le moment (tous droits r?serv?s), sauf mention contraire.
