@@ -17,12 +17,12 @@ Les donn?es restent sur votre ordinateur. Aucun compte ni serveur cloud n'est n?
 
 ## Installation (Windows)
 
-### Pr?requis
+### Prérequis
 
 - Windows 10 ou Windows 11 (64 bits)
 - Rien d'autre ? installer pour utiliser NEXUS (l'installateur embarque ce qu'il faut)
 
-### T?l?charger et installer
+### Télècharger et installer
 
 1. Ouvrez la page des versions : https://github.com/Romanusony/NEXUS/releases/latest
 2. Téléchargez le fichier `nexus-<version>-setup.exe`.
@@ -57,25 +57,25 @@ Documentation utile :
 - [Protocole MQTT](docs/MQTT_PROTOCOL.md)
 - [Configuration station m?t?o](docs/STATION_METEO.md)
 
-## Donn?es et sauvegarde
+## Données et sauvegarde
 
 - Les données NEXUS sont stock?es localement dans `%APPDATA%\NEXUS\`.
 - Les journaux sont dans `%APPDATA%\NEXUS\logs\`.
-- Pour sauvegarder : **Param?tres > Sauvegarde NEXUS > Exporter**.
-- Pour restaurer : **Param?tres > Sauvegarde NEXUS > Importer**.
+- Pour sauvegarder : **Paramétres > Sauvegarde NEXUS > Exporter**.
+- Pour restaurer : **Paramétres > Sauvegarde NEXUS > Importer**.
 
 La d?sinstallation ne supprime pas automatiquement vos donn?es locales.
 
-## Notes Windows / s?curit?
+## Notes Windows / sécurite
 
 - L'installateur peut ?tre signal? par SmartScreen si la version n'est pas sign?e. V?rifiez que le fichier provient bien de la page GitHub officielle avant de continuer.
 - Smart App Control (Windows) peut bloquer des applications non sign?es. Le projet recommande d'utiliser un installateur sign? pour une distribution publique.
 - Le broker MQTT local est pr?vu pour un usage sur le r?seau local. N'exposez pas le port MQTT sur Internet.
 
-## ?tat du projet
+## état du projet
 
-NEXUS est un projet personnel en ?volution. Les versions et installateurs sont publi?s dans l'onglet [Releases](https://github.com/Romanusony/NEXUS/releases).
+NEXUS est un projet personnel en ?volution. Les versions et installateurs sont publiés dans l'onglet [Releases](https://github.com/Romanusony/NEXUS/releases).
 
 ## Licence
 
-Aucune licence open-source n'est accord?e pour le moment (tous droits r?serv?s), sauf mention contraire.
+Aucune licence open-source n'est accord?e pour le moment (tous droits réserves), sauf mention contraire.
