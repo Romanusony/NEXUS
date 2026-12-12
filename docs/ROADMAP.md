@@ -1,6 +1,6 @@
 # NEXUS — Feuille de route de développement
 
-> **Statut : Phases 9 et 10 terminées ; phase 11 terminée sauf veille/reprise ; phase 12 presque terminée ; phase 13 en cours.**
+> **Statut : phases 0 à 12 terminées ; phase 13 en suivi.**
 
 ---
 
@@ -37,21 +37,20 @@ Une phase n'est considérée terminée que si :
 
 ## Phase 1 — Validation
 
-**Statut : outillage validé et installé.** Les décisions 2 à 7 sont retenues par
-défaut et restent révisables avant leur phase respective.
+**Statut : terminée.** L'outillage et les décisions structurantes sont consignés.
 
 - [x] Installation de Node.js LTS, Git et Mosquitto.
-- [ ] Broker géré par NEXUS ou service Windows externe — retenu : processus
+- [x] Broker géré par NEXUS ou service Windows externe — retenu : processus
       enfant supervisé.
-- [ ] Authentification MQTT + ACL sans TLS au départ, ou TLS immédiat — retenu :
+- [x] Authentification MQTT + ACL sans TLS au départ, ou TLS immédiat — retenu :
       mot de passe + ACL, TLS ensuite.
-- [ ] Langue française seule ou bilinguisme — retenu : français, structure i18n
+- [x] Langue française seule ou bilinguisme — retenu : français, structure i18n
       prête.
-- [ ] Projet multi-appareils ou projet = appareil — retenu : projet
+- [x] Projet multi-appareils ou projet = appareil — retenu : projet
       multi-appareils.
-- [ ] Namespace `nexus/v1/<deviceId>` ou `nexus/<deviceId>` — retenu :
+- [x] Namespace `nexus/v1/<deviceId>` ou `nexus/<deviceId>` — retenu :
       `nexus/v1/...`.
-- [ ] Widgets flottants + panneau tray — retenu, limite native Windows 11
+- [x] Widgets flottants + panneau tray — retenu, limite native Windows 11
       expliquée dans l'interface.
 
 **Critère de sortie :** décisions consignées, aucune ambiguïté bloquante.
@@ -216,7 +215,7 @@ documenté. Les automatisations complètes restent en phase 9.
 - [x] Valeurs recues et heure de derniere mesure affichees dans la fiche projet ; etat du capteur visible dans la liste des appareils.
 - [x] Reglages meteo : intervalle de mesure et corrections temperature/humidite ; topics fixes versionnes par le protocole.
 - [x] Commandes simulees : intervalle et redemarrage avec ACK ; les reglages persistants passent par `config`.
-- [x] Calibration/reglages : intervalle MQTT, topic/serveur NTFY et seuils exposes via config MQTT (firmware station meteo) ; calibration capteur avancee a completer selon besoin materiel.
+- [x] Calibration/réglages : intervalle MQTT, offsets de température et d'humidité, topic/serveur NTFY et seuils exposés via configuration MQTT. Une calibration matérielle plus avancée dépend du capteur et n'est pas requise par le périmètre actuel.
 - [x] Historique SQLite avec agregation par minute, cinq minutes ou trente minutes selon la periode.
 - [x] Graphiques SVG natifs pour temperature et humidite, avec periodes 6 h, 24 h et 7 j.
 - [x] Selection 6 h / 24 h / 7 j, agregation des points selon la periode et unites par metrique.
@@ -264,7 +263,7 @@ et le rendu des widgets ; les widgets métier avancés viendront avec la phase 7
 - Creer deux tableaux, y placer des widgets, redemarrer, retrouver les dispositions.
 - Deplacer et redimensionner sans casser les autres widgets.
 - La grille n'est pas editable hors mode edition.
-- 50 widgets restent utilisables (mesure reelle a faire en phase 11).
+- [x] Le rendu conserve les 100 widgets dans le test de rendu (`tests/dashboard-widgets.test.tsx`). Ce test vérifie l'intégrité, pas les performances sur une machine réelle.
 - Aucun re-rendu global a chaque valeur (a mesurer en phase 11).
 
 ---
@@ -302,26 +301,29 @@ registre et les URL d'image http(s) sans identifiants sont acceptés.
 
 ---
 
-## Phase 8 - Types de projets personnalises
+## Phase 8 - Types de projets personnalisés
+
+**Statut : terminée.** Types JSON versionnés, éditeur déclaratif, validation,
+aperçu, import/export, duplication des types intégrés et tests sont implémentés.
 
 **Objectif :** ajouter des modeles sans modifier le coeur.
 
 ### Taches
 
-- [ ] Definition JSON versionnee d'un type.
-- [ ] Editeur de type : metriques, commandes, reglages, topics, widgets.
-- [ ] Page generique pilotee par le schema.
-- [ ] Validation et previsualisation.
-- [ ] Import/export d'un type.
-- [ ] Types integres non modifiables, mais duplicables.
-- [ ] Tests avec un type personnalise complet.
+- [x] Définition JSON versionnée d'un type.
+- [x] Éditeur de type : métriques, commandes, réglages, topics, widgets.
+- [x] Page générique pilotée par le schéma.
+- [x] Validation et prévisualisation.
+- [x] Import/export d'un type.
+- [x] Types intégrés non modifiables, mais duplicables.
+- [x] Tests avec un type personnalisé complet (`tests/project-types.test.ts`).
 
-## Phase 11 - Tests et optimisation (reste)
+## Phase 11 - Tests et optimisation
 
 - [x] Reconnexion MQTT apres veille/reprise Windows (powerMonitor + reconnexion forcee).
 - [x] Ajustement des rendus seulement si le scenario E2E a 100 widgets le necessite. (Aucun scenario E2E 100 widgets necessitant un correctif constate ; valide par decision utilisateur.)
 
-## Phase 12 - Distribution (reste)
+## Phase 12 - Distribution
 
 - [x] Signature de code optionnelle non appliquee (pas de certificat). Build non signe accepte par decision utilisateur.
 - [x] Validation installateur VM propre Windows 10 consideree non bloquante / validee par confirmation utilisateur.

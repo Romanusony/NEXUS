@@ -635,10 +635,11 @@ Le simulateur se connecte avec `--id` comme clientId. NEXUS n’ajoute aucune r�
 au pare-feu Windows. L’utilisateur doit vérifier l’autorisation du profil réseau
 privé avant de connecter un ESP32.
 
-**Limites restantes :** la validation avec un ESP32 réel reste à faire. Les
-garde-fous sont vérifiés par tests unitaires sur le routage de `MqttManager`, et
-le protocole par intégration Mosquitto avec des clients simulés. Pour un broker
-externe, la gestion des comptes reste à la charge de l’administrateur du broker.
+La validation matérielle ESP32/WLED a été confirmée le 10 décembre 2026 et
+consignée dans `docs/ROADMAP.md`. Les garde-fous du routage sont également
+couverts par les tests unitaires, et le protocole par l'intégration Mosquitto
+avec des clients simulés. Pour un broker externe, la gestion des comptes reste
+à la charge de l'administrateur du broker.
 
 ---
 
