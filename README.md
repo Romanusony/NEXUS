@@ -25,7 +25,7 @@ Les donn?es restent sur votre ordinateur. Aucun compte ni serveur cloud n'est n?
 ### T?l?charger et installer
 
 1. Ouvrez la page des versions : https://github.com/Romanusony/NEXUS/releases/latest
-2. T?l?chargez le fichier `nexus-<version>-setup.exe`.
+2. Téléchargez le fichier `nexus-<version>-setup.exe`.
 3. Lancez l'installateur et suivez les ?tapes.
 4. D?marrez **NEXUS** depuis le menu D?marrer.
 
@@ -47,7 +47,7 @@ L'installateur Windows s'ouvre ensuite normalement.
 
 ## Premier d?marrage
 
-1. Ouvrez **Param?tres** dans NEXUS.
+1. Ouvrez **Paramètres** dans NEXUS.
 2. Configurez la connexion MQTT (broker local int?gr? ou broker existant), puis enregistrez.
 3. Ajoutez un projet, puis un appareil.
 4. Pour un ESP32, utilisez la page **Configuration ESP** pour g?n?rer un exemple de configuration (Wi-Fi / MQTT / identifiant appareil) ? copier dans votre firmware.
@@ -59,7 +59,7 @@ Documentation utile :
 
 ## Donn?es et sauvegarde
 
-- Les donn?es NEXUS sont stock?es localement dans `%APPDATA%\NEXUS\`.
+- Les données NEXUS sont stock?es localement dans `%APPDATA%\NEXUS\`.
 - Les journaux sont dans `%APPDATA%\NEXUS\logs\`.
 - Pour sauvegarder : **Param?tres > Sauvegarde NEXUS > Exporter**.
 - Pour restaurer : **Param?tres > Sauvegarde NEXUS > Importer**.
