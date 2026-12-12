@@ -21,10 +21,9 @@ describe('settings schema', () => {
     })
   })
 
-  it('accepte les nouvelles langues', () => {
-    for (const language of ['fr', 'en', 'es', 'de', 'it', 'pt'] as const) {
-      expect(settingsPatchSchema.parse({ language })).toEqual({ language })
-    }
+  it('n accepte que le francais', () => {
+    expect(settingsPatchSchema.parse({ language: 'fr' })).toEqual({ language: 'fr' })
+    expect(settingsPatchSchema.parse({ language: 'en' })).toEqual({ language: 'fr' })
     expect(settingsPatchSchema.safeParse({ language: 'jp' }).success).toBe(false)
   })
 

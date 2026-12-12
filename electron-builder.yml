@@ -46,12 +46,7 @@ nsis:
   deleteAppDataOnUninstall: false
   installerLanguages:
     - fr_FR
-    - en_US
-    - es_ES
-    - de_DE
-    - it_IT
-    - pt_BR
   language: 1036
-  multiLanguageInstaller: true
-  displayLanguageSelector: true
+  multiLanguageInstaller: false
+  displayLanguageSelector: false
   warningsAsErrors: false
