@@ -263,7 +263,7 @@ et le rendu des widgets ; les widgets métier avancés viendront avec la phase 7
 - Creer deux tableaux, y placer des widgets, redemarrer, retrouver les dispositions.
 - Deplacer et redimensionner sans casser les autres widgets.
 - La grille n'est pas editable hors mode edition.
-- [x] Le rendu conserve les 100 widgets dans le test de rendu (`tests/dashboard-widgets.test.tsx`). Ce test vérifie l'intégrité, pas les performances sur une machine réelle.
+- [x] Le rendu SSR de 50 widgets a été mesuré dans le microbenchmark Vitest (`tests/dashboard-widgets.test.tsx`) : médiane 1,51 ms, p95 3,60 ms sur l'environnement de développement. Cette mesure n'inclut ni le layout du navigateur, ni les interactions/rendus après mise à jour des données.
 - Aucun re-rendu global a chaque valeur (a mesurer en phase 11).
 
 ---

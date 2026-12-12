@@ -80,6 +80,39 @@ const config: DashboardWidgetConfig = {
 }
 
 describe('widgets de tableau de bord', () => {
+  it('mesure le rendu serveur de 50 widgets (microbenchmark)', () => {
+    const renderBoard = (count: number): string =>
+      renderToStaticMarkup(
+        <div>
+          {Array.from({ length: count }, (_, index) => (
+            <MetricWidget
+              key={`benchmark-${index}`}
+              {...props(
+                { ...config, title: `Mesure ${index}` },
+                [device({ lastState: { telemetry: { temperature: 20 + (index % 10) } } })],
+                null
+              )}
+            />
+          ))}
+        </div>
+      )
+
+    for (let i = 0; i < 5; i += 1) renderBoard(50)
+    const samples: number[] = []
+    for (let i = 0; i < 25; i += 1) {
+      const start = performance.now()
+      const markup = renderBoard(50)
+      samples.push(performance.now() - start)
+      expect(new Set(markup.match(/Mesure \d+/g) ?? [])).toHaveLength(50)
+    }
+    samples.sort((a, b) => a - b)
+    const median = samples[Math.floor(samples.length / 2)]
+    const p95 = samples[Math.ceil(samples.length * 0.95) - 1]
+    console.info(
+      `[widget-render-bench] SSR, 50 widgets, 25 runs: median=${median.toFixed(2)} ms, p95=${p95.toFixed(2)} ms`
+    )
+  })
+
   it('rend 100 widgets sans perdre de configuration ni de mesure', () => {
     const markup = renderToStaticMarkup(
       <div>
