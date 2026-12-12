@@ -279,7 +279,7 @@ export function DeviceAlerts({
                   className="text-danger hover:bg-danger/10 hover:text-danger"
                   disabled={busy}
                   onClick={() => void deleteRule(rule)}
-                  aria-label="{t('common.delete')} la règle"
+                  aria-label={t('alerts.deleteRule')}
                 >
                   <Trash2 size={13} />
                 </Button>
@@ -356,7 +356,7 @@ export function DeviceAlerts({
                 <input
                   value={commandValue}
                   onChange={(event) => setCommandValue(event.target.value)}
-                  placeholder="true, 20…"
+                  placeholder={t('alerts.valuePlaceholder')}
                   className="rounded-md border border-border bg-base px-2.5 py-2 text-xs text-primary outline-none focus:border-accent"
                 />
               </label>

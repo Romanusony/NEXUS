@@ -36,7 +36,7 @@ export function ProjectTypeManager(): React.JSX.Element {
     try {
       await fn()
     } catch (e) {
-      setNotice(e instanceof Error ? e.message : 'Action impossible.')
+      setNotice(e instanceof Error ? e.message : t('typeManager.actionError'))
     } finally {
       setBusyId(null)
     }
@@ -79,7 +79,7 @@ export function ProjectTypeManager(): React.JSX.Element {
                     <p className="truncate text-xs font-medium">{type.name}</p>
                     <Badge tone={builtin ? 'neutral' : 'accent'}>{builtin ? 'Intégré' : 'Personnalisé'}</Badge>
                   </div>
-                  <p className="mt-0.5 line-clamp-2 text-[11px] leading-relaxed text-muted">{type.description || 'Aucune description.'}</p>
+                  <p className="mt-0.5 line-clamp-2 text-[11px] leading-relaxed text-muted">{type.description || t('projects.noDescription')}</p>
                   <p className="mt-1 text-[10px] text-muted">{type.metrics.length} métrique(s) · {type.commands.length} commande(s) · {type.settings?.length ?? 0} réglage(s)</p>
                 </div>
               </div>
@@ -104,7 +104,7 @@ export function ProjectTypeManager(): React.JSX.Element {
       <ConfirmDialog
         open={deleting !== null}
         title={t('projectType.deleteTitle')}
-        description={deleting ? `Le type « ${deleting.name} » sera supprimé. Les projets existants qui l'utilisent bloqueront la suppression.` : ''}
+        description={deleting ? t('typeManager.deleteDescription').replace('{name}', deleting.name) : ''}
         onClose={() => setDeleting(null)}
         onConfirm={async () => {
           if (!deleting) return

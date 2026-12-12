@@ -79,11 +79,11 @@ function FloatingWidgetApp(): React.JSX.Element {
         </button>
         <button
           type="button"
-          title={widget.locked ? 'Déverrouiller le déplacement' : 'Verrouiller le déplacement'}
+          title={widget.locked ? t('widget.unlockMove') : t('widget.lockMove')}
           onClick={() => update({ locked: !widget.locked })}
           className="widget-no-drag rounded px-1 text-[10px] text-muted hover:text-text"
         >
-          {widget.locked ? 'Verrouillé' : 'Déplaçable'}
+          {widget.locked ? t('widget.locked') : t('widget.movable')}
         </button>
         <input
           aria-label={t('widget.opacity')}

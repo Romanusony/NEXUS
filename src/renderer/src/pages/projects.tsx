@@ -222,7 +222,7 @@ export function ProjectsPage(): React.JSX.Element {
                   <div className="flex items-center gap-1">
                     <button
                       type="button"
-                      aria-label={`Exporter ${project.name}`}
+                      aria-label={`${t('common.export')} ${project.name}`}
                       title={t('common.export') ?? t('projects.export')}
                       onClick={() => void handleExport(project)}
                       className="rounded-lg p-2 text-muted transition-colors hover:bg-raised hover:text-text"
@@ -231,7 +231,7 @@ export function ProjectsPage(): React.JSX.Element {
                     </button>
                     <button
                       type="button"
-                      aria-label={`Modifier ${project.name}`}
+                      aria-label={`${t('common.edit')} ${project.name}`}
                       title={t('common.edit')}
                       onClick={() => openEdit(project)}
                       className="rounded-lg p-2 text-muted transition-colors hover:bg-raised hover:text-text"
@@ -240,7 +240,7 @@ export function ProjectsPage(): React.JSX.Element {
                     </button>
                     <button
                       type="button"
-                      aria-label={`Supprimer ${project.name}`}
+                      aria-label={`${t('common.delete')} ${project.name}`}
                       title={t('common.delete')}
                       onClick={() => setDeleting(project)}
                       className="rounded-lg p-2 text-muted transition-colors hover:bg-danger/10 hover:text-danger"

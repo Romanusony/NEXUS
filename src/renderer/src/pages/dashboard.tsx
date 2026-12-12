@@ -37,7 +37,7 @@ import { useI18n } from '../hooks/use-i18n'
 /**
  * Placement libre : les widgets restent exactement la ou ils sont deposes.
  * `preventCollision` empÃªche react-grid-layout de pousser les autres widgets
- * (ce qui provoquait des dÃ©calages en cascade vers la gauche).
+ * (ce qui provoquait des dÃ©d?calages en cascade vers la gauche).
  */
 const FREE_COMPACTOR = { ...noCompactor, preventCollision: true }
 
@@ -120,7 +120,7 @@ export function DashboardPage(): React.JSX.Element {
   const [showSettings, setShowSettings] = useState(false)
   const [focusedWidgetId, setFocusedWidgetId] = useState<string | null>(null)
   const [deleteConfirm, setDeleteConfirm] = useState(false)
-  const [newName, setNewName] = useState('Nouveau tableau')
+  const [newName, setNewName] = useState(() => t('dashboard.newDashboard'))
   const [newProjectId, setNewProjectId] = useState('')
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
@@ -332,7 +332,7 @@ export function DashboardPage(): React.JSX.Element {
         layout: []
       })
       setShowCreate(false)
-      setNewName('Nouveau tableau')
+      setNewName(t('dashboard.newDashboard'))
       setNewProjectId('')
     } catch {
       // store error

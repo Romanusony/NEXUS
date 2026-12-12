@@ -270,11 +270,11 @@ function WledStripCard({
     setLoading(false)
     if (!result.ok) {
       setPresets(strip.presets)
-      setError('Presets conserves localement. ' + result.error.message)
+      setError(t('wled.presetsKeptLocal') + ' ' + result.error.message)
       return
     }
     setPresets(result.data.presets)
-    setError(result.data.presets.length ? '' : '{t("wled.noPresets")}')
+    setError(result.data.presets.length ? '' : t('wled.noPresets'))
     await onSavePresets(strip.id, result.data.presets)
   }
 
@@ -309,7 +309,7 @@ function WledStripCard({
         </div>
         <Button variant="subtle" onClick={() => void loadPresets()} disabled={loading}>
           <RefreshCw size={14} className={loading ? 'animate-spin' : undefined} />
-          {loading ? 'Chargement...' : 'Charger les presets'}
+          {loading ? t('common.loading') : t('wled.loadPresets')}
         </Button>
       </div>
 

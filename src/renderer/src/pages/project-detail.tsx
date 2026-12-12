@@ -122,9 +122,9 @@ export function ProjectDetailPage(): React.JSX.Element {
       await updateSettings({
         wledStrips: current.map((strip) => strip.id === stripId ? { ...strip, projectId: projectIdValue } : strip)
       })
-      setNotice(projectIdValue ? 'Bandeau ajoute au projet.' : 'Bandeau retire du projet.')
+      setNotice(projectIdValue ? t('projectDetail.stripAddedToProject') : t('projectDetail.stripRemovedFromProject'))
     } catch (cause) {
-      setNotice(cause instanceof Error ? cause.message : 'Impossible de mettre a jour le bandeau WLED.')
+      setNotice(cause instanceof Error ? cause.message : t('projectDetail.wledUpdateError'))
     }
   }
   const effectiveSettings =
@@ -132,9 +132,9 @@ export function ProjectDetailPage(): React.JSX.Element {
       ? type.settings
       : type?.id === 'weather-station' || hasWeatherTelemetry
         ? [
-            { key: 'report_interval_seconds', label: 'Intervalle des mesures', kind: 'number' as const, unit: 's', min: 1, max: 3600, step: 1, default: 30 },
-            { key: 'temperature_offset_c', label: 'Correction temp?rature', kind: 'number' as const, unit: '?C', min: -50, max: 50, step: 0.1, default: 0 },
-            { key: 'humidity_offset_pct', label: 'Correction humidit?', kind: 'number' as const, unit: '%', min: -100, max: 100, step: 0.1, default: 0 }
+            { key: 'report_interval_seconds', label: t('projectDetail.config.interval'), kind: 'number' as const, unit: 's', min: 1, max: 3600, step: 1, default: 30 },
+            { key: 'temperature_offset_c', label: t('projectDetail.config.tempOffset'), kind: 'number' as const, unit: '?C', min: -50, max: 50, step: 0.1, default: 0 },
+            { key: 'humidity_offset_pct', label: t('projectDetail.config.humOffset'), kind: 'number' as const, unit: '%', min: -100, max: 100, step: 0.1, default: 0 }
           ]
         : []
   const showSettings = effectiveSettings.length > 0
@@ -230,11 +230,11 @@ export function ProjectDetailPage(): React.JSX.Element {
       if (!result.ok) throw new Error(result.error.message)
       setNotice(
         result.data.ok
-          ? `Commande « ${command} » acquittée par ${device.name}.`
-          : `Commande « ${command} » refusée : ${result.data.error ?? 'erreur de l’appareil'}`
+          ? t('device.commandAck').replace('{command}', command).replace('{device}', device.name)
+          : t('device.commandRejected').replace('{command}', command).replace('{error}', result.data.error ?? t('status.error'))
       )
     } catch (cause) {
-      setNotice(cause instanceof Error ? cause.message : 'La commande MQTT a échoué.')
+      setNotice(cause instanceof Error ? cause.message : t('device.commandFailed'))
     } finally {
       setBusyCommand(null)
     }
@@ -246,7 +246,7 @@ export function ProjectDetailPage(): React.JSX.Element {
     try {
       const settings: unknown = JSON.parse(configDrafts[device.id] ?? '{}')
       if (!settings || typeof settings !== 'object' || Array.isArray(settings)) {
-        throw new Error('La configuration doit être un objet JSON.')
+        throw new Error(t('device.configMustBeJsonObject'))
       }
       const result = await window.nexus.mqtt.setDeviceConfig({
         deviceId: device.id,
@@ -258,7 +258,7 @@ export function ProjectDetailPage(): React.JSX.Element {
         `Configuration ${result.data.revision} publiée pour ${device.name}. En attente de l’ESP32.`
       )
     } catch (cause) {
-      setConfigError(cause instanceof Error ? cause.message : 'La configuration MQTT est invalide.')
+      setConfigError(cause instanceof Error ? cause.message : t('device.configInvalid'))
     } finally {
       setSavingConfig(null)
     }
@@ -271,7 +271,7 @@ export function ProjectDetailPage(): React.JSX.Element {
           <EmptyState
             icon={AlertTriangle}
             title={t('project.loadErrorTitle')}
-            description={projectsError}
+            description={projectsError ?? undefined}
             action={
               <Button variant="primary" onClick={() => void loadProjects(true)}>
                 Réessayer
@@ -322,7 +322,7 @@ export function ProjectDetailPage(): React.JSX.Element {
 
       <PageHeader
         title={project.name}
-        description={project.description || 'Aucune description.'}
+        description={project.description || t('projects.noDescription')}
         action={
           <div className="flex flex-wrap items-center gap-2">
             <Button variant="subtle" onClick={() => void handleExport()}>
@@ -415,7 +415,7 @@ export function ProjectDetailPage(): React.JSX.Element {
           </div>
         )}
         <div className="border-t border-border px-5 py-4">
-          <label className="block text-xs text-muted">Ajouter un bandeau existant
+          <label className="block text-xs text-muted">{t('projectDetail.addExistingStrip')}
             <div className="mt-2 flex flex-wrap gap-2">
               <select id="add-wled-project" defaultValue="" className="min-w-[220px] rounded border border-border bg-raised px-2 py-1.5 text-sm text-text">
                 <option value="">{t('project.selectStrip')}</option>
@@ -506,10 +506,10 @@ export function ProjectDetailPage(): React.JSX.Element {
       {projectDevices.length > 0 ? (
         <Card>
           <CardHeader
-            title={showSettings ? (type?.id === 'weather-station' ? 'R?glages de la station m?t?o' : "R?glages de l'appareil") : 'Configuration des appareils'}
+            title={showSettings ? (type?.id === 'weather-station' ? t('projectDetail.weatherSettingsTitle') : t('projectDetail.deviceSettingsTitle')) : t('projectDetail.devicesConfigTitle')}
             description={showSettings
-              ? 'R?glez les param?tres d?clar?s par le type de projet, puis publiez la configuration.'
-              : "Publiez une configuration versionn?e ; l'ESP32 confirme la r?vision r?ellement appliqu?e sur nexus/v1/<id>/config/state."}
+              ? t('projectDetail.settingsPublishHelp')
+              : t('projectDetail.configPublishHelp')}
           />
           <div className="space-y-4 px-5 py-4">
             {configError ? <p className="text-xs text-muted">{configError}</p> : null}
@@ -521,8 +521,8 @@ export function ProjectDetailPage(): React.JSX.Element {
                     <span className="text-xs font-medium">{device.name}</span>
                     <Badge tone={config?.inSync ? 'success' : 'neutral'}>
                       {config?.inSync
-                        ? `Appliquée · révision ${config.revision}`
-                        : `Désirée ${config?.revision ?? 0} · appliquée ${config?.appliedRevision ?? '—'}`}
+                        ? t('projectDetail.revisionApplied').replace('{revision}', String(config.revision))
+                        : t('projectDetail.revisionDesired').replace('{desired}', String(config?.revision ?? 0)).replace('{applied}', String(config?.appliedRevision ?? '?'))}
                     </Badge>
                   </div>
                   {showSettings ? (
@@ -537,7 +537,7 @@ export function ProjectDetailPage(): React.JSX.Element {
                             <label key={setting.key} className="flex items-center gap-2 text-[11px] text-muted">
                               <input
                                 type="checkbox"
-                                aria-label={`${setting.label} pour ${device.name}`}
+                                aria-label={`${setting.label} ? ${device.name}`}
                                 checked={checked}
                                 onChange={(event) => {
                                   const next = { ...parseConfigDraft(configDrafts[device.id] ?? '{}'), [setting.key]: event.target.checked }
@@ -554,7 +554,7 @@ export function ProjectDetailPage(): React.JSX.Element {
                             <label key={setting.key} className="flex flex-col gap-1 text-[11px] text-muted">
                               {setting.label}
                               <input
-                                aria-label={`${setting.label} pour ${device.name}`}
+                                aria-label={`${setting.label} ? ${device.name}`}
                                 type="text"
                                 value={text}
                                 onChange={(event) => {
@@ -571,7 +571,7 @@ export function ProjectDetailPage(): React.JSX.Element {
                           <label key={setting.key} className="flex flex-col gap-1 text-[11px] text-muted">
                             {setting.label}{(setting as { unit?: string }).unit ? ` (${(setting as { unit?: string }).unit})` : ''}
                             <input
-                              aria-label={`${setting.label} pour ${device.name}`}
+                              aria-label={`${setting.label} ? ${device.name}`}
                               type="number"
                               min={(setting as { min?: number }).min}
                               max={(setting as { max?: number }).max}
@@ -593,7 +593,7 @@ export function ProjectDetailPage(): React.JSX.Element {
                     </div>
                   ) : (
                     <textarea
-                      aria-label={`Configuration MQTT de ${device.name}`}
+                      aria-label={`${t('device.mqttConfigTitle')} ? ${device.name}`}
                       className="min-h-28 w-full rounded-md border border-border bg-base px-3 py-2 font-mono text-xs text-primary outline-none focus:border-accent"
                       spellCheck={false}
                       value={configDrafts[device.id] ?? '{}'}
@@ -607,7 +607,7 @@ export function ProjectDetailPage(): React.JSX.Element {
                       disabled={savingConfig !== null}
                       onClick={() => void saveDeviceConfig(device)}
                     >
-                      {savingConfig === device.id ? 'Publication…' : 'Publier la configuration'}
+                      {savingConfig === device.id ? t('common.publishing') : t('device.publishConfig')}
                     </Button>
                   </div>
                 </div>
@@ -641,13 +641,13 @@ export function ProjectDetailPage(): React.JSX.Element {
                         <p className="text-xs font-medium">{device.name}</p>
                         <p className="text-[11px] text-muted">
                           {typeof receivedAt === 'number'
-                            ? `Mesure reçue ${formatRelativeTime(receivedAt)}`
-                            : 'En attente de télémétrie'}
+                            ? t('projectDetail.measurementReceived').replace('{time}', formatRelativeTime(receivedAt))
+                            : t('projectDetail.waitingTelemetry')}
                         </p>
                       </div>
                       {metricKeys.length === 0 ? (
                         <p className="text-xs text-muted">
-                          Aucune métrique déclarée ni reçue pour cet appareil.
+                          {t('projectDetail.noMetricsDeclared')}
                         </p>
                       ) : (
                         <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
@@ -714,8 +714,8 @@ export function ProjectDetailPage(): React.JSX.Element {
                                     onClick={() => void sendCommand(device, command.key, { value })}
                                   >
                                     {busyCommand === requestKey
-                                      ? 'Envoi…'
-                                      : `${command.label} · ${value ? 'Activer' : 'Désactiver'}`}
+                                      ? t('common.sending')
+                                      : `${command.label} ? ${value ? t('common.enable') : t('common.disable')}`}
                                   </Button>
                                 )
                               })}
@@ -777,7 +777,7 @@ export function ProjectDetailPage(): React.JSX.Element {
 
       {photoDevices.length > 0 ? (
         <Card>
-          <CardHeader title={t('project.photosTitle')} description="Aperçois, télécharge, envoie ou supprime les photos de la carte SD depuis NEXUS." />
+          <CardHeader title={t('project.photosTitle')} description={t('projectDetail.cameraDescription')} />
           <div className="space-y-5 px-5 py-4">
             {photoDevices.map((device) => (
               <DevicePhotoManager key={device.id} device={device} />
@@ -859,7 +859,7 @@ export function ProjectDetailPage(): React.JSX.Element {
       </div>
 
       <p className="text-[11px] text-muted">
-        Créé le {formatDateTime(project.createdAt)} · Dernière modification le{' '}
+        {t('project.createdAt')} {formatDateTime(project.createdAt)} ? {t('project.updatedAt')}{' '}
         {formatDateTime(project.updatedAt)}
       </p>
 
@@ -881,7 +881,7 @@ export function ProjectDetailPage(): React.JSX.Element {
         title={t('project.removeDeviceTitle')}
         description={
           deletingDevice
-            ? `L'appareil « ${deletingDevice.name} » sera définitivement supprimé de NEXUS.`
+            ? t('projectDetail.deleteDeviceDescription').replace('{name}', deletingDevice.name)
             : ''
         }
         onClose={() => setDeletingDevice(null)}
@@ -896,7 +896,7 @@ export function ProjectDetailPage(): React.JSX.Element {
       <ConfirmDialog
         open={deletingProject}
         title={t('project.deleteTitle')}
-        description={`Le projet « ${project.name} » sera supprimé. Ses appareils resteront enregistrés et deviendront non rattachés.`}
+        description={t('projects.deleteDescription').replace('{name}', project.name)}
         onClose={() => setDeletingProject(false)}
         onConfirm={async () => {
           await removeProject(project.id)

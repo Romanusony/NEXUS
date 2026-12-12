@@ -76,7 +76,7 @@ export function DevicesPage(): React.JSX.Element {
         candidates: current.candidates.filter((item) => item.mqttClientId !== candidate.mqttClientId)
       }))
     } catch (cause) {
-      setPairingError(cause instanceof Error ? cause.message : 'Impossible d’ajouter cet appareil.')
+      setPairingError(cause instanceof Error ? cause.message : t('devices.addError'))
     } finally {
       setPairingId(null)
     }

@@ -45,7 +45,9 @@ export type WidgetDataSource =
 export interface WidgetDefinition {
   type: DashboardWidgetType
   label: string
+  labelKey?: string
   description: string
+  descriptionKey?: string
   icon: LucideIcon
   size: { w: number; h: number }
   dataSource: WidgetDataSource
@@ -70,7 +72,9 @@ export const WIDGET_REGISTRY: Record<DashboardWidgetType, WidgetDefinition> = {
   gauge: {
     type: 'gauge',
     label: 'Jauge',
+    labelKey: 'widget.type.gauge',
     description: 'Jauge circulaire avec minimum, maximum et seuils.',
+    descriptionKey: 'widget.type.gauge.desc',
     icon: Gauge,
     size: { w: 4, h: 5 },
     dataSource: 'device-metric',
@@ -133,7 +137,9 @@ export const WIDGET_REGISTRY: Record<DashboardWidgetType, WidgetDefinition> = {
   'stat-devices': {
     type: 'stat-devices',
     label: 'Statut appareils',
+    labelKey: 'widget.type.statDevices',
     description: 'Nombre total et en ligne.',
+    descriptionKey: 'widget.type.statDevices.desc',
     icon: Cpu,
     size: { w: 3, h: 3 },
     dataSource: 'none',

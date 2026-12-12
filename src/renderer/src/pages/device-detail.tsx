@@ -19,7 +19,7 @@ import { DevicePhotoManager } from '../components/device-photo-manager'
 import { DeviceAlerts } from '../components/device-alerts'
 import { TelemetryChart } from '../components/telemetry-chart'
 import { Badge, Button, Card, CardHeader, EmptyState, Toggle } from '../components/ui'
-import { DEVICE_STATUS_LABELS, DEVICE_STATUS_TONES } from '../lib/device-status'
+import { DEVICE_STATUS_KEYS, DEVICE_STATUS_TONES } from '../lib/device-status'
 import { formatDateTime, formatRelativeTime, formatUptime } from '../lib/format'
 import { errorMessage } from '../lib/api'
 import {
@@ -216,7 +216,7 @@ export function DeviceDetailPage(): React.JSX.Element {
     try {
       const settings: unknown = JSON.parse(draft ?? '{}')
       if (!settings || typeof settings !== 'object' || Array.isArray(settings)) {
-        throw new Error('La configuration doit être un objet JSON.')
+        throw new Error(t('device.configMustBeJsonObject'))
       }
       const result = await window.nexus.mqtt.setDeviceConfig({
         deviceId: device.id,
@@ -228,10 +228,10 @@ export function DeviceDetailPage(): React.JSX.Element {
       setConfig(result.data)
       setDraft(JSON.stringify(result.data.settings, null, 2))
       setNotice(
-        `{t('device.config')} ${result.data.revision} publiée. En attente de confirmation de l’appareil.`
+        t('device.configPublishedWaiting').replace('{revision}', String(result.data.revision))
       )
     } catch (cause) {
-      setConfigError(cause instanceof Error ? cause.message : 'La configuration MQTT est invalide.')
+      setConfigError(cause instanceof Error ? cause.message : t('device.configInvalid'))
     } finally {
       setConfigBusy(false)
     }
@@ -253,11 +253,11 @@ export function DeviceDetailPage(): React.JSX.Element {
       }
       setNotice(
         result.data.ok
-          ? `Commande « ${command} » acquittée par ${device.name}.`
-          : `Commande « ${command} » refusée : ${result.data.error ?? 'erreur de l’appareil'}`
+          ? t('device.commandAck').replace('{command}', command).replace('{device}', device.name)
+          : t('device.commandRejected').replace('{command}', command).replace('{error}', result.data.error ?? t('status.error'))
       )
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'La commande MQTT a échoué.')
+      setError(cause instanceof Error ? cause.message : t('device.commandFailed'))
     } finally {
       setBusyCommand(null)
     }
@@ -275,11 +275,11 @@ export function DeviceDetailPage(): React.JSX.Element {
 
       <PageHeader
         title={device.name}
-        description={`${device.mqttClientId} · ${device.projectName ?? 'Non associé à un projet'}`}
+        description={`${device.mqttClientId} ? ${device.projectName ?? t('device.notLinkedToProject')}`}
         action={
           <div className="flex flex-wrap items-center gap-2">
             <Badge tone={DEVICE_STATUS_TONES[device.status]}>
-              {DEVICE_STATUS_LABELS[device.status]}
+              {t(DEVICE_STATUS_KEYS[device.status])}
             </Badge>
             <Button variant="subtle" onClick={() => setEditOpen(true)}>
               <Pencil size={15} />
@@ -342,7 +342,7 @@ export function DeviceDetailPage(): React.JSX.Element {
           />
           <InfoRow
             label={t('device.lastSeen')}
-            value={device.lastSeenAt ? formatRelativeTime(device.lastSeenAt) : 'Aucune'}
+            value={device.lastSeenAt ? formatRelativeTime(device.lastSeenAt) : t('common.none')}
           />
         </div>
       </Card>
@@ -406,8 +406,8 @@ export function DeviceDetailPage(): React.JSX.Element {
                           onClick={() => void sendCommand(command.key, { value })}
                         >
                           {busyCommand === key
-                            ? 'Envoi…'
-                            : `${command.label} · ${value ? 'Activer' : 'Désactiver'}`}
+                            ? t('common.sending')
+                            : `${command.label} ? ${value ? t('common.enable') : t('common.disable')}`}
                         </Button>
                       )
                     })}
@@ -446,7 +446,7 @@ export function DeviceDetailPage(): React.JSX.Element {
                       onClick={() => void sendCommand(command.key, { value: Number(value) })}
                     >
                       <Play size={13} />
-                      {busyCommand === key ? 'Envoi…' : 'Appliquer'}
+                      {busyCommand === key ? t('common.sending') : t('common.apply')}
                     </Button>
                   </div>
                 )
@@ -461,7 +461,7 @@ export function DeviceDetailPage(): React.JSX.Element {
                     onClick={() => void sendCommand(command.key, {})}
                   >
                     <Play size={13} />
-                    {busyCommand === key ? 'Envoi…' : 'Exécuter'}
+                    {busyCommand === key ? t('common.sending') : t('common.execute')}
                   </Button>
                 </div>
               )
@@ -477,8 +477,8 @@ export function DeviceDetailPage(): React.JSX.Element {
           action={
             <Badge tone={config?.inSync ? 'success' : 'neutral'}>
               {config?.inSync
-                ? `Appliquée · révision ${config.revision}`
-                : `Désirée ${config?.revision ?? 0} · appliquée ${config?.appliedRevision ?? '—'}`}
+                ? t('projectDetail.revisionApplied').replace('{revision}', String(config.revision))
+                : t('projectDetail.revisionDesired').replace('{desired}', String(config?.revision ?? 0)).replace('{applied}', String(config?.appliedRevision ?? '?'))}
             </Badge>
           }
         />
@@ -547,7 +547,7 @@ export function DeviceDetailPage(): React.JSX.Element {
           <div className="flex justify-end">
             <Button variant="primary" disabled={configBusy} onClick={() => void saveConfig()}>
               <Settings2 size={14} />
-              {configBusy ? 'Publication…' : 'Publier la configuration'}
+              {configBusy ? t('common.publishing') : t('device.publishConfig')}
             </Button>
           </div>
         </div>
@@ -635,7 +635,7 @@ export function DeviceDetailPage(): React.JSX.Element {
       </div>
 
       <p className="text-[11px] text-muted">
-        Enregistré le {formatDateTime(device.createdAt)} · Dernière mise à jour le{' '}
+        {t('device.registeredAt')} {formatDateTime(device.createdAt)} ? {t('device.updatedAt')}{' '}
         {formatDateTime(device.updatedAt)}
       </p>
 
@@ -649,7 +649,7 @@ export function DeviceDetailPage(): React.JSX.Element {
       <ConfirmDialog
         open={deleting}
         title={t('device.deleteTitle')}
-        description={`L’appareil « ${device.name} » (${device.mqttClientId}) sera définitivement supprimé de NEXUS.`}
+        description={t('device.deleteDescription').replace('{name}', device.name).replace('{id}', device.mqttClientId)}
         onClose={() => setDeleting(false)}
         onConfirm={async () => {
           await removeDevice(device.id)

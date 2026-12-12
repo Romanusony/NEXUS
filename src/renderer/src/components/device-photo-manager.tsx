@@ -13,7 +13,7 @@ async function imageFileToJpegBase64(file: File): Promise<string> {
   canvas.width = 480
   canvas.height = 320
   const context = canvas.getContext('2d')
-  if (!context) throw new Error('Impossible de préparer cette image.')
+  if (!context) throw new Error('Unable to prepare image.')
   const scale = Math.max(canvas.width / image.width, canvas.height / image.height)
   const width = image.width * scale
   const height = image.height * scale
@@ -23,19 +23,19 @@ async function imageFileToJpegBase64(file: File): Promise<string> {
   image.close()
   const blob = await new Promise<Blob>((resolve, reject) =>
     canvas.toBlob(
-      (result) => (result ? resolve(result) : reject(new Error('Conversion JPEG impossible.'))),
+      (result) => (result ? resolve(result) : reject(new Error('JPEG conversion failed.'))),
       'image/jpeg',
       0.88
     )
   )
-  if (blob.size > 1_500 * 1024) throw new Error('La photo préparée dépasse la limite de 1,5 Mo.')
+  if (blob.size > 1_500 * 1024) throw new Error('Prepared photo exceeds 1.5 MB limit.')
   const dataUrl = await new Promise<string>((resolve, reject) => {
     const reader = new FileReader()
     reader.onload = () =>
       typeof reader.result === 'string'
         ? resolve(reader.result)
-        : reject(new Error('Lecture de la photo impossible.'))
-    reader.onerror = () => reject(new Error('Lecture de la photo impossible.'))
+        : reject(new Error('Unable to read photo.'))
+    reader.onerror = () => reject(new Error('Unable to read photo.'))
     reader.readAsDataURL(blob)
   })
   return dataUrl.slice(dataUrl.indexOf(',') + 1)
@@ -112,10 +112,10 @@ export function DevicePhotoManager({
       if (!result.ok) {
         throw new Error(result.error.message)
       }
-      setNotice(`Photo « ${result.data.name} » envoyée sur la carte SD.`)
+      setNotice(t('camera.uploaded').replace('{name}', result.data.name))
       reload()
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Envoi de la photo impossible.')
+      setError(cause instanceof Error ? cause.message : t('camera.uploadError'))
     } finally {
       setBusy(null)
     }
@@ -133,7 +133,7 @@ export function DevicePhotoManager({
     if (preview?.name === deleting) {
       setPreview(null)
     }
-    setNotice(`Photo « ${deleting} » supprimée de la carte SD.`)
+    setNotice(t('camera.deleted').replace('{name}', deleting))
     reload()
   }
 
@@ -144,10 +144,10 @@ export function DevicePhotoManager({
           <p className="text-xs font-medium">{device.name}</p>
           <p className="text-[11px] text-muted">
             {photos === null
-              ? 'Lecture de la carte SD…'
+              ? t('camera.readingSd')
               : error
-                ? 'Liste indisponible'
-                : `${photos.length} photo(s) sur la carte SD`}
+                ? t('camera.listUnavailable')
+                : t('camera.photoCount').replace('{count}', String(photos.length))}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -258,7 +258,7 @@ export function DevicePhotoManager({
               </button>
               <button
                 type="button"
-                aria-label={`Supprimer ${photo.name}`}
+                aria-label={`${t('common.delete')} ${photo.name}`}
                 title={t('photos.delete')}
                 className="rounded p-1.5 text-muted transition-colors hover:bg-danger/10 hover:text-danger disabled:opacity-50"
                 disabled={busy !== null}

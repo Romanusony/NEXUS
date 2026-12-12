@@ -127,9 +127,7 @@ function ProjectFormContent({
       }
       footer={
         <>
-          <Button type="button" variant="ghost" onClick={onClose} disabled={saving}>
-            Annuler
-          </Button>
+          <Button type="button" variant="ghost" onClick={onClose} disabled={saving}>{t('common.cancel')}</Button>
           <Button
             type="submit"
             form="project-form"
@@ -138,7 +136,7 @@ function ProjectFormContent({
             className="min-w-28"
           >
             {saving ? <Loader2 size={14} className="animate-spin" /> : null}
-            {project ? 'Enregistrer' : 'Créer le projet'}
+            {project ? t('common.save') : t('projects.create')}
           </Button>
         </>
       }
@@ -160,7 +158,7 @@ function ProjectFormContent({
           label={t('project.type')}
           hint={
             project
-              ? 'Le type ne peut pas être changé après la création.'
+              ? t('projectForm.typeLocked')
               : selectedType?.description
           }
           required

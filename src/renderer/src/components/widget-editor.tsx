@@ -19,13 +19,13 @@ import { INTERNAL_VALUE_OPTIONS, widgetMetricOptions } from '../lib/widget-data'
 const inputClass =
   'rounded-md border border-border bg-base px-2.5 py-2 text-xs text-primary outline-none focus:border-accent'
 
-const accentOptions: Array<{ value: NonNullable<DashboardWidgetConfig['accent']>; label: string; color: string }> = [
-  { value: 'cyan', label: 'Cyan', color: '#22D3EE' },
-  { value: 'blue', label: 'Bleu', color: '#1D7FD6' },
-  { value: 'teal', label: 'Turquoise', color: '#0D9488' },
-  { value: 'success', label: 'Vert', color: '#15803D' },
-  { value: 'warning', label: 'Orange', color: '#B45309' },
-  { value: 'danger', label: 'Rouge', color: '#B91C1C' }
+const accentOptionDefs: Array<{ value: NonNullable<DashboardWidgetConfig['accent']>; labelKey: string; color: string }> = [
+  { value: 'cyan', labelKey: 'color.cyan', color: '#22D3EE' },
+  { value: 'blue', labelKey: 'color.blue', color: '#1D7FD6' },
+  { value: 'teal', labelKey: 'color.teal', color: '#0D9488' },
+  { value: 'success', labelKey: 'color.green', color: '#15803D' },
+  { value: 'warning', labelKey: 'color.orange', color: '#B45309' },
+  { value: 'danger', labelKey: 'color.red', color: '#B91C1C' }
 ]
 
 function Field({
@@ -136,7 +136,7 @@ export function WidgetEditor({
 
   const submit = (): void => {
     if (!validation.config || validation.errors.length > 0) {
-      setError(validation.errors[0] ?? 'Widget invalide : vérifie les champs.')
+      setError(validation.errors[0] ?? t('widgetEditor.invalidWidget'))
       return
     }
     onSubmit(type, validation.config)
@@ -149,14 +149,12 @@ export function WidgetEditor({
     <Modal
       open
       onClose={onClose}
-      title={mode === 'add' ? 'Ajouter un widget' : 'Modifier le widget'}
+      title={mode === 'add' ? t('widgetEditor.addTitle') : t('widgetEditor.editTitle')}
       description={t('widgetEditor.desc')}
       size="lg"
       footer={
         <>
-          <Button type="button" variant="ghost" onClick={onClose}>
-            Annuler
-          </Button>
+          <Button type="button" variant="ghost" onClick={onClose}>{t('common.cancel')}</Button>
           <Button
             type="button"
             variant="primary"
@@ -164,7 +162,7 @@ export function WidgetEditor({
             disabled={validation.errors.length > 0}
           >
             <Check size={14} />
-            {mode === 'add' ? 'Ajouter au tableau' : 'Enregistrer'}
+            {mode === 'add' ? t('widgetEditor.addToDashboard') : t('common.save')}
           </Button>
         </>
       }
@@ -191,9 +189,9 @@ export function WidgetEditor({
                   >
                     <Icon size={16} className={active ? 'mt-0.5 text-accent' : 'mt-0.5 text-muted'} />
                     <span className="min-w-0">
-                      <span className="block text-xs font-medium text-text">{entry.label}</span>
+                      <span className="block text-xs font-medium text-text">{entry.labelKey ? t(entry.labelKey) : entry.label}</span>
                       <span className="mt-0.5 block text-[10px] leading-snug text-muted">
-                        {entry.description}
+                        {entry.descriptionKey ? t(entry.descriptionKey) : entry.description}
                       </span>
                     </span>
                   </button>
@@ -202,7 +200,7 @@ export function WidgetEditor({
             </div>
           </section>
         ) : (
-          <Field label={t('widgetEditor.type')} hint="Changer de type réinitialise les champs spécifiques.">
+          <Field label={t('widgetEditor.type')} hint={t('widgetEditor.typeHint')}>
             <select
               className={inputClass}
               value={type}
@@ -210,7 +208,7 @@ export function WidgetEditor({
             >
               {WIDGET_LIST.map((entry) => (
                 <option key={entry.type} value={entry.type}>
-                  {entry.label}
+                  {entry.labelKey ? t(entry.labelKey) : entry.label}
                 </option>
               ))}
             </select>
@@ -221,8 +219,7 @@ export function WidgetEditor({
           <div className="space-y-5">
             <div className="space-y-3">
               <p className="flex items-center gap-1.5 text-[11px] font-medium tracking-wide text-muted uppercase">
-                <SlidersHorizontal size={12} /> Source de données
-              </p>
+                <SlidersHorizontal size={12} /> {t('widgetEditor.dataSource')}</p>
 
               {definition.dataSource === 'device-metric' ? (
                 <>
@@ -238,7 +235,7 @@ export function WidgetEditor({
                             : 'border-border text-muted'
                         }`}
                       >
-                        Métrique d’appareil
+                        {t('widgetEditor.deviceMetric')}
                       </button>
                       <button
                         type="button"
@@ -250,7 +247,7 @@ export function WidgetEditor({
                             : 'border-border text-muted'
                         }`}
                       >
-                        Valeur interne NEXUS
+                        {t('widgetEditor.internalValue')}
                       </button>
                     </div>
                   ) : null}
@@ -265,14 +262,14 @@ export function WidgetEditor({
                         <option value="">{t('widgetEditor.select')}</option>
                         {INTERNAL_VALUE_OPTIONS.map((option) => (
                           <option key={option.key} value={option.key}>
-                            {option.label}
+                            {option.labelKey ? t(option.labelKey) : option.label}
                           </option>
                         ))}
                       </select>
                     </Field>
                   ) : (
                     <>
-                      <Field label={t('deviceForm.project') ? t('dashboard.project').replace('Projet associ?','Appareil').replace('Linked project','Device').replace('Proyecto asociado','Dispositivo').replace('Verkn?pftes Projekt','Ger?t').replace('Progetto associato','Dispositivo').replace('Projeto associado','Dispositivo') : 'Device'}>
+                      <Field label={t('common.device')}>
                         <select
                           className={inputClass}
                           value={config.deviceId ?? ''}
@@ -295,7 +292,7 @@ export function WidgetEditor({
                           <option value="">{t('widgetEditor.select')}</option>
                           {metricOptions.map((option) => (
                             <option key={option.key} value={option.key}>
-                              {option.label}
+                              {option.labelKey ? t(option.labelKey) : option.label}
                               {option.unit ? ` (${option.unit})` : ''}
                             </option>
                           ))}
@@ -308,7 +305,7 @@ export function WidgetEditor({
 
               {definition.dataSource === 'device-table' ? (
                 <>
-                  <Field label={t('deviceForm.project') ? t('dashboard.project').replace('Projet associ?','Appareil').replace('Linked project','Device').replace('Proyecto asociado','Dispositivo').replace('Verkn?pftes Projekt','Ger?t').replace('Progetto associato','Dispositivo').replace('Projeto associado','Dispositivo') : 'Device'}>
+                  <Field label={t('common.device')}>
                     <select
                       className={inputClass}
                       value={config.deviceId ?? ''}
@@ -324,7 +321,7 @@ export function WidgetEditor({
                   </Field>
                   <div className="space-y-1.5">
                     <p className="text-[11px] text-muted">
-                      Mesures affichées (toutes si aucune n’est cochée)
+                      {t('widgetEditor.metricsHint')}
                     </p>
                     <div className="flex flex-wrap gap-1.5">
                       {metricOptions.map((option) => {
@@ -347,7 +344,7 @@ export function WidgetEditor({
                                 : 'border-border text-muted hover:text-text'
                             }`}
                           >
-                            {option.label}
+                            {option.labelKey ? t(option.labelKey) : option.label}
                           </button>
                         )
                       })}
@@ -358,7 +355,7 @@ export function WidgetEditor({
 
               {definition.dataSource === 'device-command' ? (
                 <>
-                  <Field label={t('deviceForm.project') ? t('dashboard.project').replace('Projet associ?','Appareil').replace('Linked project','Device').replace('Proyecto asociado','Dispositivo').replace('Verkn?pftes Projekt','Ger?t').replace('Progetto associato','Dispositivo').replace('Projeto associado','Dispositivo') : 'Device'}>
+                  <Field label={t('common.device')}>
                     <select
                       className={inputClass}
                       value={config.deviceId ?? ''}
@@ -376,8 +373,8 @@ export function WidgetEditor({
                     label={t('widgetEditor.command')}
                     hint={
                       device && commandOptions.length === 0
-                        ? 'Cet appareil n’annonce encore aucune commande.'
-                        : 'Les commandes proviennent des capacités annoncées par l’appareil.'
+                        ? t('widgetEditor.noCommands')
+                        : t('widgetEditor.commandsFromCapabilities')
                     }
                   >
                     <select
@@ -406,7 +403,7 @@ export function WidgetEditor({
                     </Field>
                   ) : null}
                   {commandDefinition?.kind === 'number' ? (
-                    <Field label={`Valeur envoyée${commandDefinition.unit ? ` (${commandDefinition.unit})` : ''}`}>
+                    <Field label={`${t('widgetEditor.sentValue')}${commandDefinition.unit ? ` (${commandDefinition.unit})` : ''}`}>
                       <input
                         type="number"
                         className={inputClass}
@@ -450,12 +447,12 @@ export function WidgetEditor({
                     <option value="">{t('widgetEditor.select')}</option>
                     {wledStrips.map((strip) => (
                       <option key={`strip:${strip.id}`} value={`strip:${strip.id}`}>
-                        Bandeau · {strip.name}
+                        {t('widgetEditor.stripPrefix')} ? {strip.name}
                       </option>
                     ))}
                     {wledGroups.map((group) => (
                       <option key={`group:${group.id}`} value={`group:${group.id}`}>
-                        Groupe · {group.name}
+                        {t('widgetEditor.groupPrefix')} ? {group.name}
                       </option>
                     ))}
                   </select>
@@ -469,7 +466,7 @@ export function WidgetEditor({
                 <>
                   <Field
                     label={t('widgetEditor.imageUrl')}
-                    hint="http(s) uniquement. Les fichiers locaux et data: sont refusés."
+                    hint={t('widgetEditor.imageUrlHint')}
                   >
                     <input
                       type="url"
@@ -495,14 +492,14 @@ export function WidgetEditor({
 
               {definition.dataSource === 'none' ? (
                 <p className="text-xs text-muted">
-                  Ce widget utilise une valeur interne de NEXUS et ne demande aucune configuration.
+                  {t('widgetEditor.noConfigNeeded')}
                 </p>
               ) : null}
             </div>
 
             <div className="space-y-3 border-t border-border pt-4">
               <p className="flex items-center gap-1.5 text-[11px] font-medium tracking-wide text-muted uppercase">
-                <Eye size={12} /> Affichage
+                <Eye size={12} /> {t('widgetEditor.display')}
               </p>
               <Field label={t('widgetEditor.customTitle')}>
                 <input
@@ -569,10 +566,10 @@ export function WidgetEditor({
             {type !== 'image' ? (
               <div className="space-y-3 border-t border-border pt-4">
                 <p className="flex items-center gap-1.5 text-[11px] font-medium tracking-wide text-muted uppercase">
-                  <Palette size={12} /> Style et seuils
+                  <Palette size={12} /> {t('widgetEditor.styleThresholds')}
                 </p>
                 <div className="flex flex-wrap gap-2">
-                  {accentOptions.map((accent) => {
+                  {accentOptionDefs.map((accent) => {
                     const active = (config.accent ?? 'cyan') === accent.value
                     return (
                       <button
@@ -590,7 +587,7 @@ export function WidgetEditor({
                           className="size-3 rounded-full"
                           style={{ backgroundColor: accent.color }}
                         />
-                        {accent.label}
+                        {t(accent.labelKey)}
                       </button>
                     )
                   })}

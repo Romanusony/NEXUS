@@ -29,10 +29,10 @@ export function FirmwareConfigPage(): React.JSX.Element {
       const result = await window.nexus.wifi.scan()
       if (!result.ok) throw new Error(result.error.message)
       setWifiNetworks(result.data)
-      setWifiMessage(result.data.length ? `${result.data.length} reseau(x) Wi-Fi detecte(s).` : 'Aucun reseau Wi-Fi detecte. Verifie que le Wi-Fi est active sur ce PC.')
+      setWifiMessage(result.data.length ? t('firmware.wifiNetworksFound').replace('{count}', String(result.data.length)) : t('firmware.noWifiFound'))
     } catch (cause) {
       setWifiNetworks([])
-      setWifiMessage(cause instanceof Error ? cause.message : 'Impossible de scanner les reseaux Wi-Fi.')
+      setWifiMessage(cause instanceof Error ? cause.message : t('firmware.wifiScanError'))
     } finally {
       setWifiScanning(false)
     }

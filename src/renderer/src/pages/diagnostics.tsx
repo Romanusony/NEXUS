@@ -207,26 +207,26 @@ export function DiagnosticsPage(): React.JSX.Element {
                 }
               >
                 {data?.mqttStatus === 'connected'
-                  ? 'Connecté'
-                  : data?.mqttStatus === 'connecting'
-                    ? 'Connexion…'
+                  ? t('settings.mqtt.connected')
+              : data?.mqttStatus === 'connecting'
+                    ? t('settings.mqtt.connecting')
                     : data?.mqttStatus === 'reconnecting'
-                      ? 'Reconnexion…'
+                      ? t('settings.mqtt.reconnecting')
                       : data?.mqttStatus === 'error'
-                        ? 'Erreur'
+                        ? t('status.error')
                         : data?.mqttStatus === 'not-configured'
-                          ? 'Non configuré'
-                          : 'Déconnecté'}
+                          ? t('settings.mqtt.notConfigured')
+                          : t('settings.mqtt.disconnected')}
               </Badge>
               <Badge tone={data?.mqtt.brokerInstalled ? 'success' : 'warning'}>
-                {data?.mqtt.brokerInstalled ? 'Mosquitto détecté' : 'Mosquitto introuvable'}
+                {data?.mqtt.brokerInstalled ? t('diagnostics.mosquittoDetected') : t('diagnostics.mosquittoMissing')}
               </Badge>
               <Badge tone={data?.mqtt.brokerManaged ? 'accent' : 'neutral'}>
-                {data?.mqtt.brokerManaged ? 'Géré par NEXUS' : 'Broker externe ou arrêté'}
+                {data?.mqtt.brokerManaged ? t('diagnostics.managedByNexus') : t('diagnostics.externalOrStopped')}
               </Badge>
               <span className="text-xs text-muted">
                 {data?.mqtt.receivedMessages ?? 0} messages · {data?.mqtt.rejectedMessages ?? 0}{' '}
-                rejetés
+                {t('diagnostics.rejected')}
               </span>
             </div>
 

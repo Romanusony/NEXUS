@@ -18,15 +18,15 @@ import { Button } from './ui'
 import { Field, FormError, Select, TextArea, TextInput } from './form'
 import { useI18n } from '../hooks/use-i18n'
 
-const WIDGET_OPTIONS = [
-  { value: 'metric', label: 'Metrique' },
-  { value: 'gauge', label: 'Jauge' },
-  { value: 'indicator', label: 'Indicateur' },
-  { value: 'telemetry-chart', label: 'Graphique' },
-  { value: 'table', label: 'Tableau' },
-  { value: 'command', label: 'Commande' },
-  { value: 'device-status', label: 'Statut appareil' },
-  { value: 'image', label: 'Image' }
+const WIDGET_OPTIONS: Array<{ value: string; labelKey: string }> = [
+  { value: 'metric', labelKey: 'widget.type.metric' },
+  { value: 'gauge', labelKey: 'widget.type.gauge' },
+  { value: 'indicator', labelKey: 'widget.type.indicator' },
+  { value: 'telemetry-chart', labelKey: 'widget.type.telemetryChart' },
+  { value: 'table', labelKey: 'widget.type.table' },
+  { value: 'command', labelKey: 'widget.type.command' },
+  { value: 'device-status', labelKey: 'widget.type.deviceStatus' },
+  { value: 'image', labelKey: 'widget.type.image' }
 ]
 
 type Draft = {
@@ -178,7 +178,7 @@ function Content({
             <TextInput value={draft.id} disabled={!!typeDef} onChange={(e) => { setAutoId(false); set('id', e.target.value) }} maxLength={49} />
           </Field>
           <Field label={t('typeEditor.category')} required>
-            <TextInput value={draft.category} onChange={(e) => set('category', e.target.value)} placeholder="Environnement" maxLength={40} />
+            <TextInput value={draft.category} onChange={(e) => set('category', e.target.value)} placeholder={t('typeEditor.categoryPh')} maxLength={40} />
           </Field>
           <Field label={t('typeEditor.version')}>
             <TextInput type="number" min={1} step={1} value={draft.version} onChange={(e) => set('version', Number(e.target.value))} />
@@ -229,10 +229,10 @@ function Content({
           ))}
         </Section>
 
-        <Section title="RÃ©glages (config device)" onAdd={() => set('settings', [...draft.settings, { key: '', label: '', kind: 'number' }])}>
+        <Section title={t('typeEditor.settingsSection')} onAdd={() => set('settings', [...draft.settings, { key: '', label: '', kind: 'number' }])}>
           {draft.settings.map((s, i) => (
             <Row key={i} onRemove={() => set('settings', draft.settings.filter((_, idx) => idx !== i))}>
-              <TextInput placeholder="clÃ© (ex. interval_s)" value={s.key} onChange={(e) => set('settings', draft.settings.map((x, idx) => idx === i ? { ...x, key: e.target.value } : x))} />
+              <TextInput placeholder={t('typeEditor.settingKeyPh')} value={s.key} onChange={(e) => set('settings', draft.settings.map((x, idx) => idx === i ? { ...x, key: e.target.value } : x))} />
               <TextInput placeholder={t('typeEditor.labelPh')} value={s.label} onChange={(e) => set('settings', draft.settings.map((x, idx) => idx === i ? { ...x, label: e.target.value } : x))} />
               <Select value={s.kind} onChange={(e) => set('settings', draft.settings.map((x, idx) => idx === i ? { ...x, kind: e.target.value as SettingDefinition['kind'] } : x))}>
                 <option value="number">{t("typeEditor.kindNumber")}</option>
@@ -244,10 +244,10 @@ function Content({
           ))}
         </Section>
 
-        <Section title="Topics (dÃ©claratifs)" onAdd={() => set('topics', [...draft.topics, { key: '', label: '', suffix: '', direction: 'subscribe' }])}>
+        <Section title={t('typeEditor.topicsSection')} onAdd={() => set('topics', [...draft.topics, { key: '', label: '', suffix: '', direction: 'subscribe' }])}>
           {draft.topics.map((topic, i) => (
             <Row key={i} onRemove={() => set('topics', draft.topics.filter((_, idx) => idx !== i))}>
-              <TextInput placeholder="clÃ©" value={topic.key} onChange={(e) => set('topics', draft.topics.map((x, idx) => idx === i ? { ...x, key: e.target.value } : x))} />
+              <TextInput placeholder={t('typeEditor.keyPh')} value={topic.key} onChange={(e) => set('topics', draft.topics.map((x, idx) => idx === i ? { ...x, key: e.target.value } : x))} />
               <TextInput placeholder={t('typeEditor.labelPh')} value={topic.label} onChange={(e) => set('topics', draft.topics.map((x, idx) => idx === i ? { ...x, label: e.target.value } : x))} />
               <TextInput placeholder={t('typeEditor.suffixPh')} value={topic.suffix} onChange={(e) => set('topics', draft.topics.map((x, idx) => idx === i ? { ...x, suffix: e.target.value } : x))} />
               <Select value={topic.direction} onChange={(e) => set('topics', draft.topics.map((x, idx) => idx === i ? { ...x, direction: e.target.value as TopicPattern['direction'] } : x))}>
@@ -271,7 +271,7 @@ function Content({
                   onClick={() => set('widgets', active ? draft.widgets.filter((w) => w !== option.value) : [...draft.widgets, option.value])}
                   className={`rounded-full border px-3 py-1 text-[11px] transition-colors ${active ? 'border-accent bg-accent-soft text-accent' : 'border-border text-muted hover:text-text'}`}
                 >
-                  {option.label}
+                  {t(option.labelKey)}
                 </button>
               )
             })}
@@ -289,7 +289,7 @@ function Content({
               {preview.error.issues.slice(0, 8).map((issue, i) => <li key={i}>{issue.message}</li>)}
             </ul>
           ) : (
-            <p className="mt-2 text-[11px] text-muted">{draft.metrics.length} metrique(s), {draft.commands.length} commande(s), {draft.settings.length} reglage(s), {draft.topics.length} topic(s), {draft.widgets.length} widget(s).</p>
+            <p className="mt-2 text-[11px] text-muted">{draft.metrics.length} {t('typeEditor.metrics').toLowerCase()}, {draft.commands.length} {t('typeEditor.commands').toLowerCase()}, {draft.settings.length} {t('typeEditor.settingsSection').toLowerCase()}, {draft.topics.length} topics, {draft.widgets.length} widgets.</p>
           )}
         </div>
       </form>

@@ -15,6 +15,16 @@ import {
 
 export type WidgetTone = 'accent' | 'success' | 'warning' | 'danger'
 
+export const MQTT_STATUS_KEYS: Record<string, string> = {
+  'not-configured': 'settings.mqtt.notConfigured',
+  disconnected: 'settings.mqtt.disconnected',
+  connecting: 'settings.mqtt.connecting',
+  connected: 'settings.mqtt.connected',
+  reconnecting: 'settings.mqtt.reconnecting',
+  error: 'status.error'
+}
+
+// Back-compat (prefer MQTT_STATUS_KEYS + t() in UI)
 export const MQTT_STATUS_LABELS: Record<string, string> = {
   'not-configured': 'Non configuré',
   disconnected: 'Déconnecté',
@@ -26,16 +36,25 @@ export const MQTT_STATUS_LABELS: Record<string, string> = {
 
 export const INTERNAL_VALUE_OPTIONS: Array<{
   key: WidgetInternalKey
+  labelKey: string
   label: string
   unit: string
   precision: number
 }> = [
-  { key: 'devices-total', label: 'Appareils détectés', unit: '', precision: 0 },
-  { key: 'devices-online', label: 'Appareils en ligne', unit: '', precision: 0 },
-  { key: 'mqtt-status', label: 'État du broker MQTT', unit: '', precision: 0 },
-  { key: 'mqtt-received', label: 'Messages MQTT reçus', unit: '', precision: 0 }
+  { key: 'devices-total', labelKey: 'widget.internal.devicesTotal', label: 'Devices detected', unit: '', precision: 0 },
+  { key: 'devices-online', labelKey: 'widget.internal.devicesOnline', label: 'Devices online', unit: '', precision: 0 },
+  { key: 'mqtt-status', labelKey: 'widget.internal.mqttStatus', label: 'MQTT broker status', unit: '', precision: 0 },
+  { key: 'mqtt-received', labelKey: 'widget.internal.mqttReceived', label: 'MQTT messages received', unit: '', precision: 0 }
 ]
 
+const METRIC_LABEL_KEYS: Record<string, string> = {
+  temperature: 'telemetry.metrics.temperature',
+  humidity: 'telemetry.metrics.humidity',
+  pressure: 'telemetry.metrics.pressure',
+  luminosity: 'telemetry.metrics.luminosity',
+  soil_moisture: 'telemetry.metrics.soil_moisture',
+  battery: 'telemetry.metrics.battery'
+}
 export const FALLBACK_METRIC_KEYS = [
   'temperature',
   'humidity',
@@ -50,7 +69,9 @@ export interface ResolvedWidgetMetric {
   text: string
   numeric: boolean
   deviceName: string
+  deviceNameKey?: string
   label: string
+  labelKey?: string
   unit: string
   precision: number
   tone: WidgetTone
@@ -117,6 +138,7 @@ export function resolveWidgetMetric(
       numeric,
       deviceName: 'NEXUS',
       label: config.title?.trim() || option.label,
+      labelKey: config.title?.trim() ? undefined : option.labelKey,
       unit: config.unit ?? option.unit,
       precision,
       tone
@@ -149,6 +171,7 @@ export function resolveWidgetMetric(
 export function widgetMetricOptions(device: DeviceRecord | undefined): Array<{
   key: string
   label: string
+  labelKey?: string
   unit: string
   precision: number
 }> {
@@ -156,6 +179,7 @@ export function widgetMetricOptions(device: DeviceRecord | undefined): Array<{
     return FALLBACK_METRIC_KEYS.map((key) => ({
       key,
       label: metricLabel(key),
+      labelKey: METRIC_LABEL_KEYS[key],
       unit: metricUnit(key),
       precision: metricPrecision(key)
     }))
@@ -172,6 +196,7 @@ export function widgetMetricOptions(device: DeviceRecord | undefined): Array<{
     return FALLBACK_METRIC_KEYS.map((key) => ({
       key,
       label: metricLabel(key),
+      labelKey: METRIC_LABEL_KEYS[key],
       unit: metricUnit(key),
       precision: metricPrecision(key)
     }))
@@ -182,6 +207,7 @@ export function widgetMetricOptions(device: DeviceRecord | undefined): Array<{
     return {
       key,
       label: metricLabel(key, definition),
+      labelKey: definition ? undefined : METRIC_LABEL_KEYS[key],
       unit: metricUnit(key, definition),
       precision: metricPrecision(key, definition)
     }

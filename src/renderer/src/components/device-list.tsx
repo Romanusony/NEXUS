@@ -1,6 +1,6 @@
 import { Cpu, Pencil, Settings2, Trash2 } from 'lucide-react'
 import type { DeviceRecord } from '@shared/types/project'
-import { DEVICE_STATUS_LABELS, DEVICE_STATUS_TONES } from '../lib/device-status'
+import { DEVICE_STATUS_KEYS, DEVICE_STATUS_TONES } from '../lib/device-status'
 import { formatRelativeTime } from '../lib/format'
 import { deviceMetricValues } from '../lib/telemetry'
 import { Badge } from './ui'
@@ -39,7 +39,7 @@ export function DeviceList({
             <div className="flex flex-wrap items-center gap-2">
               <p className="truncate text-sm font-medium">{device.name}</p>
               <Badge tone={DEVICE_STATUS_TONES[device.status]}>
-                {DEVICE_STATUS_LABELS[device.status]}
+                {t(DEVICE_STATUS_KEYS[device.status])}
               </Badge>
             </div>
             <p className="mt-0.5 truncate font-mono text-[11px] text-muted">
@@ -62,7 +62,7 @@ export function DeviceList({
 
           <div className="hidden min-w-44 text-right text-[11px] leading-relaxed text-muted sm:block">
             {showProject ? (
-              <p className="truncate">Projet : {device.projectName ?? 'Non associé'}</p>
+              <p className="truncate">{t('device.projectLabel')} : {device.projectName ?? t('device.notLinked')}</p>
             ) : null}
             <p className="truncate">
               {device.ip ?? t('device.ipUnknown')}
@@ -71,7 +71,7 @@ export function DeviceList({
             <p>
               {device.lastSeenAt
                 ? t('device.seenAgo').replace('{when}', formatRelativeTime(device.lastSeenAt))
-                : 'Aucune connexion enregistrée'}
+                : t('device.noConnection')}
             </p>
           </div>
 

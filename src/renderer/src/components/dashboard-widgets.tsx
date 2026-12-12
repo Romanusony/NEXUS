@@ -17,7 +17,7 @@ import type { Settings } from '@shared/schemas/settings'
 import { Badge, Button, Card } from './ui'
 import { ConfirmDialog } from './confirm-dialog'
 import { TelemetryChart } from './telemetry-chart'
-import { DEVICE_STATUS_LABELS, DEVICE_STATUS_TONES } from '../lib/device-status'
+import { DEVICE_STATUS_KEYS, DEVICE_STATUS_TONES } from '../lib/device-status'
 import {
   deviceCommands,
   deviceMetricValues,
@@ -28,7 +28,7 @@ import {
 import { errorMessage } from '../lib/api'
 import { formatRelativeTime } from '../lib/format'
 import {
-  MQTT_STATUS_LABELS,
+  MQTT_STATUS_KEYS,
   resolveWidgetMetric,
   safeImageUrl,
   type WidgetTone
@@ -172,7 +172,7 @@ export const StatMqttWidget = memo(function StatMqttWidget({
       <div>
         <p className="dashboard-widget-label tracking-wide text-muted uppercase">MQTT</p>
         <div className="mt-1">
-          <span className="dashboard-widget-scaled-control"><Badge tone={tone}>{MQTT_STATUS_LABELS[status] ?? status}</Badge></span>
+          <span className="dashboard-widget-scaled-control"><Badge tone={tone}>{t(MQTT_STATUS_KEYS[status] ?? status)}</Badge></span>
         </div>
         <p className="dashboard-widget-secondary mt-1 text-muted">
           {diagnostics?.mqtt.receivedMessages ?? 0} {t('dashboard.mqttMessages')}
@@ -204,11 +204,11 @@ export const DeviceStatusWidget = memo(function DeviceStatusWidget({
                   <p className="dashboard-widget-small truncate text-muted">
                     {device.lastSeenAt
                       ? `Vu ${formatRelativeTime(device.lastSeenAt)}`
-                      : 'Aucune communication'}
+                      : t('device.noConnection')}
                   </p>
                 </div>
                 <span className="dashboard-widget-scaled-control"><Badge tone={DEVICE_STATUS_TONES[device.status]}>
-                  {DEVICE_STATUS_LABELS[device.status]}
+                  {t(DEVICE_STATUS_KEYS[device.status])}
                 </Badge></span>
               </li>
             ))}
@@ -220,15 +220,16 @@ export const DeviceStatusWidget = memo(function DeviceStatusWidget({
 })
 
 function MetricWidgetView(props: WidgetRenderProps): React.JSX.Element {
+  const { t } = useI18n()
   const metric = resolveWidgetMetric(props.config, props.devices, props.diagnostics)
   const compact = props.config.variant === 'compact'
   return (
     <Card className={`flex h-full flex-col justify-center ${compact ? 'p-3' : 'p-4'}`}>
-      <p className="dashboard-widget-label truncate tracking-wide text-muted uppercase" title={metric.label}>
-        {metric.label}
+      <p className="dashboard-widget-label truncate tracking-wide text-muted uppercase" title={metric.labelKey ? t(metric.labelKey) : metric.label}>
+        {metric.labelKey ? t(metric.labelKey) : metric.label}
       </p>
-      <p className="dashboard-widget-secondary mt-1 truncate text-muted" title={metric.deviceName}>
-        {metric.deviceName}
+      <p className="dashboard-widget-secondary mt-1 truncate text-muted" title={metric.deviceNameKey ? t(metric.deviceNameKey) : metric.deviceName}>
+        {metric.deviceNameKey ? t(metric.deviceNameKey) : metric.deviceName}
       </p>
       <p
         className={`dashboard-widget-value mt-2 truncate font-semibold tabular-nums ${TONE_TEXT[metric.tone]} ${compact ? 'dashboard-widget-value-compact' : ''}`}
@@ -245,6 +246,7 @@ function MetricWidgetView(props: WidgetRenderProps): React.JSX.Element {
 export const MetricWidget = memo(MetricWidgetView, sameMetricProps)
 
 function GaugeWidgetView(props: WidgetRenderProps): React.JSX.Element {
+  const { t } = useI18n()
   const metric = resolveWidgetMetric(props.config, props.devices, props.diagnostics)
   const min = props.config.min ?? 0
   const max = props.config.max ?? 100
@@ -287,7 +289,7 @@ function GaugeWidgetView(props: WidgetRenderProps): React.JSX.Element {
           </text>
         ) : null}
       </svg>
-      <p className="dashboard-widget-secondary max-w-full truncate text-muted">{metric.deviceName}</p>
+      <p className="dashboard-widget-secondary max-w-full truncate text-muted">{metric.deviceNameKey ? t(metric.deviceNameKey) : metric.deviceName}</p>
       <p className="dashboard-widget-small mt-0.5 text-muted">
         {min} – {max}
       </p>
@@ -298,22 +300,23 @@ function GaugeWidgetView(props: WidgetRenderProps): React.JSX.Element {
 export const GaugeWidget = memo(GaugeWidgetView, sameMetricProps)
 
 function IndicatorWidgetView(props: WidgetRenderProps): React.JSX.Element {
+  const { t } = useI18n()
   const metric = resolveWidgetMetric(props.config, props.devices, props.diagnostics)
   const threshold =
     props.config.danger !== undefined
       ? `Danger à ${props.config.danger}`
       : props.config.warning !== undefined
         ? `Alerte à ${props.config.warning}`
-        : 'En direct'
+        : t('widget.live')
   return (
     <Card className="flex h-full items-center gap-3 p-4">
       <span className={`size-3 shrink-0 rounded-full ${TONE_BG[metric.tone]}`} />
       <div className="min-w-0">
-        <p className="dashboard-widget-label truncate font-medium" title={metric.label}>
-          {metric.label}
+        <p className="dashboard-widget-label truncate font-medium" title={metric.labelKey ? t(metric.labelKey) : metric.label}>
+          {metric.labelKey ? t(metric.labelKey) : metric.label}
         </p>
         <p className="dashboard-widget-secondary truncate text-muted">
-          {metric.deviceName} · {threshold}
+          {metric.deviceNameKey ? t(metric.deviceNameKey) : metric.deviceName} · {threshold}
         </p>
       </div>
       <p
@@ -333,6 +336,7 @@ export const IndicatorWidget = memo(IndicatorWidgetView, sameMetricProps)
 export const TelemetryChartWidget = memo(function TelemetryChartWidget(
   props: WidgetRenderProps
 ): React.JSX.Element {
+  const { t } = useI18n()
   const device = props.devices.find((entry) => entry.id === props.config.deviceId)
   const key = props.config.metricKey ?? 'temperature'
   const deviceId = props.config.deviceId
@@ -366,7 +370,7 @@ export const TelemetryChartWidget = memo(function TelemetryChartWidget(
   return (
     <Card className="flex h-full flex-col overflow-hidden p-3">
       <p className="dashboard-widget-small mb-2 truncate text-muted">
-        {device ? `${device.name} - ${label}` : 'Selectionnez un appareil'}
+        {device ? `${device.name} - ${label}` : t('widget.selectDevice')}
       </p>
       <div className="min-h-0 flex-1">
         <TelemetryChart
@@ -408,7 +412,7 @@ function TableWidgetView(props: WidgetRenderProps): React.JSX.Element {
       <div className="border-b border-border px-4 py-3">
         <p className="dashboard-widget-text truncate font-medium">{props.config.title || t('dashboard.metricsTable')}</p>
         <p className="dashboard-widget-small truncate text-muted">
-          {device?.name ?? 'Aucun appareil sélectionné'}
+          {device?.name ?? t('widget.noDeviceSelected')}
         </p>
       </div>
       <div className="min-h-0 flex-1 overflow-auto">
@@ -463,7 +467,7 @@ export const ImageWidget = memo(function ImageWidget({
     <Card className="flex h-full flex-col overflow-hidden">
       <img
         src={url}
-        alt={caption || 'Image du widget'}
+        alt={caption || t('widget.imageAlt')}
         loading="lazy"
         referrerPolicy="no-referrer"
         className="min-h-0 w-full flex-1 object-cover"
@@ -492,7 +496,7 @@ export const CommandWidget = memo(function CommandWidget({
     message: string
   } | null>(null)
 
-  const label = config.title?.trim() || definition?.label || config.command || 'Commande'
+  const label = config.title?.trim() || definition?.label || config.command || t('widgetEditor.command')
   const kind =
     definition?.kind ??
     (typeof config.commandValue === 'boolean'
@@ -534,7 +538,7 @@ export const CommandWidget = memo(function CommandWidget({
   return (
     <Card className="flex h-full flex-col justify-center gap-2 p-4">
       <p className="dashboard-widget-label truncate tracking-wide text-muted uppercase">
-        {device?.name ?? 'Aucun appareil sélectionné'}
+        {device?.name ?? t('widget.noDeviceSelected')}
       </p>
       <Button
         className="dashboard-widget-scaled-control"
@@ -611,20 +615,20 @@ export function WledControlWidget({ config, wledStrips = [], wledGroups = [] }: 
       <div className="flex min-w-0 items-center gap-2">
         <Lightbulb className="shrink-0 text-accent" size={17} />
         <div className="min-w-0 flex-1">
-          <p className="dashboard-widget-text truncate font-semibold">{config.title || targetLabel || 'Contrôle WLED'}</p>
-          <p className="dashboard-widget-small truncate text-muted">{targetLabel ?? 'Cible WLED indisponible'} · {targets.length} bandeau(x)</p>
+          <p className="dashboard-widget-text truncate font-semibold">{config.title || targetLabel || t('widget.wledControl')}</p>
+          <p className="dashboard-widget-small truncate text-muted">{targetLabel ?? t('widget.wledTargetUnavailable')} ? {targets.length} {t('widget.wledStripsCount')}</p>
         </div>
       </div>
       <div className="flex flex-wrap gap-2">
         <Button className="dashboard-widget-scaled-control" disabled={!targets.length || busy} onClick={() => void send({ on: true })}>
-          <Power size={14} /> Allumer
+          <Power size={14} />{t('widget.turnOn')}
         </Button>
         <Button className="dashboard-widget-scaled-control" variant="subtle" disabled={!targets.length || busy} onClick={() => void send({ on: false })}>
-          <Power size={14} /> Éteindre
+          <Power size={14} />{t('widget.turnOff')}
         </Button>
       </div>
       <div className="flex flex-wrap items-end gap-3">
-        <label className="dashboard-widget-small text-muted">Couleur
+        <label className="dashboard-widget-small text-muted">{t('wled.color')}
           <input aria-label={t('wled.color')} type="color" value={color} onChange={(event) => setColor(event.target.value)} className="ml-2 h-7 w-10 align-middle" />
         </label>
         <Button className="dashboard-widget-scaled-control" variant="subtle" disabled={!targets.length || busy} onClick={() => void send({ color })}>{t("wled.apply")}</Button>

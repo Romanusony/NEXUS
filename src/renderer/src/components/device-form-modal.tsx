@@ -119,7 +119,7 @@ function DeviceFormContent({
     }
     if (!MQTT_CLIENT_ID_PATTERN.test(form.mqttClientId.trim())) {
       setError(
-        'Identifiant MQTT invalide : lettres, chiffres, tirets et underscores uniquement (64 caractères max).'
+        t('deviceForm.invalidMqttId')
       )
       return
     }
@@ -159,14 +159,12 @@ function DeviceFormContent({
       title={device ? t('deviceForm.titleEdit') : t('deviceForm.titleNew')}
       description={
         device
-          ? 'Ajustez les informations de cet appareil.'
-          : 'Un appareil correspond à un ESP32 physique, rattaché ou non à un projet.'
+          ? t('deviceForm.editDescription')
+          : t('deviceForm.createDescriptionFull')
       }
       footer={
         <>
-          <Button type="button" variant="ghost" onClick={onClose} disabled={saving}>
-            Annuler
-          </Button>
+          <Button type="button" variant="ghost" onClick={onClose} disabled={saving}>{t('common.cancel')}</Button>
           <Button
             type="submit"
             form="device-form"
@@ -277,7 +275,7 @@ function DeviceFormContent({
             <TextInput
               value={form.model}
               onChange={(event) => setForm((state) => ({ ...state, model: event.target.value }))}
-              placeholder="ESP32-WROOM-32"
+              placeholder={t('deviceForm.boardPlaceholder')}
               maxLength={80}
             />
           </Field>
@@ -286,7 +284,7 @@ function DeviceFormContent({
             <TextInput
               value={form.firmware}
               onChange={(event) => setForm((state) => ({ ...state, firmware: event.target.value }))}
-              placeholder="1.0.0"
+              placeholder={t('deviceForm.firmwarePlaceholder')}
               maxLength={80}
             />
           </Field>

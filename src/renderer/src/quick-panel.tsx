@@ -4,7 +4,7 @@ import { ExternalLink, RadioTower } from 'lucide-react'
 import type { DeviceRecord } from '@shared/types/project'
 import type { DiagnosticsInfo } from '@shared/types/ipc'
 import { Badge, Button, Card } from './components/ui'
-import { DEVICE_STATUS_LABELS, DEVICE_STATUS_TONES } from './lib/device-status'
+import { DEVICE_STATUS_KEYS, DEVICE_STATUS_TONES } from './lib/device-status'
 import { errorMessage } from './lib/api'
 import './styles.css'
 import { useI18n } from './hooks/use-i18n'
@@ -61,11 +61,11 @@ function QuickPanelApp(): React.JSX.Element {
                 <p className="text-[10px] text-muted">
                   {device.lastSeenAt
                     ? new Date(device.lastSeenAt).toLocaleTimeString('fr-FR')
-                    : 'Aucune mesure reçue'}
+                    : t('device.noMetricsReceived')}
                 </p>
               </div>
               <Badge tone={DEVICE_STATUS_TONES[device.status]}>
-                {DEVICE_STATUS_LABELS[device.status]}
+                {t(DEVICE_STATUS_KEYS[device.status])}
               </Badge>
             </Card>
           ))
@@ -76,11 +76,10 @@ function QuickPanelApp(): React.JSX.Element {
         className="mt-3 w-full"
         onClick={() => void window.nexus.app.showMain()}
       >
-        <ExternalLink size={14} /> Ouvrir NEXUS
+        <ExternalLink size={14} /> {t('quickPanel.openNexus')}
       </Button>
       <p className="px-1 pt-2 text-[10px] leading-relaxed text-muted">
-        Jusqu’à 12 widgets flottants. Windows les traite comme des fenêtres classiques ; ils ne
-        s’intègrent pas au fond d’écran.
+        {t('quickPanel.desktopNote')}
       </p>
     </div>
   )
