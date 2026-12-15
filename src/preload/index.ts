@@ -27,7 +27,17 @@ const api: NexusApi = {
   app: {
     getInfo: () => ipcRenderer.invoke(IPC_CHANNELS.APP_GET_INFO),
     showMain: () => ipcRenderer.invoke(IPC_CHANNELS.APP_SHOW_MAIN),
-    rendererReady: () => ipcRenderer.invoke(IPC_CHANNELS.APP_RENDERER_READY)
+    rendererReady: () => ipcRenderer.invoke(IPC_CHANNELS.APP_RENDERER_READY),
+    checkForUpdate: () => ipcRenderer.invoke(IPC_CHANNELS.APP_CHECK_UPDATE),
+    downloadUpdate: () => ipcRenderer.invoke(IPC_CHANNELS.APP_DOWNLOAD_UPDATE),
+    onUpdateProgress: (listener) => {
+      const wrapped = (
+        _event: Electron.IpcRendererEvent,
+        progress: Parameters<typeof listener>[0]
+      ): void => listener(progress)
+      ipcRenderer.on(IPC_CHANNELS.APP_UPDATE_PROGRESS, wrapped)
+      return () => ipcRenderer.removeListener(IPC_CHANNELS.APP_UPDATE_PROGRESS, wrapped)
+    }
   },
   clipboard: {
     writeText: (text) => ipcRenderer.invoke(IPC_CHANNELS.CLIPBOARD_WRITE_TEXT, { text })

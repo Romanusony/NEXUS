@@ -9,6 +9,7 @@ import { getDiagnostics } from '../../services/diagnostics-service'
 import type { MqttManager } from '../../services/mqtt-manager'
 import type { BrokerSupervisor } from '../../mqtt/broker-supervisor'
 import type { MainWindowController } from '../../windows/main-window'
+import type { UpdateService } from '../../services/update-service'
 import { discoverWledDevices } from '../../services/wled-discovery-service'
 import { scanWifiNetworks } from '../../services/wifi-scan'
 
@@ -22,7 +23,8 @@ const privateWledHostSchema = z.string().refine((host) => {
 export function registerAppHandlers(
   mqtt: MqttManager,
   broker: BrokerSupervisor,
-  mainWindow: MainWindowController
+  mainWindow: MainWindowController,
+  updates: UpdateService
 ): void {
   handle<{ host: string; on?: boolean; brightness?: number; color?: string }, { ok: boolean }>(
     IPC_CHANNELS.WLED_SET_STATE,
@@ -96,6 +98,17 @@ export function registerAppHandlers(
   handle<undefined, { ready: boolean }>(IPC_CHANNELS.APP_RENDERER_READY, null, () => {
     mainWindow.markRendererReady()
     return { ready: true }
+  })
+  handle<undefined, { update: Awaited<ReturnType<UpdateService['check']>> }>(
+    IPC_CHANNELS.APP_CHECK_UPDATE,
+    null,
+    async () => ({ update: await updates.check() })
+  )
+  handle<undefined, { started: boolean }>(IPC_CHANNELS.APP_DOWNLOAD_UPDATE, null, async () => {
+    await updates.downloadAndInstall((progress) =>
+      mainWindow.send(IPC_CHANNELS.APP_UPDATE_PROGRESS, progress)
+    )
+    return { started: true }
   })
   handle<undefined, DiagnosticsInfo>(IPC_CHANNELS.DIAGNOSTICS_GET, null, () =>
     getDiagnostics(mqtt, broker)

@@ -64,6 +64,20 @@ export interface AppInfo {
   }
 }
 
+export interface AppUpdateInfo {
+  version: string
+  currentVersion: string
+  notes: string[]
+  releaseUrl: string
+  assetSize: number
+}
+
+export interface AppUpdateProgress {
+  percent: number | null
+  transferred: number
+  total: number | null
+}
+
 export interface DiagnosticsProcess {
   pid: number
   type: string
@@ -196,6 +210,9 @@ export interface NexusApi {
     getInfo: () => Promise<Result<AppInfo>>
     showMain: () => Promise<Result<{ shown: boolean }>>
     rendererReady: () => Promise<Result<{ ready: boolean }>>
+    checkForUpdate: () => Promise<Result<{ update: AppUpdateInfo | null }>>
+    downloadUpdate: () => Promise<Result<{ started: boolean }>>
+    onUpdateProgress: (listener: (progress: AppUpdateProgress) => void) => () => void
   }
   clipboard: {
     writeText: (text: string) => Promise<Result<null>>

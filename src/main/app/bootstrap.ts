@@ -33,6 +33,7 @@ import { TrayController } from '../windows/tray'
 import { registerIpcHandlers } from '../ipc'
 import { log } from '../core/logger'
 import { IPC_CHANNELS } from '@shared/constants/channels'
+import { UpdateService } from '../services/update-service'
 
 export class NexusApplication {
   private database: NexusDatabase | null = null
@@ -157,6 +158,7 @@ export class NexusApplication {
     this.projects = new ProjectService(this.database, projects, devices, projectTypes, this.devices)
 
     this.mainWindow = new MainWindowController(this.settings)
+    const updates = new UpdateService()
     const mqttCommands = new MqttCommandService(
       mqtt,
       this.devices,
@@ -290,7 +292,8 @@ export class NexusApplication {
       backup,
       floatingWidgets,
       this.floatingWidgetWindows,
-      this.mainWindow
+      this.mainWindow,
+      updates
     )
 
     serial.onDeviceUpdate((device) => this.mainWindow?.send('mqtt:device-update', device))

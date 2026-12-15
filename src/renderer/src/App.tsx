@@ -3,6 +3,7 @@ import { Navigate, Route, Routes, useNavigate } from 'react-router-dom'
 import { RotateCcw } from 'lucide-react'
 import logoUrl from '@assets/branding/app-icon/nexus-icone.svg'
 import { Sidebar } from './components/sidebar'
+import { UpdateNotification } from './components/update-notification'
 import { TitleBar } from './components/title-bar'
 import { Button } from './components/ui'
 import { useApplyTheme } from './hooks/use-apply-theme'
@@ -118,6 +119,7 @@ export default function App(): React.JSX.Element {
 
   return (
     <div className="flex h-full flex-col bg-bg">
+      <UpdateNotification />
       <TitleBar />
       <div className="flex min-h-0 flex-1">
         <Sidebar mqttStatus={diagnostics?.mqttStatus} />

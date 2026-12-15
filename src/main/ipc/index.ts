@@ -31,6 +31,7 @@ import { registerFloatingWidgetHandlers } from './handlers/floating-widgets'
 import type { FloatingWidgetService } from '../services/floating-widget-service'
 import type { FloatingWidgetWindows } from '../windows/floating-widget-windows'
 import type { MainWindowController } from '../windows/main-window'
+import type { UpdateService } from '../services/update-service'
 
 export function registerIpcHandlers(
   settings: SettingsService,
@@ -52,11 +53,12 @@ export function registerIpcHandlers(
   backup: BackupService,
   floatingWidgets: FloatingWidgetService,
   floatingWidgetWindows: FloatingWidgetWindows,
-  mainWindow: MainWindowController
+  mainWindow: MainWindowController,
+  updates: UpdateService
 ): void {
   registerBackupHandlers(backup)
   registerFloatingWidgetHandlers(floatingWidgets, floatingWidgetWindows, mainWindow)
-  registerAppHandlers(mqtt, broker, mainWindow)
+  registerAppHandlers(mqtt, broker, mainWindow, updates)
   registerSettingsHandlers(settings, ntfy)
   registerProjectHandlers(projects)
   registerDeviceHandlers(devices, serial)

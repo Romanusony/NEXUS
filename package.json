@@ -1,7 +1,7 @@
 {
   "name": "nexus",
   "productName": "NEXUS",
-  "version": "1.5.1",
+  "version": "1.5.2",
   "description": "NEXUS - Personal Electronics Control Center",
   "main": "./out/main/index.js",
   "author": "NEXUS",
