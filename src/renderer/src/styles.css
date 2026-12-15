@@ -134,33 +134,39 @@
   container-type: size;
 }
 
+.dashboard-widget-container > div,
+.dashboard-widget-container > div > * {
+  min-width: 0;
+  min-height: 0;
+}
+
 .dashboard-widget-value {
-  font-size: clamp(1.25rem, min(13cqw, 23cqh), 4.25rem);
+  font-size: clamp(0.75rem, min(13cqw, 23cqh), 4.25rem);
   line-height: 1.05;
 }
 
 .dashboard-widget-value-compact {
-  font-size: clamp(1rem, min(10cqw, 18cqh), 3rem);
+  font-size: clamp(0.7rem, min(10cqw, 18cqh), 3rem);
 }
 
 .dashboard-widget-unit {
-  font-size: clamp(0.75rem, min(4.5cqw, 8cqh), 1.35rem);
+  font-size: clamp(0.6rem, min(4.5cqw, 8cqh), 1.35rem);
 }
 
 .dashboard-widget-label {
-  font-size: clamp(0.7rem, min(4.2cqw, 7.5cqh), 1.05rem);
+  font-size: clamp(0.58rem, min(4.2cqw, 7.5cqh), 1.05rem);
 }
 
 .dashboard-widget-secondary {
-  font-size: clamp(0.65rem, min(3.5cqw, 6.5cqh), 0.95rem);
+  font-size: clamp(0.55rem, min(3.5cqw, 6.5cqh), 0.95rem);
 }
 
 .dashboard-widget-text {
-  font-size: clamp(0.7rem, min(4cqw, 7cqh), 1.15rem);
+  font-size: clamp(0.58rem, min(4cqw, 7cqh), 1.15rem);
 }
 
 .dashboard-widget-small {
-  font-size: clamp(0.62rem, min(3.2cqw, 5.8cqh), 0.9rem);
+  font-size: clamp(0.54rem, min(3.2cqw, 5.8cqh), 0.9rem);
 }
 
 .dashboard-widget-container .dashboard-widget-scaled-control {
@@ -183,17 +189,23 @@
   container-type: size;
 }
 
+.widget-content > * {
+  min-width: 0;
+  min-height: 0;
+  max-width: 100%;
+}
+
 .widget-content .dashboard-widget-value {
-  font-size: clamp(1.15rem, min(12cqw, 21cqh), 3.75rem);
+  font-size: clamp(0.72rem, min(12cqw, 21cqh), 3.75rem);
 }
 
 .widget-content .dashboard-widget-label {
-  font-size: clamp(0.62rem, min(3.2cqw, 5.5cqh), 0.95rem);
+  font-size: clamp(0.56rem, min(3.2cqw, 5.5cqh), 0.95rem);
 }
 
 .widget-content .dashboard-widget-secondary,
 .widget-content .dashboard-widget-small {
-  font-size: clamp(0.6rem, min(2.8cqw, 4.8cqh), 0.8rem);
+  font-size: clamp(0.52rem, min(2.8cqw, 4.8cqh), 0.8rem);
 }
 
 @layer utilities {

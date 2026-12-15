@@ -3,7 +3,7 @@ productName: NEXUS
 copyright: Copyright © 2026 NEXUS
 directories:
   buildResources: build
-  output: release/phase12
+  output: release/NEXUS-V${version}
 files:
   - '!**/.vscode/*'
   - '!src/*'

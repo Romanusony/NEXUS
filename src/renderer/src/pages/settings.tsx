@@ -29,7 +29,7 @@ function NtfySection({ settings }: { settings: Settings }): React.JSX.Element {
     setBusy('save')
     try {
       await update({ ntfyServer: server, ntfyTopic: topic })
-      setStatus({ tone: 'success', message: t(settings!.language,'settings!.ntfy.saved') })
+      setStatus({ tone: 'success', message: t(settings!.language, 'settings.ntfy.saved') })
       return true
     } catch (cause) {
       setStatus({ tone: 'danger', message: errorMessage(cause) })
@@ -45,7 +45,7 @@ function NtfySection({ settings }: { settings: Settings }): React.JSX.Element {
     try {
       if (!(await save())) return
       await unwrap(window.nexus.settings.testNtfy())
-      setStatus({ tone: 'success', message: t(settings!.language,'settings!.ntfy.testOk') })
+      setStatus({ tone: 'success', message: t(settings!.language, 'settings.ntfy.testOk') })
     } catch (cause) {
       setStatus({ tone: 'danger', message: errorMessage(cause) })
     } finally {
@@ -67,23 +67,23 @@ function NtfySection({ settings }: { settings: Settings }): React.JSX.Element {
   return (
     <Card>
       <CardHeader
-        title={t(settings!.language,'settings!.ntfy.title')}
-        description={t(settings!.language,'settings!.ntfy.description')}
+        title={t(settings!.language, 'settings.ntfy.title')}
+        description={t(settings!.language, 'settings.ntfy.description')}
         action={
-          <Badge tone={active ? 'success' : 'neutral'}>{active ? t(settings!.language,'settings!.ntfy.active') : t(settings!.language,'settings!.ntfy.inactive')}</Badge>
+          <Badge tone={active ? 'success' : 'neutral'}>{active ? t(settings!.language, 'settings.ntfy.active') : t(settings!.language, 'settings.ntfy.inactive')}</Badge>
         }
       />
       <div className="space-y-4 px-5 py-5">
         <div className="flex items-start gap-3 rounded-lg border border-border bg-raised/30 px-3 py-3">
           <BellRing size={16} className="mt-0.5 shrink-0 text-accent" />
           <p className="text-xs leading-relaxed text-muted">
-            {t(settings!.language,'settings!.ntfy.hint')}
+            {t(settings!.language, 'settings.ntfy.hint')}
           </p>
         </div>
 
         <Toggle
-          label={t(settings!.language,'settings!.ntfy.enable')}
-          description={t(settings!.language,'settings!.ntfy.enableDesc')}
+          label={t(settings!.language, 'settings.ntfy.enable')}
+          description={t(settings!.language, 'settings.ntfy.enableDesc')}
           checked={settings!.ntfyEnabled}
           disabled={busy !== null}
           onChange={(enabled) => void toggle(enabled)}
@@ -91,7 +91,7 @@ function NtfySection({ settings }: { settings: Settings }): React.JSX.Element {
 
         <div className="grid gap-3 sm:grid-cols-2">
           <label className="flex flex-col gap-1 text-[11px] text-muted">
-            {t(settings!.language,'settings!.ntfy.server')}
+            {t(settings!.language, 'settings.ntfy.server')}
             <input
               type="url"
               value={server}
@@ -104,7 +104,7 @@ function NtfySection({ settings }: { settings: Settings }): React.JSX.Element {
             />
           </label>
           <label className="flex flex-col gap-1 text-[11px] text-muted">
-            {t(settings!.language,'settings!.ntfy.topic')}
+            {t(settings!.language, 'settings.ntfy.topic')}
             <input
               type="text"
               value={topic}
@@ -121,7 +121,7 @@ function NtfySection({ settings }: { settings: Settings }): React.JSX.Element {
         <div className="flex flex-wrap items-center gap-2">
           <Button variant="subtle" disabled={busy !== null} onClick={() => void save()}>
             <Check size={14} />
-            {t(settings!.language,'settings!.ntfy.save')}
+            {t(settings!.language, 'settings.ntfy.save')}
           </Button>
           <Button
             variant="primary"
@@ -129,7 +129,7 @@ function NtfySection({ settings }: { settings: Settings }): React.JSX.Element {
             onClick={() => void test()}
           >
             <Send size={14} />
-            {busy === 'test' ? t(settings!.language,'settings!.ntfy.testing') : t(settings!.language,'settings!.ntfy.test')}
+            {busy === 'test' ? t(settings!.language, 'settings.ntfy.testing') : t(settings!.language, 'settings.ntfy.test')}
           </Button>
         </div>
 

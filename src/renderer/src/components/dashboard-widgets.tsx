@@ -144,11 +144,11 @@ export const StatDevicesWidget = memo(function StatDevicesWidget({
   const { t } = useI18n()
   const online = devices.filter((device) => device.status === 'online').length
   return (
-    <Card className="flex h-full items-center gap-3 p-4">
+    <Card className="flex h-full flex-col items-center justify-center gap-1 p-3 text-center">
       <span className="flex size-10 items-center justify-center rounded-lg bg-accent-soft text-accent">
         <Cpu size={19} />
       </span>
-      <div className="min-w-0">
+      <div className="min-w-0 max-w-full">
         <p className="dashboard-widget-label tracking-wide text-muted uppercase">{t("nav.devices")}</p>
         <p className="dashboard-widget-value font-semibold">{devices.length}</p>
         <p className="dashboard-widget-secondary text-muted">{t('dashboard.devicesOnline').replace('{count}', String(online))}</p>
@@ -165,7 +165,7 @@ export const StatMqttWidget = memo(function StatMqttWidget({
   const tone =
     status === 'connected' ? 'success' : status === 'error' ? 'danger' : 'warning'
   return (
-    <Card className="flex h-full items-center gap-3 p-4">
+    <Card className="flex h-full flex-col items-center justify-center gap-1 p-3 text-center">
       <span className="flex size-10 items-center justify-center rounded-lg bg-accent-soft text-accent">
         <RadioTower size={19} />
       </span>
@@ -224,15 +224,15 @@ function MetricWidgetView(props: WidgetRenderProps): React.JSX.Element {
   const metric = resolveWidgetMetric(props.config, props.devices, props.diagnostics)
   const compact = props.config.variant === 'compact'
   return (
-    <Card className={`flex h-full flex-col justify-center ${compact ? 'p-3' : 'p-4'}`}>
-      <p className="dashboard-widget-label truncate tracking-wide text-muted uppercase" title={metric.labelKey ? t(metric.labelKey) : metric.label}>
+    <Card className={`flex h-full flex-col items-center justify-center text-center ${compact ? 'p-2' : 'p-3'}`}>
+      <p className="dashboard-widget-label max-w-full truncate tracking-wide text-muted uppercase" title={metric.labelKey ? t(metric.labelKey) : metric.label}>
         {metric.labelKey ? t(metric.labelKey) : metric.label}
       </p>
-      <p className="dashboard-widget-secondary mt-1 truncate text-muted" title={metric.deviceNameKey ? t(metric.deviceNameKey) : metric.deviceName}>
+      <p className="dashboard-widget-secondary mt-1 max-w-full truncate text-muted" title={metric.deviceNameKey ? t(metric.deviceNameKey) : metric.deviceName}>
         {metric.deviceNameKey ? t(metric.deviceNameKey) : metric.deviceName}
       </p>
       <p
-        className={`dashboard-widget-value mt-2 truncate font-semibold tabular-nums ${TONE_TEXT[metric.tone]} ${compact ? 'dashboard-widget-value-compact' : ''}`}
+        className={`dashboard-widget-value mt-1 max-w-full truncate font-semibold tabular-nums ${TONE_TEXT[metric.tone]} ${compact ? 'dashboard-widget-value-compact' : ''}`}
       >
         {metric.text}
         {metric.value !== null && metric.unit ? (
@@ -309,9 +309,9 @@ function IndicatorWidgetView(props: WidgetRenderProps): React.JSX.Element {
         ? `Alerte à ${props.config.warning}`
         : t('widget.live')
   return (
-    <Card className="flex h-full items-center gap-3 p-4">
+    <Card className="flex h-full flex-col items-center justify-center gap-2 p-3 text-center">
       <span className={`size-3 shrink-0 rounded-full ${TONE_BG[metric.tone]}`} />
-      <div className="min-w-0">
+      <div className="min-w-0 max-w-full">
         <p className="dashboard-widget-label truncate font-medium" title={metric.labelKey ? t(metric.labelKey) : metric.label}>
           {metric.labelKey ? t(metric.labelKey) : metric.label}
         </p>
@@ -320,7 +320,7 @@ function IndicatorWidgetView(props: WidgetRenderProps): React.JSX.Element {
         </p>
       </div>
       <p
-        className={`dashboard-widget-value ml-auto shrink-0 font-semibold tabular-nums ${TONE_TEXT[metric.tone]}`}
+        className={`dashboard-widget-value max-w-full truncate font-semibold tabular-nums ${TONE_TEXT[metric.tone]}`}
       >
         {metric.text}
         {metric.value !== null && metric.unit ? (
