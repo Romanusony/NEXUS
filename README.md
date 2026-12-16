@@ -1,37 +1,37 @@
 # NEXUS
 
-NEXUS est une application Windows pour piloter et surveiller vos appareils ?lectroniques (ESP32, MQTT, WLED) depuis un seul endroit, en local sur votre PC.
+NEXUS est une application Windows pour piloter et surveiller vos appareils électroniques (ESP32, MQTT, WLED) depuis un seul endroit, en local sur votre PC.
 
 ![NEXUS](assets/branding/logo/nexus-horizontal.svg)
 
 ## Ce que fait NEXUS
 
-- **Appareils & projets** : organiser vos appareils par projet, avec des types d'appareils pr?ts ? l'emploi ou personnalisables.
-- **MQTT local** : connexion ? un broker MQTT (Mosquitto int?gr? ou broker existant) pour recevoir les mesures et envoyer des commandes.
-- **Tableaux de bord** : cr?er des tableaux de bord avec des widgets (valeurs, graphiques, boutons, ?tats, etc.).
-- **WLED** : d?tecter et contr?ler des bandeaux WLED sur le r?seau local (on/off, couleur, luminosit?, presets).
+- **Appareils & projets** : organiser vos appareils par projet, avec des types d'appareils préts a l'emploi ou personnalisables.
+- **MQTT local** : connexion ? un broker MQTT (Mosquitto intégré? ou broker existant) pour recevoir les mesures et envoyer des commandes.
+- **Tableaux de bord** : cr?er des tableaux de bord avec des widgets (valeurs, graphiques, boutons, sats, etc.).
+- **WLED** : détecter et contréler des bandeaux WLED sur le réseau local (on/off, couleur, luminosité, presets).
 - **Alertes** : notifications locales Windows, et envoi optionnel via NTFY.
-- **Sauvegarde** : export/import des r?glages et tableaux de bord, export/import de projets.
+- **Sauvegarde** : export/import des réglages et tableaux de bord, export/import de projets.
 
-Les donn?es restent sur votre ordinateur. Aucun compte ni serveur cloud n'est n?cessaire pour l'utilisation normale.
+Les données restent sur votre ordinateur. Aucun compte ni serveur cloud n'est nécessaire pour l'utilisation normale.
 
 ## Installation (Windows)
 
 ### Prérequis
 
 - Windows 10 ou Windows 11 (64 bits)
-- Rien d'autre ? installer pour utiliser NEXUS (l'installateur embarque ce qu'il faut)
+- Rien d'autre à installer pour utiliser NEXUS (l'installateur embarque ce qu'il faut)
 
 ### Télècharger et installer
 
 1. Ouvrez la page des versions : https://github.com/Romanusony/NEXUS/releases/latest
 2. Téléchargez le fichier `nexus-<version>-setup.exe`.
-3. Lancez l'installateur et suivez les ?tapes.
-4. D?marrez **NEXUS** depuis le menu D?marrer.
+3. Lancez l'installateur et suivez les etapes.
+4. Demarrez **NEXUS** depuis le menu Demarrer.
 
 ### Installation en ligne de commande (PowerShell)
 
-Ouvrez PowerShell, puis ex?cutez :
+Ouvrez PowerShell, puis executez :
 
 ```powershell
 # Remplacez la version par celle que vous voulez installer
@@ -45,26 +45,26 @@ Start-Process -FilePath $out
 
 L'installateur Windows s'ouvre ensuite normalement.
 
-## Premier d?marrage
+## Premier demarrage
 
 1. Ouvrez **Paramètres** dans NEXUS.
-2. Configurez la connexion MQTT (broker local int?gr? ou broker existant), puis enregistrez.
+2. Configurez la connexion MQTT (broker local intégré ou broker existant), puis enregistrez.
 3. Ajoutez un projet, puis un appareil.
-4. Pour un ESP32, utilisez la page **Configuration ESP** pour g?n?rer un exemple de configuration (Wi-Fi / MQTT / identifiant appareil) ? copier dans votre firmware.
+4. Pour un ESP32, utilisez la page **Configuration ESP** pour génèrer un exemple de configuration (Wi-Fi / MQTT / identifiant appareil) ? copier dans votre firmware.
 
 Documentation utile :
-- [Utilisation / installation d?taill?e](docs/UTILISATION.md)
+- [Utilisation / installation détaillée](docs/UTILISATION.md)
 - [Protocole MQTT](docs/MQTT_PROTOCOL.md)
-- [Configuration station m?t?o](docs/STATION_METEO.md)
+- [Configuration station météo](docs/STATION_METEO.md)
 
 ## Données et sauvegarde
 
-- Les données NEXUS sont stock?es localement dans `%APPDATA%\NEXUS\`.
+- Les données NEXUS sont stockées localement dans `%APPDATA%\NEXUS\`.
 - Les journaux sont dans `%APPDATA%\NEXUS\logs\`.
 - Pour sauvegarder : **Paramétres > Sauvegarde NEXUS > Exporter**.
 - Pour restaurer : **Paramétres > Sauvegarde NEXUS > Importer**.
 
-La d?sinstallation ne supprime pas automatiquement vos donn?es locales.
+La désinstallation ne supprime pas automatiquement vos données locales.
 
 ## Notes Windows / sécurite
 
