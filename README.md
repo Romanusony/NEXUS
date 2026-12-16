@@ -66,7 +66,7 @@ L'installateur Windows s'ouvre automatiquement une fois le téléchargement term
 1. Ouvrez **Paramètres** dans NEXUS.
 2. Configurez la connexion MQTT (broker local intégré ou broker existant), puis enregistrez.
 3. Ajoutez un projet, puis un appareil.
-4. Pour un ESP32, utilisez la page **Configuration ESP** pour génèrer un exemple de configuration (Wi-Fi / MQTT / identifiant appareil) ? copier dans votre firmware.
+4. Pour un ESP32, utilisez la page **Configuration ESP** pour génèrer un exemple de configuration (Wi-Fi / MQTT / identifiant appareil) à copier dans votre firmware.
 
 Documentation utile :
 - [Utilisation / installation détaillée](docs/UTILISATION.md)
@@ -84,13 +84,13 @@ La désinstallation ne supprime pas automatiquement vos données locales.
 
 ## Notes Windows / sécurite
 
-- L'installateur peut ?tre signal? par SmartScreen si la version n'est pas sign?e. V?rifiez que le fichier provient bien de la page GitHub officielle avant de continuer.
-- Smart App Control (Windows) peut bloquer des applications non sign?es. Le projet recommande d'utiliser un installateur sign? pour une distribution publique.
-- Le broker MQTT local est pr?vu pour un usage sur le r?seau local. N'exposez pas le port MQTT sur Internet.
+- L'installateur peut ètre signalé par SmartScreen si la version n'est pas signée. Vérifiez que le fichier provient bien de la page GitHub officielle avant de continuer.
+- Smart App Control (Windows) peut bloquer des applications non signées. Le projet recommande d'utiliser un installateur signé pour une distribution publique.
+- Le broker MQTT local est prévu pour un usage sur le r?seau local. N'exposez pas le port MQTT sur Internet.
 
 ## état du projet
 
-NEXUS est un projet personnel en ?volution. Les versions et installateurs sont publiés dans l'onglet [Releases](https://github.com/Romanusony/NEXUS/releases).
+NEXUS est un projet personnel en évolution. Les versions et installateurs sont publiés dans l'onglet [Releases](https://github.com/Romanusony/NEXUS/releases).
 
 ## Licence
 
