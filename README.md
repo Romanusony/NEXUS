@@ -34,7 +34,7 @@ Les données restent sur votre ordinateur. Aucun compte ni serveur cloud n'est n
 Ouvrez PowerShell, puis executez :
 
 
-```$url = "https://github.com/Romanusony/NEXUS/releases/latest"
+$url = "https://github.com/Romanusony/NEXUS/releases/latest"
 
 $release = Invoke-RestMethod -Uri "https://api.github.com/repos/Romanusony/NEXUS/releases/latest"
 
@@ -54,7 +54,7 @@ if ($LASTEXITCODE -ne 0) {
     throw "Échec du téléchargement."
 }
 
-Start-Process -FilePath $out```
+Start-Process -FilePath $out
 
 
 L'installateur Windows s'ouvre ensuite normalement.
