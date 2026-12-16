@@ -33,15 +33,29 @@ Les données restent sur votre ordinateur. Aucun compte ni serveur cloud n'est n
 
 Ouvrez PowerShell, puis executez :
 
-```powershell
-# Remplacez la version par celle que vous voulez installer
-$version = "1.5.1"
-$url = "https://github.com/Romanusony/NEXUS/releases/download/v$version/nexus-$version-setup.exe"
-$out = "$env:USERPROFILE\Downloads\nexus-$version-setup.exe"
 
-Invoke-WebRequest -Uri $url -OutFile $out
+$url = "https://github.com/Romanusony/NEXUS/releases/latest"
+
+$release = Invoke-RestMethod -Uri "https://api.github.com/repos/Romanusony/NEXUS/releases/latest"
+
+$asset = $release.assets | Where-Object { $_.name -like "nexus-*-setup.exe" } | Select-Object -First 1
+
+if (!$asset) {
+    throw "Installateur introuvable sur GitHub."
+}
+
+$out = "$env:USERPROFILE\Downloads\$($asset.name)"
+
+Write-Host "Installation de NEXUS $($release.tag_name)..." -ForegroundColor Cyan
+
+curl.exe -L --fail --retry 3 -o "$out" "$($asset.browser_download_url)"
+
+if ($LASTEXITCODE -ne 0) {
+    throw "Échec du téléchargement."
+}
+
 Start-Process -FilePath $out
-```
+
 
 L'installateur Windows s'ouvre ensuite normalement.
 
