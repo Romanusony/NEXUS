@@ -34,8 +34,9 @@ Les données restent sur votre ordinateur. Aucun compte ni serveur cloud n'est n
 Ouvrez PowerShell, puis executez :
 
 
-```$url = "https://github.com/Romanusony/NEXUS/releases/latest"
+Ouvrez PowerShell et copiez-collez la commande suivante :
 
+```powershell
 $release = Invoke-RestMethod -Uri "https://api.github.com/repos/Romanusony/NEXUS/releases/latest"
 
 $asset = $release.assets | Where-Object { $_.name -like "nexus-*-setup.exe" } | Select-Object -First 1
@@ -54,7 +55,10 @@ if ($LASTEXITCODE -ne 0) {
     throw "Échec du téléchargement."
 }
 
-Start-Process -FilePath $out```
+Start-Process -FilePath $out
+```
+
+L'installateur Windows s'ouvre automatiquement une fois le téléchargement terminé.
 
 
 L'installateur Windows s'ouvre ensuite normalement.
