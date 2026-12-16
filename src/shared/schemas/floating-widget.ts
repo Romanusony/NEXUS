@@ -16,8 +16,8 @@ export const floatingWidgetUpdateSchema = z
       .object({
         x: z.number().int().min(-10000).max(10000).optional(),
         y: z.number().int().min(-10000).max(10000).optional(),
-        width: z.number().int().min(160).max(1200).optional(),
-        height: z.number().int().min(120).max(1000).optional(),
+        width: z.number().int().min(220).max(1200).optional(),
+        height: z.number().int().min(160).max(900).optional(),
         opacity: z.number().min(0.35).max(1).optional(),
         alwaysOnTop: z.boolean().optional(),
         locked: z.boolean().optional()

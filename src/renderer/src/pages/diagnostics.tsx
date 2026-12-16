@@ -207,16 +207,16 @@ export function DiagnosticsPage(): React.JSX.Element {
                 }
               >
                 {data?.mqttStatus === 'connected'
-                  ? t('settings.mqtt.connected')
+                  ? t('diagnostics.connected')
               : data?.mqttStatus === 'connecting'
-                    ? t('settings.mqtt.connecting')
+                    ? t('diagnostics.connecting')
                     : data?.mqttStatus === 'reconnecting'
-                      ? t('settings.mqtt.reconnecting')
+                      ? t('diagnostics.reconnecting')
                       : data?.mqttStatus === 'error'
                         ? t('status.error')
                         : data?.mqttStatus === 'not-configured'
-                          ? t('settings.mqtt.notConfigured')
-                          : t('settings.mqtt.disconnected')}
+                          ? t('diagnostics.notConfigured')
+                          : t('diagnostics.disconnected')}
               </Badge>
               <Badge tone={data?.mqtt.brokerInstalled ? 'success' : 'warning'}>
                 {data?.mqtt.brokerInstalled ? t('diagnostics.mosquittoDetected') : t('diagnostics.mosquittoMissing')}
@@ -235,7 +235,8 @@ export function DiagnosticsPage(): React.JSX.Element {
             ) : null}
             {mqttActionError ? <p className="text-xs text-danger">{mqttActionError}</p> : null}
             <p className="text-xs leading-relaxed text-muted">
-              La configuration du broker et le compte MQTT des appareils se gerent dans <span className="text-text">{t("nav.settings")}</span>. Cette page affiche le diagnostic reseau.
+              La configuration du broker et le compte MQTT des appareils se gèrent dans{' '}
+              <span className="text-text">{t('nav.settings')}</span>. Cette page affiche le diagnostic réseau.
             </p>
             <div className="flex flex-wrap gap-2">
               {data?.mqttStatus === 'connected' || data?.mqttStatus === 'connecting' || data?.mqttStatus === 'reconnecting' ? (

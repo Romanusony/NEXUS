@@ -154,19 +154,19 @@
 }
 
 .dashboard-widget-label {
-  font-size: clamp(0.58rem, min(4.2cqw, 7.5cqh), 1.05rem);
+  font-size: clamp(0.65rem, min(4.2cqw, 7.5cqh), 1.1rem);
 }
 
 .dashboard-widget-secondary {
-  font-size: clamp(0.55rem, min(3.5cqw, 6.5cqh), 0.95rem);
+  font-size: clamp(0.6rem, min(3.5cqw, 6.5cqh), 1rem);
 }
 
 .dashboard-widget-text {
-  font-size: clamp(0.58rem, min(4cqw, 7cqh), 1.15rem);
+  font-size: clamp(0.68rem, min(4cqw, 7cqh), 1.2rem);
 }
 
 .dashboard-widget-small {
-  font-size: clamp(0.54rem, min(3.2cqw, 5.8cqh), 0.9rem);
+  font-size: clamp(0.62rem, min(3.2cqw, 5.8cqh), 1rem);
 }
 
 .dashboard-widget-container .dashboard-widget-scaled-control {
@@ -175,10 +175,6 @@
 
 .dashboard-widget-scaled-control > * {
   font-size: inherit;
-}
-
-.dashboard-widget-chart-svg {
-  height: clamp(4rem, 40cqh, 18rem);
 }
 
 .widget-title {
@@ -196,16 +192,31 @@
 }
 
 .widget-content .dashboard-widget-value {
-  font-size: clamp(0.72rem, min(12cqw, 21cqh), 3.75rem);
+  font-size: clamp(0.9rem, min(12cqw, 21cqh), 3.75rem);
 }
 
 .widget-content .dashboard-widget-label {
-  font-size: clamp(0.56rem, min(3.2cqw, 5.5cqh), 0.95rem);
+  font-size: clamp(0.66rem, min(3.5cqw, 5.8cqh), 1rem);
 }
 
 .widget-content .dashboard-widget-secondary,
 .widget-content .dashboard-widget-small {
-  font-size: clamp(0.52rem, min(2.8cqw, 4.8cqh), 0.8rem);
+  font-size: clamp(0.62rem, min(3.2cqw, 5.4cqh), 0.95rem);
+}
+
+.telemetry-chart-title {
+  font-size: 0.9rem;
+  line-height: 1.25;
+}
+
+.telemetry-chart-value {
+  font-size: 0.8rem;
+  line-height: 1.25;
+}
+
+.telemetry-chart-summary {
+  font-size: 0.75rem;
+  line-height: 1.25;
 }
 
 @layer utilities {

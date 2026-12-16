@@ -282,7 +282,7 @@ function Content({
         <div className="rounded-lg border border-border bg-raised/40 p-3">
           <div className="flex items-center justify-between gap-2">
             <p className="text-xs font-medium">{t('typeEditor.previewValidation')}</p>
-            <span className={`text-[11px] ${preview.success ? 'text-success' : 'text-danger'}`}>{preview.success ? 'DÃ©finition valide' : `${preview.error.issues.length} problÃ¨me(s)`}</span>
+            <span className={`text-[11px] ${preview.success ? 'text-success' : 'text-danger'}`}>{preview.success ? 'Définition valide' : `${preview.error.issues.length} problème(s)`}</span>
           </div>
           {!preview.success ? (
             <ul className="mt-2 list-disc space-y-1 pl-4 text-[11px] text-danger">

@@ -6,11 +6,12 @@ NEXUS est une application Windows pour piloter et surveiller vos appareils élec
 
 ## Ce que fait NEXUS
 
-- **Appareils & projets** : organiser vos appareils par projet, avec des types d'appareils préts a l'emploi ou personnalisables.
-- **MQTT local** : connexion ? un broker MQTT (Mosquitto intégré? ou broker existant) pour recevoir les mesures et envoyer des commandes.
-- **Tableaux de bord** : cr?er des tableaux de bord avec des widgets (valeurs, graphiques, boutons, sats, etc.).
-- **WLED** : détecter et contréler des bandeaux WLED sur le réseau local (on/off, couleur, luminosité, presets).
+- **Appareils & projets** : organiser vos appareils par projet, avec des types d'appareils prêts à l'emploi ou personnalisables.
+- **MQTT local** : connexion à un broker MQTT (Mosquitto intégré ou broker existant) pour recevoir les mesures et envoyer des commandes.
+- **Tableaux de bord** : créer des tableaux de bord avec des widgets (valeurs, graphiques, boutons, états, etc.).
+- **WLED** : détecter et contrôler des bandeaux WLED sur le réseau local (on/off, couleur, luminosité, presets).
 - **Alertes** : notifications locales Windows, et envoi optionnel via NTFY.
+- **Mises à jour** : NEXUS vérifie automatiquement les nouvelles versions au lancement et propose de les installer.
 - **Sauvegarde** : export/import des réglages et tableaux de bord, export/import de projets.
 
 Les données restent sur votre ordinateur. Aucun compte ni serveur cloud n'est nécessaire pour l'utilisation normale.
@@ -22,19 +23,16 @@ Les données restent sur votre ordinateur. Aucun compte ni serveur cloud n'est n
 - Windows 10 ou Windows 11 (64 bits)
 - Rien d'autre à installer pour utiliser NEXUS (l'installateur embarque ce qu'il faut)
 
-### Télècharger et installer
+### Télécharger et installer
 
 1. Ouvrez la page des versions : https://github.com/Romanusony/NEXUS/releases/latest
 2. Téléchargez le fichier `nexus-<version>-setup.exe`.
-3. Lancez l'installateur et suivez les etapes.
-4. Demarrez **NEXUS** depuis le menu Demarrer.
+3. Lancez l'installateur et suivez les étapes.
+4. Démarrez **NEXUS** depuis le menu Démarrer.
 
 ### Installation en ligne de commande (PowerShell)
 
-Ouvrez PowerShell, puis executez :
-
-
-Ouvrez PowerShell et copiez-collez la commande suivante :
+Ouvrez PowerShell, puis exécutez la commande suivante :
 
 ```powershell
 $release = Invoke-RestMethod -Uri "https://api.github.com/repos/Romanusony/NEXUS/releases/latest"
@@ -60,13 +58,12 @@ Start-Process -FilePath $out
 
 L'installateur Windows s'ouvre automatiquement une fois le téléchargement terminé.
 
-
-## Premier demarrage
+## Premier démarrage
 
 1. Ouvrez **Paramètres** dans NEXUS.
 2. Configurez la connexion MQTT (broker local intégré ou broker existant), puis enregistrez.
 3. Ajoutez un projet, puis un appareil.
-4. Pour un ESP32, utilisez la page **Configuration ESP** pour génèrer un exemple de configuration (Wi-Fi / MQTT / identifiant appareil) à copier dans votre firmware.
+4. Pour un ESP32, utilisez la page **Configuration ESP** pour générer un exemple de configuration (Wi-Fi / MQTT / identifiant appareil) à copier dans votre firmware.
 
 Documentation utile :
 - [Utilisation / installation détaillée](docs/UTILISATION.md)
@@ -77,23 +74,22 @@ Documentation utile :
 
 - Les données NEXUS sont stockées localement dans `%APPDATA%\NEXUS\`.
 - Les journaux sont dans `%APPDATA%\NEXUS\logs\`.
-- Pour sauvegarder : **Paramétres > Sauvegarde NEXUS > Exporter**.
-- Pour restaurer : **Paramétres > Sauvegarde NEXUS > Importer**.
+- Pour sauvegarder : **Paramètres > Sauvegarde NEXUS > Exporter**.
+- Pour restaurer : **Paramètres > Sauvegarde NEXUS > Importer**.
 
 La désinstallation ne supprime pas automatiquement vos données locales.
 
-## Notes Windows / sécurite
+## Notes Windows / sécurité
 
-- L'installateur peut ètre signalé par SmartScreen si la version n'est pas signée. Vérifiez que le fichier provient bien de la page GitHub officielle avant de continuer.
+- L'installateur peut être signalé par SmartScreen si la version n'est pas signée. Vérifiez que le fichier provient bien de la page GitHub officielle avant de continuer.
 - Smart App Control (Windows) peut bloquer des applications non signées. Le projet recommande d'utiliser un installateur signé pour une distribution publique.
-- Le broker MQTT local est prévu pour un usage sur le r?seau local. N'exposez pas le port MQTT sur Internet.
+- Le broker MQTT local est prévu pour un usage sur le réseau local. N'exposez pas le port MQTT sur Internet.
 
-## état du projet
+## État du projet
 
 NEXUS est un projet personnel en évolution. Les versions et installateurs sont publiés dans l'onglet [Releases](https://github.com/Romanusony/NEXUS/releases).
 
 ## Licence
 
 Le code original de NEXUS est distribué sous licence MIT (voir [LICENSE](LICENSE)).
-Les composants tiers, notamment ceux de `vendor/mosquitto/`, restent soumis à
-leurs propres licences indiquées dans leurs fichiers de notice et de licence.
+Les composants tiers, notamment ceux de `vendor/mosquitto/`, restent soumis à leurs propres licences indiquées dans leurs fichiers de notice et de licence.

@@ -33,11 +33,12 @@ import type {
 } from '@shared/types/dashboard'
 import { formatDate } from '../lib/format'
 import { useI18n } from '../hooks/use-i18n'
+import { dashboardWidgetSizeLimits } from '@shared/constants/widget-sizing'
 
 /**
  * Placement libre : les widgets restent exactement la ou ils sont deposes.
- * `preventCollision` empÃªche react-grid-layout de pousser les autres widgets
- * (ce qui provoquait des dÃ©d?calages en cascade vers la gauche).
+ * `preventCollision` empêche react-grid-layout de pousser les autres widgets
+ * (ce qui provoquait des décalages en cascade vers la gauche).
  */
 const FREE_COMPACTOR = { ...noCompactor, preventCollision: true }
 
@@ -304,6 +305,7 @@ export function DashboardPage(): React.JSX.Element {
       )
     } else {
       const size = WIDGET_REGISTRY[type].size
+      const sizeLimits = dashboardWidgetSizeLimits(type)
       mutateLayout((base) => [
         ...base,
         {
@@ -312,8 +314,7 @@ export function DashboardPage(): React.JSX.Element {
           y: nextRow(base),
           w: size.w,
           h: size.h,
-          minW: 2,
-          minH: 2,
+          ...sizeLimits,
           type,
           config
         }
@@ -614,15 +615,20 @@ export function DashboardPage(): React.JSX.Element {
           {mounted ? (
             <GridLayout
               width={width}
-              layout={activeLayout.map(({ i, x, y, w, h, minW, minH }) => ({
-                i,
-                x,
-                y,
-                w,
-                h,
-                minW,
-                minH
-              }))}
+              layout={activeLayout.map((item) => {
+                const limits = dashboardWidgetSizeLimits(item.type)
+                return {
+                  i: item.i,
+                  x: item.x,
+                  y: item.y,
+                  w: item.w,
+                  h: item.h,
+                  minW: Math.max(item.minW ?? limits.minW, limits.minW),
+                  minH: Math.max(item.minH ?? limits.minH, limits.minH),
+                  maxW: item.maxW ?? limits.maxW,
+                  maxH: Math.max(item.maxH ?? limits.maxH, item.h)
+                }
+              })}
               gridConfig={{ cols: 12, rowHeight: 42, margin: [12, 12] }}
               dragConfig={{ enabled: editing }}
               resizeConfig={{ enabled: editing }}

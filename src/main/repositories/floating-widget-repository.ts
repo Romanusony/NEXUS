@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto'
 import type { NexusDatabase, SqlValue } from '../db/database'
 import type { FloatingWidgetRecord } from '@shared/types/floating-widget'
 import type { DashboardLayoutItem } from '@shared/types/dashboard'
+import { FLOATING_WIDGET_SIZE_LIMITS } from '@shared/constants/widget-sizing'
 
 interface FloatingWidgetRow {
   id: string
@@ -87,8 +88,24 @@ export class FloatingWidgetRepository {
       id,
       dashboardId,
       item.i,
-      Math.max(220, item.w * 70),
-      Math.max(160, item.h * 50),
+      Math.min(
+        FLOATING_WIDGET_SIZE_LIMITS.maxWidth,
+        Math.max(
+          item.type === 'telemetry-chart'
+            ? FLOATING_WIDGET_SIZE_LIMITS.chartMinWidth
+            : FLOATING_WIDGET_SIZE_LIMITS.minWidth,
+          item.w * 70
+        )
+      ),
+      Math.min(
+        FLOATING_WIDGET_SIZE_LIMITS.maxHeight,
+        Math.max(
+          item.type === 'telemetry-chart'
+            ? FLOATING_WIDGET_SIZE_LIMITS.chartMinHeight
+            : FLOATING_WIDGET_SIZE_LIMITS.minHeight,
+          item.h * 50
+        )
+      ),
       now,
       now
     )

@@ -13,6 +13,8 @@ export interface DashboardLayoutItem {
   h: number
   minW?: number
   minH?: number
+  maxW?: number
+  maxH?: number
   type: DashboardWidgetType
   config: DashboardWidgetConfig
 }

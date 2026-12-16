@@ -20,7 +20,7 @@ export const BUILTIN_PROJECT_TYPES: ProjectTypeDefinition[] = [
       { key: 'set_interval', label: 'Intervalle de mesure', kind: 'number', unit: 's' }
     ],
     settings: [
-      { key: 'report_interval_seconds', label: 'Intervalle des mesures', kind: 'number', unit: 's', min: 1, max: 3600, step: 1, default: 30 },
+      { key: 'report_interval_seconds', label: 'Cadence de mesure et d’envoi', kind: 'number', unit: 's', min: 5, max: 3600, step: 1, default: 30 },
       { key: 'temperature_offset_c', label: 'Correction température', kind: 'number', unit: '°C', min: -50, max: 50, step: 0.1, default: 0 },
       { key: 'humidity_offset_pct', label: 'Correction humidité', kind: 'number', unit: '%', min: -100, max: 100, step: 0.1, default: 0 }
     ],

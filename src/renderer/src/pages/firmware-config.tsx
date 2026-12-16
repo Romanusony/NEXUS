@@ -74,7 +74,7 @@ void onMqttMessage(char* topic, byte* payload, unsigned int length) {
   int key = body.indexOf("${q}report_interval_seconds${q}:");
   if (key >= 0) {
     long seconds = body.substring(key + 26).toInt();
-    if (seconds >= 1 && seconds <= 3600) measureIntervalMs = (unsigned long)seconds * 1000UL;
+    if (seconds >= 5 && seconds <= 3600) measureIntervalMs = (unsigned long)seconds * 1000UL;
   }
   int revKey = body.indexOf("${q}revision${q}:");
   unsigned long revision = revKey >= 0 ? (unsigned long)body.substring(revKey + 11).toInt() : 0;
@@ -141,7 +141,7 @@ void loop() {
     </Card>
     <Card><CardHeader title={t('firmware.paramsTitle')} description={t('firmware.paramsDesc')}/><div className="grid gap-3 p-4 sm:grid-cols-2">
       {[[t('firmware.deviceId'),deviceId,setDeviceId],[t('firmware.brokerIp'),broker,setBroker],[t('settings.mqtt.user'),user,setUser],[t('settings.mqtt.password'),password,setPassword]].map(([label,value,set])=><label key={label as string} className="text-xs text-muted">{label as string}<input value={value as string} type={(label as string).includes('Mot de passe')?'password':'text'} onChange={e=>(set as (v:string)=>void)(e.target.value)} className="mt-1 w-full rounded border border-border bg-raised px-3 py-2 text-text"/></label>)}
-      <label className="text-xs text-muted">{t('firmware.intervalSeconds')}<input type="number" min="1" max="3600" step="1" value={intervalSeconds} onChange={e=>setIntervalSeconds(Math.max(1, Math.min(3600, Number(e.target.value) || 1)))} className="mt-1 block rounded border border-border bg-raised px-3 py-2 text-text"/></label>
+      <label className="text-xs text-muted">{t('firmware.intervalSeconds')}<input type="number" min="5" max="3600" step="1" value={intervalSeconds} onChange={e=>setIntervalSeconds(Math.max(5, Math.min(3600, Number(e.target.value) || 5)))} className="mt-1 block rounded border border-border bg-raised px-3 py-2 text-text"/></label>
     </div>
     <p className="px-4 pb-4 text-[11px] text-muted">{t('firmware.intervalHint')}</p>
     </Card>

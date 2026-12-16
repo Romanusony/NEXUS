@@ -132,7 +132,7 @@ export function ProjectDetailPage(): React.JSX.Element {
       ? type.settings
       : type?.id === 'weather-station' || hasWeatherTelemetry
         ? [
-            { key: 'report_interval_seconds', label: t('projectDetail.config.interval'), kind: 'number' as const, unit: 's', min: 1, max: 3600, step: 1, default: 30 },
+            { key: 'report_interval_seconds', label: t('projectDetail.config.interval'), kind: 'number' as const, unit: 's', min: 5, max: 3600, step: 1, default: 30 },
             { key: 'temperature_offset_c', label: t('projectDetail.config.tempOffset'), kind: 'number' as const, unit: '°C', min: -50, max: 50, step: 0.1, default: 0 },
             { key: 'humidity_offset_pct', label: t('projectDetail.config.humOffset'), kind: 'number' as const, unit: '%', min: -100, max: 100, step: 0.1, default: 0 }
           ]

@@ -82,7 +82,7 @@ export class ProjectService {
   createType(input: ProjectTypeDefinition): ProjectTypeDefinition {
     const parsed = projectTypeCreateSchema.parse(input)
     if (this.types.exists(parsed.id)) {
-      throw new AppError('CONFLICT', 'Un type avec cet identifiant existe dÃƒÂ©jÃƒÂ .')
+      throw new AppError('CONFLICT', 'Un type avec cet identifiant existe déjà.')
     }
     return this.types.create(parsed)
   }
@@ -90,10 +90,10 @@ export class ProjectService {
   updateType(id: string, input: ProjectTypeDefinition): ProjectTypeDefinition {
     const parsed = projectTypeCreateSchema.parse(input)
     if (parsed.id !== id) {
-      throw new AppError('VALIDATION_ERROR', "L'identifiant du type ne peut pas ÃƒÂªtre modifiÃƒÂ©.")
+      throw new AppError('VALIDATION_ERROR', "L'identifiant du type ne peut pas être modifié.")
     }
     if (this.types.isBuiltin(id)) {
-      throw new AppError('FORBIDDEN', 'Les types intÃƒÂ©grÃƒÂ©s ne sont pas modifiables. Dupliquez-les pour crÃƒÂ©er une variante.')
+      throw new AppError('FORBIDDEN', 'Les types intégrés ne sont pas modifiables. Dupliquez-les pour créer une variante.')
     }
     const updated = this.types.update(id, parsed)
     if (!updated) {
@@ -104,11 +104,11 @@ export class ProjectService {
 
   deleteType(id: string): { deleted: boolean } {
     if (this.types.isBuiltin(id)) {
-      throw new AppError('FORBIDDEN', 'Les types intÃƒÂ©grÃƒÂ©s ne peuvent pas ÃƒÂªtre supprimÃƒÂ©s.')
+      throw new AppError('FORBIDDEN', 'Les types intégrés ne peuvent pas être supprimés.')
     }
     const used = this.projects.countByType(id)
     if (used > 0) {
-      throw new AppError('CONFLICT', `Ce type est utilisÃƒÂ© par ${used} projet(s). Supprimez ou modifiez ces projets d'abord.`)
+      throw new AppError('CONFLICT', `Ce type est utilisé par ${used} projet(s). Supprimez ou modifiez ces projets d'abord.`)
     }
     const deleted = this.types.delete(id)
     if (!deleted) {
@@ -179,7 +179,7 @@ export class ProjectService {
     try {
       raw = await readFile(filePath, 'utf8')
     } catch {
-      throw new AppError('VALIDATION_ERROR', 'Le fichier sÃƒÂ©lectionnÃƒÂ© est illisible.')
+      throw new AppError('VALIDATION_ERROR', 'Le fichier sélectionné est illisible.')
     }
 
     let parsedJson: unknown
@@ -320,7 +320,7 @@ export class ProjectService {
     try {
       raw = await readFile(filePath, 'utf8')
     } catch {
-      throw new AppError('VALIDATION_ERROR', 'Le fichier sÃƒÂ©lectionnÃƒÂ© est illisible.')
+      throw new AppError('VALIDATION_ERROR', 'Le fichier sélectionné est illisible.')
     }
 
     let parsedJson: unknown
@@ -332,13 +332,13 @@ export class ProjectService {
 
     const bundle = projectExportSchema.parse(parsedJson)
 
-    // Un type inconnu (version plus rÃƒÂ©cente ou type personnalisÃƒÂ© absent de ce
-    // poste) ne doit pas bloquer l'import : on retombe sur le type gÃƒÂ©nÃƒÂ©rique.
+    // Un type inconnu (version plus récente ou type personnalisé absent de ce
+    // poste) ne doit pas bloquer l'import : on retombe sur le type générique.
     let typeId = bundle.project.typeId
     if (!this.types.exists(typeId)) {
       typeId = 'generic-sensor'
       if (!this.types.exists(typeId)) {
-        throw new AppError('VALIDATION_ERROR', "Aucun type de projet compatible n'est installÃƒÂ©.")
+        throw new AppError('VALIDATION_ERROR', "Aucun type de projet compatible n'est installé.")
       }
       log.warn('Imported project type fallback to generic-sensor', {
         requested: bundle.project.typeId

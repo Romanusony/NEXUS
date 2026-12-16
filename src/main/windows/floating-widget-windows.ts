@@ -3,6 +3,7 @@ import { join } from 'node:path'
 import { is } from '@electron-toolkit/utils'
 import { trustWebContents, untrustWebContents } from '../ipc/guard'
 import type { FloatingWidgetService } from '../services/floating-widget-service'
+import { FLOATING_WIDGET_SIZE_LIMITS } from '@shared/constants/widget-sizing'
 
 export class FloatingWidgetWindows {
   private readonly windows = new Map<string, BrowserWindow>()
@@ -12,6 +13,12 @@ export class FloatingWidgetWindows {
 
   open(id: string): void {
     const widget = this.widgets.get(id)
+    const minWidth = widget.item.type === 'telemetry-chart'
+      ? FLOATING_WIDGET_SIZE_LIMITS.chartMinWidth
+      : FLOATING_WIDGET_SIZE_LIMITS.minWidth
+    const minHeight = widget.item.type === 'telemetry-chart'
+      ? FLOATING_WIDGET_SIZE_LIMITS.chartMinHeight
+      : FLOATING_WIDGET_SIZE_LIMITS.minHeight
     const existing = this.windows.get(id)
     if (existing && !existing.isDestroyed()) {
       existing.show()
@@ -24,8 +31,8 @@ export class FloatingWidgetWindows {
       width: widget.width,
       height: widget.height
     }).workArea
-    const width = Math.min(widget.width, area.width)
-    const height = Math.min(widget.height, area.height)
+    const width = Math.min(Math.max(widget.width, minWidth), FLOATING_WIDGET_SIZE_LIMITS.maxWidth, area.width)
+    const height = Math.min(Math.max(widget.height, minHeight), FLOATING_WIDGET_SIZE_LIMITS.maxHeight, area.height)
     const x = Math.max(area.x, Math.min(widget.x, area.x + area.width - width))
     const y = Math.max(area.y, Math.min(widget.y, area.y + area.height - height))
     const window = new BrowserWindow({
@@ -33,8 +40,10 @@ export class FloatingWidgetWindows {
       y,
       width,
       height,
-      minWidth: 160,
-      minHeight: 120,
+      minWidth,
+      minHeight,
+      maxWidth: FLOATING_WIDGET_SIZE_LIMITS.maxWidth,
+      maxHeight: FLOATING_WIDGET_SIZE_LIMITS.maxHeight,
       show: false,
       frame: false,
       resizable: !widget.locked,

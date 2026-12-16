@@ -201,6 +201,23 @@ export function DeviceDetailPage(): React.JSX.Element {
       ? configSettings.slideshow_enabled
       : values.slideshow === 1
 
+  const appliedConfigState = state.configState as
+    | { settings?: Record<string, unknown> }
+    | undefined
+  const appliedInterval = appliedConfigState?.settings
+    ? (appliedConfigState.settings['report_interval_seconds'] ??
+      appliedConfigState.settings['mqtt_interval'])
+    : undefined
+  const reportIntervalSeconds =
+    typeof (configSettings.report_interval_seconds ?? configSettings.mqtt_interval) === 'number'
+      ? Number(configSettings.report_interval_seconds ?? configSettings.mqtt_interval)
+      : typeof appliedInterval === 'number'
+        ? appliedInterval
+        : 30
+  const reportIntervalLabel = reportIntervalSeconds >= 60
+    ? `${Math.floor(reportIntervalSeconds / 60)} min${reportIntervalSeconds % 60 ? ` ${reportIntervalSeconds % 60} s` : ''}`
+    : `${reportIntervalSeconds} s`
+
   const historyKeys = [
     ...new Set([...deviceMetrics(device).map((metric) => metric.key), ...Object.keys(values)])
   ]
@@ -488,6 +505,59 @@ export function DeviceDetailPage(): React.JSX.Element {
               {configError}
             </p>
           ) : null}
+
+          <div className="rounded-xl border border-accent/30 bg-accent/5 p-4">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <p className="text-sm font-semibold text-primary">{t('device.reportInterval')}</p>
+                <p className="mt-1 text-xs text-muted">{t('device.reportIntervalHint')}</p>
+              </div>
+              <Badge tone="neutral">{t('device.intervalSelected').replace('{duration}', reportIntervalLabel)}</Badge>
+            </div>
+            <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4" role="group" aria-label={t('device.reportInterval')}>
+              {[
+                { seconds: 5, label: t('device.intervalFast'), detail: t('device.intervalFastDetail') },
+                { seconds: 30, label: t('device.intervalBalanced'), detail: t('device.intervalBalancedDetail') },
+                { seconds: 60, label: t('device.intervalMinute'), detail: t('device.intervalMinuteDetail') },
+                { seconds: 300, label: t('device.intervalFiveMinutes'), detail: t('device.intervalFiveMinutesDetail') }
+              ].map((preset) => {
+                const selected = reportIntervalSeconds === preset.seconds
+                return (
+                  <button
+                    key={preset.seconds}
+                    type="button"
+                    disabled={configBusy}
+                    aria-pressed={selected}
+                    onClick={() => updateConfigField('report_interval_seconds', preset.seconds)}
+                    className={`rounded-lg border px-3 py-2.5 text-left transition-colors disabled:opacity-50 ${selected ? 'border-accent bg-accent/15 text-accent' : 'border-border bg-base text-primary hover:border-accent/60'}`}
+                  >
+                    <span className="block text-sm font-semibold">{preset.label}</span>
+                    <span className="mt-0.5 block text-[10px] text-muted">{preset.detail}</span>
+                  </button>
+                )
+              })}
+            </div>
+            <label htmlFor="device-report-interval" className="mt-3 flex flex-wrap items-center gap-2 text-xs text-muted">
+              {t('device.intervalCustom')}
+              <input
+                id="device-report-interval"
+                type="number"
+                min={5}
+                max={3600}
+                step={1}
+                value={reportIntervalSeconds}
+                disabled={configBusy}
+                onChange={(event) => {
+                  const value = Number(event.target.value)
+                  if (Number.isInteger(value) && value >= 5 && value <= 3600) {
+                    updateConfigField('report_interval_seconds', value)
+                  }
+                }}
+                className="w-24 rounded-md border border-border bg-base px-2.5 py-2 text-xs text-primary outline-none focus:border-accent"
+              />
+              {t('common.seconds')}
+            </label>
+          </div>
 
           {isPhotoFrame ? (
             <div className="grid gap-3 sm:grid-cols-3">
