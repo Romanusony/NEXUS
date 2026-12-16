@@ -61,8 +61,6 @@ Start-Process -FilePath $out
 L'installateur Windows s'ouvre automatiquement une fois le téléchargement terminé.
 
 
-L'installateur Windows s'ouvre ensuite normalement.
-
 ## Premier demarrage
 
 1. Ouvrez **Paramètres** dans NEXUS.
