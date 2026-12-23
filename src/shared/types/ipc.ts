@@ -31,6 +31,7 @@ import type {
   AlertRuleCreateInput,
   AlertRuleUpdateInput
 } from '../schemas/alert'
+import type { ReminderInput, ReminderPatch, ReminderRecord } from '../schemas/reminder'
 
 export type ResolvedTheme = 'dark' | 'light'
 
@@ -182,12 +183,26 @@ export interface DevicePhoto {
   size: number
 }
 
+export interface WledStatusInfo {
+  online: boolean
+  host: string
+  name: string | null
+  version: string | null
+  on: boolean | null
+  brightness: number | null
+  ledCount: number | null
+  mac: string | null
+  presetCount: number | null
+  error: string | null
+}
+
 export interface NexusApi {
   wled: {
     setState: (input: { host: string; on?: boolean; brightness?: number; color?: string }) => Promise<Result<{ ok: boolean }>>
     getPresets: (input: { host: string }) => Promise<Result<{ presets: Array<{ id: number; name: string }> }>>
     applyPreset: (input: { host: string; presetId: number }) => Promise<Result<{ ok: boolean }>>
-    discover: () => Promise<Result<Array<{ host: string; name: string; version: string | null }>>>
+    discover: (mdnsOnly?: boolean) => Promise<Result<Array<{ host: string; name: string; version: string | null }>>>
+    getStatus: (input: { host: string }) => Promise<Result<WledStatusInfo>>
   }
   widgets: {
     list: () => Promise<Result<FloatingWidgetRecord[]>>
@@ -303,6 +318,13 @@ export interface NexusApi {
     update: (id: string, patch: DeviceUpdateInput) => Promise<Result<DeviceRecord>>
     remove: (id: string) => Promise<Result<{ deleted: boolean }>>
     serialPorts: () => Promise<Result<SerialPortInfo[]>>
+  }
+  reminders: {
+    list: () => Promise<Result<ReminderRecord[]>>
+    create: (input: ReminderInput) => Promise<Result<ReminderRecord>>
+    update: (id: string, patch: ReminderPatch) => Promise<Result<ReminderRecord>>
+    remove: (id: string) => Promise<Result<{ deleted: boolean }>>
+    test: () => Promise<Result<{ ntfy: string; native: string }>>
   }
   window: {
     setTheme: (theme: ResolvedTheme) => void

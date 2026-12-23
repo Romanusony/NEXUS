@@ -124,14 +124,19 @@ export class NtfyService {
     return { ok: true }
   }
 
-  private async publish(topic: string, title: string, body: string): Promise<void> {
+  async publish(
+    topic: string,
+    title: string,
+    body: string,
+    options?: { tags?: string; priority?: string }
+  ): Promise<void> {
     const config = this.settings.get()
     const url = new URL(config.ntfyServer)
     if (url.protocol !== 'http:' && url.protocol !== 'https:') {
       throw new Error('adresse NTFY invalide')
     }
     const prefix = url.pathname.replace(/\/+$/, '')
-    url.pathname = `${prefix}/${topic}`
+    url.pathname = options ? `${prefix}/` : `${prefix}/${topic}`
     url.search = ''
     url.hash = ''
     url.username = ''
@@ -139,19 +144,34 @@ export class NtfyService {
 
     const response = await fetch(url, {
       method: 'POST',
-      headers: {
-        Title: header(title, 'Alerte NEXUS'),
-        Priority: 'high',
-        Tags: 'warning',
-        'Content-Type': 'text/plain; charset=utf-8'
-      },
-      body,
+      headers: options
+        ? { 'Content-Type': 'application/json' }
+        : {
+            Title: header(title, 'Rappel NEXUS'),
+            Priority: 'high',
+            Tags: 'warning',
+            'Content-Type': 'text/plain; charset=utf-8'
+          },
+      body: options
+        ? JSON.stringify({
+            topic,
+            title,
+            message: body,
+            tags: [options.tags ?? 'bell'],
+            priority: 3
+          })
+        : body,
       signal: AbortSignal.timeout(8000)
     })
 
     if (!response.ok) {
       const detail = await response.text().catch(() => '')
       throw new Error(`HTTP ${response.status}${detail ? ` — ${detail.slice(0, 120)}` : ''}`)
+    }
+    if (options) {
+      const ack = (await response.json()) as { topic?: string; id?: string; event?: string }
+      if (!ack.id || ack.event !== 'message' || ack.topic !== topic)
+        throw new Error('Envoi non confirmé par ntfy.')
     }
   }
 }

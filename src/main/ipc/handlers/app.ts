@@ -1,5 +1,5 @@
 import { IPC_CHANNELS } from '@shared/constants/channels'
-import type { AppInfo, DiagnosticsInfo } from '@shared/types/ipc'
+import type { AppInfo, DiagnosticsInfo, WledStatusInfo } from '@shared/types/ipc'
 import { z } from 'zod'
 import { isIP } from 'node:net'
 import { clipboard } from 'electron'
@@ -80,10 +80,57 @@ export function registerAppHandlers(
       return { ok: true }
     }
   )
-  handle<undefined, Awaited<ReturnType<typeof discoverWledDevices>>>(
+  handle<{ host: string }, WledStatusInfo>(
+    IPC_CHANNELS.WLED_GET_STATUS,
+    z.object({ host: privateWledHostSchema }).strict(),
+    async ({ host }) => {
+      try {
+        const [infoResponse, stateResponse] = await Promise.all([
+          fetch(`http://${host}/json/info`, { signal: AbortSignal.timeout(3500) }),
+          fetch(`http://${host}/json/state`, { signal: AbortSignal.timeout(3500) })
+        ])
+        if (!infoResponse.ok || !stateResponse.ok) {
+          throw new Error(`WLED a répondu HTTP ${infoResponse.status}/${stateResponse.status}.`)
+        }
+        const info = (await infoResponse.json()) as Record<string, unknown>
+        const state = (await stateResponse.json()) as Record<string, unknown>
+        const leds = info['leds'] && typeof info['leds'] === 'object'
+          ? (info['leds'] as Record<string, unknown>)['count']
+          : null
+        return {
+          online: true,
+          host,
+          name: typeof info['name'] === 'string' ? info['name'] : null,
+          version: typeof info['ver'] === 'string' ? info['ver'] : null,
+          on: typeof state['on'] === 'boolean' ? state['on'] : null,
+          brightness: typeof state['bri'] === 'number' ? state['bri'] : null,
+          ledCount: typeof leds === 'number' ? leds : null,
+          mac: typeof info['mac'] === 'string' ? info['mac'] : null,
+          presetCount: Array.isArray(info['presets'])
+            ? (info['presets'] as unknown[]).length
+            : null,
+          error: null
+        }
+      } catch (cause) {
+        return {
+          online: false,
+          host,
+          name: null,
+          version: null,
+          on: null,
+          brightness: null,
+          ledCount: null,
+          mac: null,
+          presetCount: null,
+          error: cause instanceof Error ? cause.message : String(cause)
+        }
+      }
+    }
+  )
+  handle<boolean, Awaited<ReturnType<typeof discoverWledDevices>>>(
     IPC_CHANNELS.WLED_DISCOVER,
-    null,
-    () => discoverWledDevices()
+    z.boolean(),
+    (mdnsOnly) => discoverWledDevices(mdnsOnly)
   )
   handle<undefined, Awaited<ReturnType<typeof scanWifiNetworks>>>(
     IPC_CHANNELS.WIFI_SCAN,

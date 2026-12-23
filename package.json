@@ -1,7 +1,7 @@
 {
   "name": "nexus",
   "productName": "NEXUS",
-  "version": "1.5.4",
+  "version": "1.5.5",
   "description": "NEXUS - Personal Electronics Control Center",
   "main": "./out/main/index.js",
   "author": "NEXUS",
@@ -13,7 +13,8 @@
     "typecheck:node": "tsc --noEmit -p tsconfig.node.json --composite false",
     "typecheck:web": "tsc --noEmit -p tsconfig.web.json --composite false",
     "typecheck": "npm run typecheck:node && npm run typecheck:web",
-    "start": "electron-vite preview",
+    "start": "electron-vite preview --skipBuild",
+    "build:local": "npm run build && electron-builder --win --dir --publish never -c.directories.output=release/local",
     "dev": "electron-vite dev",
     "build": "npm run typecheck && electron-vite build",
     "mqtt:simulate": "node scripts/mqtt-simulator.mjs",

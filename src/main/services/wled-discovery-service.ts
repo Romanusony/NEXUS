@@ -106,7 +106,8 @@ async function scanLocalSubnets(): Promise<WledDiscoveryResult[]> {
 }
 
 /** Uses WLED's mDNS announcement, then checks local private subnets as a fallback. */
-export async function discoverWledDevices(): Promise<WledDiscoveryResult[]> {
+export async function discoverWledDevices(mdnsOnly = false): Promise<WledDiscoveryResult[]> {
+  if (mdnsOnly) return discoverMdnsDevices()
   const [mdnsDevices, subnetDevices] = await Promise.all([
     discoverMdnsDevices(),
     scanLocalSubnets()

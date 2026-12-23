@@ -7,7 +7,8 @@ const api: NexusApi = {
     setState: (input) => ipcRenderer.invoke(IPC_CHANNELS.WLED_SET_STATE, input),
     getPresets: (input) => ipcRenderer.invoke(IPC_CHANNELS.WLED_GET_PRESETS, input),
     applyPreset: (input) => ipcRenderer.invoke(IPC_CHANNELS.WLED_APPLY_PRESET, input),
-    discover: () => ipcRenderer.invoke(IPC_CHANNELS.WLED_DISCOVER)
+    discover: (mdnsOnly = false) => ipcRenderer.invoke(IPC_CHANNELS.WLED_DISCOVER, mdnsOnly),
+    getStatus: (input) => ipcRenderer.invoke(IPC_CHANNELS.WLED_GET_STATUS, input)
   },
   widgets: {
     list: () => ipcRenderer.invoke(IPC_CHANNELS.FLOATING_WIDGETS_LIST),
@@ -154,6 +155,13 @@ const api: NexusApi = {
     update: (id, patch) => ipcRenderer.invoke(IPC_CHANNELS.DEVICES_UPDATE, { id, patch }),
     remove: (id) => ipcRenderer.invoke(IPC_CHANNELS.DEVICES_DELETE, { id }),
     serialPorts: () => ipcRenderer.invoke(IPC_CHANNELS.DEVICES_SERIAL_PORTS)
+  },
+  reminders: {
+    list: () => ipcRenderer.invoke(IPC_CHANNELS.REMINDERS_LIST),
+    create: (input) => ipcRenderer.invoke(IPC_CHANNELS.REMINDERS_CREATE, input),
+    update: (id, patch) => ipcRenderer.invoke(IPC_CHANNELS.REMINDERS_UPDATE, { id, patch }),
+    remove: (id) => ipcRenderer.invoke(IPC_CHANNELS.REMINDERS_DELETE, { id }),
+    test: () => ipcRenderer.invoke(IPC_CHANNELS.REMINDERS_TEST)
   },
   window: {
     setTheme: (theme) => ipcRenderer.send(IPC_CHANNELS.WINDOW_SET_THEME, theme)

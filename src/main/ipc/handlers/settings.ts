@@ -5,11 +5,21 @@ import { handle } from '../handle'
 import type { SettingsService } from '../../services/settings-service'
 import type { NtfyService } from '../../services/ntfy-service'
 
-export function registerSettingsHandlers(settings: SettingsService, ntfy: NtfyService): void {
+import type { ReminderService } from '../../services/reminder-service'
+
+export function registerSettingsHandlers(
+  settings: SettingsService,
+  ntfy: NtfyService,
+  reminders: ReminderService
+): void {
   handle<undefined, Settings>(IPC_CHANNELS.SETTINGS_GET, null, () => settings.get())
 
   handle<SettingsPatch, Settings>(IPC_CHANNELS.SETTINGS_UPDATE, settingsPatchSchema, (patch) => {
     const next = settings.update(patch)
+    if (Object.keys(patch).some((key) => key.startsWith('scheduledNotification'))) {
+      reminders.syncLegacySchedule()
+      void reminders.tick()
+    }
 
     if (app.isPackaged && patch.startAtLogin !== undefined) {
       app.setLoginItemSettings({ openAtLogin: next.startAtLogin })

@@ -41,9 +41,12 @@ export function DeviceList({
               <Badge tone={DEVICE_STATUS_TONES[device.status]}>
                 {t(DEVICE_STATUS_KEYS[device.status])}
               </Badge>
+              <Badge tone="neutral">{device.transport === 'mqtt' ? 'MQTT' : 'Série'}</Badge>
             </div>
             <p className="mt-0.5 truncate font-mono text-[11px] text-muted">
               {device.mqttClientId}
+              {device.mac ? ` · ${device.mac}` : ''}
+              {device.firmware ? ` · FW ${device.firmware}` : ''}
             </p>
             <div className="mt-2 flex flex-wrap gap-1.5">
               {metrics.length > 0 ? metrics.map((metric) => (

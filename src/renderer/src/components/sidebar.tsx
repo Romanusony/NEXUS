@@ -14,6 +14,7 @@ import logoUrl from '@assets/branding/app-icon/nexus-icone.svg'
 import type { DiagnosticsInfo } from '@shared/types/ipc'
 import { Badge } from './ui'
 import { useSettingsStore } from '../store/settings-store'
+import { useAppInfo } from '../hooks/use-app-info'
 import { t } from '../i18n'
 
 const navigation: Array<{ to: string; key: string; icon: LucideIcon; end?: boolean }> = [
@@ -32,6 +33,7 @@ export function Sidebar({
   mqttStatus: DiagnosticsInfo['mqttStatus'] | undefined
 }): React.JSX.Element {
   const language = useSettingsStore((state) => state.settings?.language ?? 'fr')
+  const { info } = useAppInfo()
   const mqttLabel =
     mqttStatus === 'connected'
       ? t(language, 'sidebar.connected')
@@ -47,8 +49,8 @@ export function Sidebar({
     mqttStatus === 'connected' ? 'success' : mqttStatus === 'error' ? 'danger' : 'neutral'
 
   return (
-    <aside className="flex w-60 shrink-0 flex-col border-r border-border bg-surface">
-      <div className="flex items-center gap-3 px-4 py-5">
+    <aside className="flex w-52 shrink-0 flex-col border-r border-border bg-surface sm:w-60">
+      <div className="drag-region flex items-center gap-3 px-4 py-5">
         <img src={logoUrl} alt="NEXUS" className="size-9 rounded-lg" />
         <div className="min-w-0">
           <p className="text-sm font-semibold tracking-[0.14em]">NEXUS</p>
@@ -90,7 +92,7 @@ export function Sidebar({
       </div>
 
       <p className="px-4 pb-3 text-[10px] tracking-wide text-muted uppercase">
-        v1.5.1
+        v{info?.version ?? '1.5.4'}
       </p>
     </aside>
   )

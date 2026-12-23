@@ -122,7 +122,11 @@
   opacity: 0;
   transition: opacity 120ms ease;
 }
+.nexus-grid-editing .react-grid-item > .react-resizable-handle {
+  opacity: 0.45;
+}
 .react-grid-item:hover > .react-resizable-handle,
+.nexus-grid-editing .react-grid-item:hover > .react-resizable-handle,
 .react-grid-item > .react-resizable-handle:focus-visible {
   opacity: 1;
 }

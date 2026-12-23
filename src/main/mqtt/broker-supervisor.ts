@@ -106,6 +106,7 @@ export class BrokerSupervisor {
 
     const port = Number(url.port || 1883)
     const credentialKey = [
+      credentials.brokerUrl,
       credentials.username,
       credentials.password,
       deviceAccount?.username ?? '',

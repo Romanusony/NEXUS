@@ -32,6 +32,8 @@ import type { FloatingWidgetService } from '../services/floating-widget-service'
 import type { FloatingWidgetWindows } from '../windows/floating-widget-windows'
 import type { MainWindowController } from '../windows/main-window'
 import type { UpdateService } from '../services/update-service'
+import type { ReminderService } from '../services/reminder-service'
+import { registerReminderHandlers } from './handlers/reminders'
 
 export function registerIpcHandlers(
   settings: SettingsService,
@@ -54,12 +56,13 @@ export function registerIpcHandlers(
   floatingWidgets: FloatingWidgetService,
   floatingWidgetWindows: FloatingWidgetWindows,
   mainWindow: MainWindowController,
-  updates: UpdateService
+  updates: UpdateService,
+  reminders: ReminderService
 ): void {
   registerBackupHandlers(backup)
   registerFloatingWidgetHandlers(floatingWidgets, floatingWidgetWindows, mainWindow)
   registerAppHandlers(mqtt, broker, mainWindow, updates)
-  registerSettingsHandlers(settings, ntfy)
+  registerSettingsHandlers(settings, ntfy, reminders)
   registerProjectHandlers(projects)
   registerDeviceHandlers(devices, serial)
   registerWindowHandlers()
@@ -69,4 +72,5 @@ export function registerIpcHandlers(
   registerPhotoHandlers(photos)
   registerDashboardHandlers(dashboards, floatingWidgets, floatingWidgetWindows)
   registerAlertHandlers(alerts)
+  registerReminderHandlers(reminders)
 }

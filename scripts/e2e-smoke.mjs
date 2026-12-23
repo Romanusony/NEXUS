@@ -1,5 +1,8 @@
 #!/usr/bin/env node
 import assert from 'node:assert/strict'
+import { createServer } from 'node:net'
+import { randomUUID } from 'node:crypto'
+import { connectAsync } from 'mqtt'
 import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
@@ -10,7 +13,7 @@ const require = createRequire(import.meta.url)
 const appData = await mkdtemp(join(tmpdir(), 'nexus-e2e-appdata-'))
 const packaged = process.argv.includes('--packaged')
 const electronPath = packaged
-  ? resolve('release/phase12/win-unpacked/NEXUS.exe')
+  ? resolve('release/local/win-unpacked/NEXUS.exe')
   : require('electron')
 let application
 
@@ -26,6 +29,96 @@ try {
   page.on('pageerror', (error) => rendererErrors.push(error.message))
 
   await page.getByRole('heading', { name: 'Tableau de bord' }).waitFor({ timeout: 30_000 })
+  page.setDefaultTimeout(7000)
+  async function checkGrid() {
+    await page.waitForTimeout(300)
+    const result = await page.locator('[data-widget-id]').evaluateAll((nodes) => {
+      const boxes = nodes.map((n) => n.getBoundingClientRect())
+      return boxes.every(
+        (b, i) =>
+          b.width > 0 &&
+          b.height > 0 &&
+          b.right <= globalThis.innerWidth &&
+          boxes
+            .slice(0, i)
+            .every(
+              (a) =>
+                a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top
+            )
+      )
+    })
+    assert.ok(result, 'Grille superposée ou hors écran')
+  }
+  async function drag(x, y, dx, dy) {
+    await page.mouse.move(x, y)
+    await page.mouse.down()
+    await page.mouse.move(x + dx, y + dy, { steps: 10 })
+    await page.mouse.up()
+    await page.waitForTimeout(300)
+  }
+  const fixture = await page.evaluate(async () => {
+    const api = globalThis.window.nexus
+    const id = (await api.dashboards.list()).data[0].id
+    const deviceId = crypto.randomUUID()
+    const internal = { source: 'internal', internalKey: 'devices-total' }
+    const configs = {
+      metric: internal,
+      gauge: internal,
+      indicator: internal,
+      'telemetry-chart': { deviceId, metricKey: 'temperature' },
+      table: { deviceId },
+      image: { imageUrl: 'http://127.0.0.1:1/test.png' },
+      command: { deviceId, command: 'test' },
+      'device-status': {},
+      'stat-devices': {},
+      'stat-mqtt': {},
+      'wled-control': { wledTargetId: 'test', wledTargetType: 'strip' }
+    }
+    return api.dashboards.update(id, {
+      layout: Object.entries(configs).map(([type, config], i) => ({
+        i: type,
+        type,
+        config,
+        x: 0,
+        y: i * 7,
+        w: 4,
+        h: 4
+      }))
+    })
+  })
+  assert.ok(fixture.ok, fixture.error?.message)
+  await page.reload()
+  await page.getByRole('button', { name: 'Modifier', exact: true }).click()
+  for (const { type } of fixture.data.layout) {
+    const item = page.locator(`[data-widget-id="${type}"]`)
+    await item.evaluate((n) => n.scrollIntoView({ block: 'center' }))
+    await page.waitForTimeout(200)
+    const before = await item.boundingBox()
+    const handle = await item.locator('.react-resizable-handle-se').boundingBox()
+    await drag(handle.x + handle.width / 2, handle.y + handle.height / 2, 95, 55)
+    const after = await item.boundingBox()
+    assert.ok(
+      after.width > before.width && after.height > before.height,
+      type + ' resize ' + JSON.stringify({ before, after })
+    )
+  }
+  const last = page.locator('[data-widget-id="wled-control"]')
+  const box = await last.boundingBox()
+  await drag(box.x + 34, box.y + 55, 190, 0)
+  assert.ok((await last.boundingBox()).x > box.x, 'déplacement')
+  await last.getByRole('button', { name: /Dupliquer/ }).click()
+  await checkGrid()
+  await page.getByRole('button', { name: 'Enregistrer', exact: true }).click()
+  await page.getByRole('button', { name: 'Modifier', exact: true }).waitFor()
+  await page.reload()
+  await page.locator('[data-widget-id="metric"]').waitFor()
+  const restored = await page.evaluate(
+    async () => (await globalThis.window.nexus.dashboards.list()).data[0].layout
+  )
+  assert.equal(restored.length, 12)
+  assert.ok(restored.every((item) => item.w > 4 && item.h > 4))
+  assert.ok(restored.find((i) => i.type === 'wled-control').x > 0)
+  console.log('11 types redimensionnés, déplacement, duplication et restauration validés')
   const load = await page.evaluate(() =>
     globalThis.window.nexus.dashboards.create({
       name: 'Test de charge — 100 widgets',
@@ -50,7 +143,89 @@ try {
   const renderedWidgets = await page.locator('[data-widget-id^="e2e-"]').count()
   const renderDurationMs = Date.now() - renderStartedAt
   assert.equal(renderedWidgets, 100, 'les cent widgets doivent être présents dans la grille')
+  for (const size of [
+    [980, 640],
+    [1280, 820],
+    [1600, 900]
+  ]) {
+    await application.evaluate(
+      ({ BrowserWindow }, size) => BrowserWindow.getAllWindows()[0].setSize(...size),
+      size
+    )
+    await checkGrid()
+    assert.equal(await page.locator('aside').evaluate((n) => n.getBoundingClientRect().top), 0)
+  }
+  const windows = await page.evaluate(async (id) => {
+    const widgets = globalThis.window.nexus.widgets
+    for (let n = 0; n < 3; n++) {
+      const result = await widgets.open(id, 'e2e-' + n)
+      if (!result.ok) throw new Error(result.error.message)
+    }
+    return (await widgets.list()).data
+  }, load.data.id)
+  assert.equal(windows.length, 3)
+  for (const [i, a] of windows.entries()) {
+    for (const b of windows.slice(0, i)) {
+      assert.ok(
+        a.x + a.width <= b.x ||
+          b.x + b.width <= a.x ||
+          a.y + a.height <= b.y ||
+          b.y + b.height <= a.y,
+        'fenêtres flottantes superposées'
+      )
+    }
+  }
+  for (const widget of windows) {
+    await page.evaluate((id) => globalThis.window.nexus.widgets.close(id), widget.id)
+  }
+  console.log('Placement de trois fenêtres flottantes validé')
+  const socket = createServer()
+  await new Promise((resolve) => socket.listen(0, '127.0.0.1', resolve))
+  const { port } = socket.address()
+  await new Promise((resolve) => socket.close(resolve))
+  const brokerUrl = 'mqtt://127.0.0.1:' + port
+  const configured = await page.evaluate((opts) => globalThis.window.nexus.mqtt.configure(opts), {
+    brokerUrl,
+    username: 'nexus-check',
+    password: randomUUID()
+  })
+  assert.ok(configured.ok, configured.error?.message)
+  await page.waitForFunction(
+    async () => (await globalThis.window.nexus.mqtt.getStatus()).data.status === 'connected'
+  )
+  const access = await page.evaluate(() => globalThis.window.nexus.mqtt.getDeviceAccess())
+  assert.ok(access.ok, access.error?.message)
+  const clientId = 'check-' + process.pid
+  const client = await connectAsync(brokerUrl, {
+    username: access.data.username,
+    password: access.data.password,
+    clientId,
+    reconnectPeriod: 0,
+    connectTimeout: 5000
+  })
+  try {
+    await page.getByRole('link', { name: 'Appareils' }).click()
+    await page.locator('h1').waitFor()
+    await client.publishAsync(
+      'nexus/v1/' + clientId + '/telemetry',
+      JSON.stringify({ schema: 1, values: { temperature: 22.5 } }),
+      { qos: 1 }
+    )
+    const mqtt = page.locator('section[aria-label="Appareils MQTT"]')
+    await mqtt.getByText(clientId, { exact: false }).first().waitFor()
+    await mqtt.getByText('En ligne', { exact: true }).waitFor()
+    assert.ok(
+      !(await page.locator('section[aria-label="Appareils WLED"]').innerText()).includes(clientId)
+    )
+  } finally {
+    await client.endAsync(true)
+  }
   await page.getByRole('link', { name: 'Paramètres' }).click()
+  await page.getByText(brokerUrl, { exact: true }).waitFor()
+  await page.getByText('nexus-check', { exact: true }).waitFor()
+  console.log('Mosquitto, télémétrie, classement MQTT et paramètres du broker validés')
+  await page.getByText('Broker MQTT actif', { exact: true }).waitFor()
+  await page.getByText('Rappels programmés', { exact: true }).waitFor()
   await page.getByRole('heading', { name: 'Paramètres' }).waitFor()
   await page.getByRole('link', { name: 'Diagnostics' }).click()
   await page.getByRole('heading', { name: 'Diagnostics' }).waitFor()

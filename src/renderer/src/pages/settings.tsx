@@ -8,6 +8,8 @@ import { useAppInfo } from '../hooks/use-app-info'
 import { useSettingsStore } from '../store/settings-store'
 import { errorMessage, unwrap } from '../lib/api'
 import type { MqttDeviceAccess } from '@shared/types/ipc'
+import { MqttBrokerInfo } from '../components/mqtt-broker-info'
+import { RemindersSection } from '../components/reminders-section'
 
 const accents: Array<{ value: Accent; label: string; color: string }> = [
   { value: 'cyan', label: 'Cyan', color: '#22D3EE' },
@@ -375,6 +377,8 @@ export function SettingsPage(): React.JSX.Element {
         </Card>
       </div>
 
+      <MqttBrokerInfo />
+
       <Card>
         <CardHeader
           title={t(settings!.language,'settings.mqtt.title')}
@@ -601,6 +605,8 @@ export function SettingsPage(): React.JSX.Element {
           </div>
         </div>
       </Card>
+
+      <RemindersSection />
 
       <div className="grid gap-4 lg:grid-cols-2">
         

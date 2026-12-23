@@ -188,7 +188,7 @@ export function createWidgetLayoutItemSchema(type: DashboardWidgetType) {
     .object({
       i: z.string().min(1).max(80),
       x: z.number().int().min(0).max(100),
-      y: z.number().int().min(0).max(1000),
+      y: z.number().int().min(0).max(10000),
       w: z.number().int().min(1).max(12),
       h: z.number().int().min(1).max(40),
       minW: z.number().int().min(1).max(12).optional(),
@@ -210,7 +210,7 @@ export const dashboardLayoutItemSchema = z
   .object({
     i: z.string().min(1).max(80),
     x: z.number().int().min(0).max(100),
-    y: z.number().int().min(0).max(1000),
+    y: z.number().int().min(0).max(10000),
     w: z.number().int().min(1).max(12),
     h: z.number().int().min(1).max(40),
     minW: z.number().int().min(1).max(12).optional(),

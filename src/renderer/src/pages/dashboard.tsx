@@ -34,6 +34,11 @@ import type {
 import { formatDate } from '../lib/format'
 import { useI18n } from '../hooks/use-i18n'
 import { dashboardWidgetSizeLimits } from '@shared/constants/widget-sizing'
+import {
+  DASHBOARD_COLS,
+  nextWidgetPosition,
+  resolveLayoutCollisions
+} from '@shared/lib/dashboard-layout'
 
 /**
  * Placement libre : les widgets restent exactement la ou ils sont deposes.
@@ -46,9 +51,7 @@ function nextId(): string {
   return `w-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`
 }
 
-function nextRow(layout: DashboardLayoutItem[]): number {
-  return layout.reduce((max, item) => Math.max(max, item.y + item.h), 0)
-}
+const RESIZE_HANDLES = ['se', 'e', 's', 'sw', 'w', 'nw', 'n', 'ne'] as const
 
 function mergeLayout(rgl: Layout, current: DashboardLayoutItem[]): DashboardLayoutItem[] {
   const byId = new Map(current.map((item) => [item.i, item]))
@@ -92,7 +95,7 @@ interface EditorState {
 export function DashboardPage(): React.JSX.Element {
   const { t } = useI18n()
   const navigate = useNavigate()
-  const { width, containerRef, mounted } = useContainerWidth()
+
   const { data: diagnostics } = useDiagnostics(5000)
   const [today] = useState(() => formatDate(Date.now()))
 
@@ -202,7 +205,7 @@ export function DashboardPage(): React.JSX.Element {
   const mutateLayout = useCallback(
     (updater: (base: DashboardLayoutItem[]) => DashboardLayoutItem[]) => {
       if (!selected) return
-      setDraftLayout((current) => updater(current ?? selected.layout))
+      setDraftLayout((current) => resolveLayoutCollisions(updater(current ?? selected.layout)))
     },
     [selected]
   )
@@ -214,6 +217,24 @@ export function DashboardPage(): React.JSX.Element {
         const base = current ?? selected.layout
         const merged = mergeLayout(next, base)
         return merged === base ? current : merged
+      })
+    },
+    [editing, selected]
+  )
+
+  /** Garantit un placement sans chevauchement après chaque déplacement/redimensionnement. */
+  const onInteractionStop = useCallback(
+    (next: Layout, _oldItem: unknown, newItem: unknown) => {
+      if (!editing || !selected) return
+      const priorityId =
+        newItem && typeof newItem === 'object' && 'i' in newItem
+          ? String((newItem as { i: string }).i)
+          : undefined
+      setDraftLayout((current) => {
+        const base = current ?? selected.layout
+        const merged = mergeLayout(next, base)
+        const safe = resolveLayoutCollisions(merged, DASHBOARD_COLS, priorityId)
+        return safe === base ? current : safe
       })
     },
     [editing, selected]
@@ -282,43 +303,63 @@ export function DashboardPage(): React.JSX.Element {
   }
 
   const duplicateWidget = (item: DashboardLayoutItem): void => {
-    mutateLayout((base) => [
-      ...base,
-      {
-        ...item,
-        i: nextId(),
-        y: nextRow(base),
-        config: {
-          ...item.config,
-          ...(item.config.metrics ? { metrics: [...item.config.metrics] } : {})
+    mutateLayout((base) => {
+      const position = nextWidgetPosition(base, item.w, item.h, DASHBOARD_COLS, item.x)
+      return [
+        ...base,
+        {
+          ...item,
+          i: nextId(),
+          x: position.x,
+          y: position.y,
+          config: {
+            ...item.config,
+            ...(item.config.metrics ? { metrics: [...item.config.metrics] } : {})
+          }
         }
-      }
-    ])
+      ]
+    })
   }
 
   const handleEditorSubmit = (type: DashboardWidgetType, config: DashboardWidgetConfig): void => {
     if (!selected) return
+    if (!editing && editor?.itemId) {
+      void updateDashboard(selected.id, {
+        layout: selected.layout.map((item) =>
+          item.i === editor.itemId
+            ? { ...item, ...dashboardWidgetSizeLimits(type), type, config }
+            : item
+        )
+      }).catch(() => setNotice(t('dashboard.saveError')))
+      setEditor(null)
+      return
+    }
     if (editor?.mode === 'edit' && editor.itemId) {
       const itemId = editor.itemId
       mutateLayout((base) =>
-        base.map((item) => (item.i === itemId ? { ...item, type, config } : item))
+        base.map((item) =>
+          item.i === itemId ? { ...item, ...dashboardWidgetSizeLimits(type), type, config } : item
+        )
       )
     } else {
       const size = WIDGET_REGISTRY[type].size
       const sizeLimits = dashboardWidgetSizeLimits(type)
-      mutateLayout((base) => [
-        ...base,
-        {
-          i: nextId(),
-          x: 0,
-          y: nextRow(base),
-          w: size.w,
-          h: size.h,
-          ...sizeLimits,
-          type,
-          config
-        }
-      ])
+      mutateLayout((base) => {
+        const position = nextWidgetPosition(base, size.w, size.h, DASHBOARD_COLS)
+        return [
+          ...base,
+          {
+            i: nextId(),
+            x: position.x,
+            y: position.y,
+            w: size.w,
+            h: size.h,
+            ...sizeLimits,
+            type,
+            config
+          }
+        ]
+      })
     }
     setEditor(null)
   }
@@ -385,7 +426,15 @@ export function DashboardPage(): React.JSX.Element {
     const definition = WIDGET_REGISTRY[item.type]
     if (!definition) return <MissingWidget />
     const Component = definition.Component
-    return <Component config={item.config} devices={devices} diagnostics={diagnostics} wledStrips={settings?.wledStrips} wledGroups={settings?.wledGroups} />
+    return (
+      <Component
+        config={item.config}
+        devices={devices}
+        diagnostics={diagnostics}
+        wledStrips={settings?.wledStrips}
+        wledGroups={settings?.wledGroups}
+      />
+    )
   }
 
   if (!dashboardsReady) {
@@ -591,10 +640,7 @@ export function DashboardPage(): React.JSX.Element {
           <EmptyState
             icon={LayoutDashboard}
             title={t('dashboard.emptyBoard')}
-            description={
-              editing
-                ? t('dashboard.emptyBoardEdit') : t('dashboard.emptyBoardView')
-            }
+            description={editing ? t('dashboard.emptyBoardEdit') : t('dashboard.emptyBoardView')}
             action={
               editing ? (
                 <Button variant="primary" onClick={openAdd}>
@@ -611,8 +657,8 @@ export function DashboardPage(): React.JSX.Element {
           />
         </Card>
       ) : (
-        <div ref={containerRef} className="nexus-dashboard-grid">
-          {mounted ? (
+        <MeasuredGrid>
+          {(width) => (
             <GridLayout
               width={width}
               layout={activeLayout.map((item) => {
@@ -629,11 +675,14 @@ export function DashboardPage(): React.JSX.Element {
                   maxH: Math.max(item.maxH ?? limits.maxH, item.h)
                 }
               })}
-              gridConfig={{ cols: 12, rowHeight: 42, margin: [12, 12] }}
-              dragConfig={{ enabled: editing }}
-              resizeConfig={{ enabled: editing }}
+              gridConfig={{ cols: DASHBOARD_COLS, rowHeight: 42, margin: [12, 12] }}
+              dragConfig={{ enabled: editing, cancel: 'button, input, select, textarea, a' }}
+              resizeConfig={{ enabled: editing, handles: [...RESIZE_HANDLES] }}
               compactor={FREE_COMPACTOR}
+              className={editing ? 'nexus-grid-editing' : undefined}
               onLayoutChange={onLayoutChange}
+              onDragStop={onInteractionStop}
+              onResizeStop={onInteractionStop}
             >
               {activeLayout.map((item) => (
                 <div
@@ -651,9 +700,7 @@ export function DashboardPage(): React.JSX.Element {
                         onClick={() => {
                           if (!selected) return
                           void window.nexus.widgets.open(selected.id, item.i).then((result) => {
-                            setNotice(
-                              result.ok ? t('dashboard.widgetAdded') : result.error.message
-                            )
+                            setNotice(result.ok ? t('dashboard.widgetAdded') : result.error.message)
                           })
                         }}
                         className="rounded-md border border-border bg-surface/90 p-1 text-muted hover:text-accent"
@@ -686,14 +733,16 @@ export function DashboardPage(): React.JSX.Element {
                       </button>
                     </div>
                   ) : null}
-                  <div className={`h-full ${editing ? 'rounded-xl ring-1 ring-accent/30' : ''}`}>
+                  <div
+                    className={`h-full overflow-auto ${editing ? 'rounded-xl ring-1 ring-accent/30' : ''}`}
+                  >
                     {renderWidget(item)}
                   </div>
                 </div>
               ))}
             </GridLayout>
-          ) : null}
-        </div>
+          )}
+        </MeasuredGrid>
       )}
 
       {editor ? (
@@ -712,12 +761,23 @@ export function DashboardPage(): React.JSX.Element {
       <ConfirmDialog
         open={deleteConfirm}
         title={t('dashboard.deleteConfirm')}
-        description={selected ? t('dashboard.deleteConfirmDesc').replace('{name}', selected.name) : ''}
+        description={
+          selected ? t('dashboard.deleteConfirmDesc').replace('{name}', selected.name) : ''
+        }
         onClose={() => setDeleteConfirm(false)}
         onConfirm={async () => {
           await handleDelete()
         }}
       />
+    </div>
+  )
+}
+
+function MeasuredGrid({ children }: { children: (width: number) => React.JSX.Element }) {
+  const { width, containerRef, mounted } = useContainerWidth({ measureBeforeMount: true })
+  return (
+    <div ref={containerRef} className="nexus-dashboard-grid">
+      {mounted && width > 0 ? children(width) : null}
     </div>
   )
 }

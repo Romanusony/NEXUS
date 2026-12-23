@@ -4,6 +4,7 @@ import type { ProjectRepository } from '../repositories/project-repository'
 import type { DashboardRecord } from '@shared/types/dashboard'
 import type { DashboardCreateInput, DashboardUpdateInput } from '@shared/schemas/dashboard'
 import { dashboardLayoutSchema } from '@shared/schemas/dashboard'
+import { resolveLayoutCollisions } from '@shared/lib/dashboard-layout'
 
 const DEFAULT_LAYOUT = [
   { i: 'w-devices', x: 0, y: 0, w: 3, h: 3, minW: 2, minH: 2, type: 'stat-devices', config: { title: 'Appareils' } },
@@ -25,13 +26,13 @@ export class DashboardService {
 
   list(): DashboardRecord[] {
     this.ensureDefault()
-    return this.dashboards.list()
+    return this.dashboards.list().map((record) => this.repair(record))
   }
 
   get(id: string): DashboardRecord {
     const dashboard = this.dashboards.get(id)
     if (!dashboard) throw new AppError('NOT_FOUND', 'Tableau de bord introuvable.')
-    return dashboard
+    return this.repair(dashboard)
   }
 
   create(input: DashboardCreateInput): DashboardRecord {
@@ -43,7 +44,7 @@ export class DashboardService {
       name: input.name,
       projectId: input.projectId,
       isDefault: input.isDefault || isFirst,
-      layout: input.layout
+      layout: resolveLayoutCollisions(input.layout)
     })
   }
 
@@ -53,9 +54,34 @@ export class DashboardService {
     if (patch.projectId !== undefined && patch.projectId !== null && !this.projects.get(patch.projectId)) {
       throw new AppError('NOT_FOUND', 'Le projet sélectionné est introuvable.')
     }
-    const updated = this.dashboards.update(id, patch)
+    const nextPatch =
+      patch.layout !== undefined
+        ? { ...patch, layout: resolveLayoutCollisions(patch.layout) }
+        : patch
+    const updated = this.dashboards.update(id, nextPatch)
     if (!updated) throw new AppError('NOT_FOUND', 'Tableau de bord introuvable.')
     return updated
+  }
+
+  /** Répare les anciennes grilles qui pouvaient contenir des widgets superposés. */
+  private repair(record: DashboardRecord): DashboardRecord {
+    const layout = resolveLayoutCollisions(record.layout)
+    if (
+      layout.length === record.layout.length &&
+      layout.every((item, index) => {
+        const previous = record.layout[index]
+        return (
+          previous !== undefined &&
+          item.x === previous.x &&
+          item.y === previous.y &&
+          item.w === previous.w &&
+          item.h === previous.h
+        )
+      })
+    ) {
+      return record
+    }
+    return this.dashboards.update(record.id, { layout }) ?? record
   }
 
   delete(id: string): { deleted: boolean } {

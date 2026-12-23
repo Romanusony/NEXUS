@@ -1,5 +1,6 @@
 ﻿import { Lightbulb, Plus, RefreshCw, Search, Star, Trash2, Users } from 'lucide-react'
 import { useEffect, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { PageHeader } from '../components/page-header'
 import { Button, Card, CardHeader } from '../components/ui'
 import { useSettingsStore } from '../store/settings-store'
@@ -14,14 +15,16 @@ interface FoundWled { host: string; name: string; version: string | null }
 
 export function WledPage(): React.JSX.Element {
   const { t } = useI18n()
+  const [searchParams] = useSearchParams()
+  const highlightedStripId = searchParams.get('strip')
   const settings = useSettingsStore((s) => s.settings)
   const updateSettings = useSettingsStore((s) => s.update)
   const projects = useProjectStore((s) => s.projects)
   const loadProjects = useProjectStore((s) => s.load)
   const projectsReady = useProjectStore((s) => s.ready)
-  const [adding, setAdding] = useState(false)
-  const [newName, setNewName] = useState('')
-  const [newHost, setNewHost] = useState('')
+  const [adding, setAdding] = useState(searchParams.has('host'))
+  const [newName, setNewName] = useState(searchParams.get('name') ?? '')
+  const [newHost, setNewHost] = useState(searchParams.get('host') ?? '')
   const [newGroup, setNewGroup] = useState('')
   const [newProject, setNewProject] = useState('')
   const [groupDraft, setGroupDraft] = useState('')
@@ -235,7 +238,7 @@ export function WledPage(): React.JSX.Element {
         <CardHeader title={t('wled.myStrips')} description={t('wled.stripsCount').replace('{n}', String(strips.length))} />
         {strips.length === 0 ? <div className="p-6 text-center"><Lightbulb size={24} className="mx-auto mb-2 text-accent" /><p className="text-sm text-muted">{t('wled.noStrips')}</p></div> : (
           <div className="grid gap-3 p-4 xl:grid-cols-2">
-            {strips.map((strip) => <WledStripCard key={strip.id} strip={strip} groups={groups} projects={projects} onRename={renameStrip} onAssign={assignGroup} onAssignProject={assignProject} onDelete={deleteStrip} onCommand={(command) => void sendTo([strip], command)} onSaveFavorites={saveFavorites} onSavePresets={savePresets} />)}
+            {strips.map((strip) => <WledStripCard key={strip.id} strip={strip} highlighted={strip.id === highlightedStripId} groups={groups} projects={projects} onRename={renameStrip} onAssign={assignGroup} onAssignProject={assignProject} onDelete={deleteStrip} onCommand={(command) => void sendTo([strip], command)} onSaveFavorites={saveFavorites} onSavePresets={savePresets} />)}
           </div>
         )}
       </Card>
@@ -244,9 +247,10 @@ export function WledPage(): React.JSX.Element {
 }
 
 function WledStripCard({
-  strip, groups, projects, onRename, onAssign, onAssignProject, onDelete, onCommand, onSaveFavorites, onSavePresets
+  strip, highlighted = false, groups, projects, onRename, onAssign, onAssignProject, onDelete, onCommand, onSaveFavorites, onSavePresets
 }: {
   strip: WledStrip
+  highlighted?: boolean
   groups: WledGroup[]
   projects: Array<{ id: string; name: string }>
   onRename: (id: string, name: string) => Promise<void>
@@ -286,7 +290,7 @@ function WledStripCard({
   const favoritePresets = presets.filter((preset) => strip.favorites.includes(preset.id))
   const otherPresets = presets.filter((preset) => !strip.favorites.includes(preset.id))
 
-  return <section className="space-y-3 rounded-lg border border-border bg-raised/20 p-4">
+  return <section data-strip-id={strip.id} className={`space-y-3 rounded-lg border bg-raised/20 p-4 ${highlighted ? 'border-accent ring-2 ring-accent/40' : 'border-border'}`}>
     <div className="flex flex-wrap items-center gap-2">
       <input aria-label={t('wled.stripName') + ' ' + strip.name} defaultValue={strip.name} key={strip.id + strip.name} onBlur={(event) => { if (event.target.value !== strip.name) void onRename(strip.id, event.target.value) }} className="min-w-[150px] flex-1 rounded border border-border bg-raised px-2 py-1.5 font-medium text-text" />
       <span className="text-xs text-muted">{strip.host}</span>

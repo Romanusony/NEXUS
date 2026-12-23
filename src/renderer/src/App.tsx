@@ -4,7 +4,6 @@ import { RotateCcw } from 'lucide-react'
 import logoUrl from '@assets/branding/app-icon/nexus-icone.svg'
 import { Sidebar } from './components/sidebar'
 import { UpdateNotification } from './components/update-notification'
-import { TitleBar } from './components/title-bar'
 import { Button } from './components/ui'
 import { useApplyTheme } from './hooks/use-apply-theme'
 import { useDiagnostics } from './hooks/use-diagnostics'
@@ -120,11 +119,10 @@ export default function App(): React.JSX.Element {
   return (
     <div className="flex h-full flex-col bg-bg">
       <UpdateNotification />
-      <TitleBar />
       <div className="flex min-h-0 flex-1">
         <Sidebar mqttStatus={diagnostics?.mqttStatus} />
         <main className="min-w-0 flex-1 overflow-y-auto">
-          <div className="mx-auto w-full max-w-none px-4 py-5 sm:px-6 sm:py-6">
+          <div className="mx-auto w-full max-w-none px-4 pb-6 pt-9 sm:px-6">
             <Suspense
               fallback={
                 <div role="status" className="py-8 text-sm text-muted">

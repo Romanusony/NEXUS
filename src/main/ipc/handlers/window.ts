@@ -24,7 +24,7 @@ export function registerWindowHandlers(): void {
       window.setTitleBarOverlay({
         color: parsed.data === 'dark' ? '#14171C' : '#F4F7FA',
         symbolColor: parsed.data === 'dark' ? '#F4F7FA' : '#0E1116',
-        height: 40
+        height: 32
       })
     } catch (error) {
       log.warn('Unable to update the title bar overlay', error)

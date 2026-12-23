@@ -265,5 +265,40 @@ export const migrations: Migration[] = [
         CREATE INDEX IF NOT EXISTS idx_floating_widgets_dashboard ON floating_widgets(dashboard_id);
       `)
     }
+  },
+  {
+    version: 11,
+    name: 'scheduled_reminders',
+    up: (db) => {
+      db.exec(`
+        CREATE TABLE IF NOT EXISTS reminders (
+          id           TEXT PRIMARY KEY,
+          title        TEXT NOT NULL,
+          message      TEXT NOT NULL,
+          due_at       INTEGER NOT NULL,
+          recurrence   TEXT NOT NULL DEFAULT 'none',
+          days_json    TEXT NOT NULL DEFAULT '[0,1,2,3,4,5,6]',
+          enabled      INTEGER NOT NULL DEFAULT 1,
+          legacy       INTEGER NOT NULL DEFAULT 0,
+          last_fired_at INTEGER,
+          created_at   INTEGER NOT NULL,
+          updated_at   INTEGER NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS idx_reminders_due ON reminders(due_at, enabled);
+
+        CREATE TABLE IF NOT EXISTS reminder_deliveries (
+          id            TEXT PRIMARY KEY,
+          reminder_id   TEXT NOT NULL REFERENCES reminders(id) ON DELETE CASCADE,
+          occurrence_at INTEGER NOT NULL,
+          channel       TEXT NOT NULL,
+          status        TEXT NOT NULL,
+          error         TEXT,
+          created_at    INTEGER NOT NULL,
+          UNIQUE(reminder_id, occurrence_at, channel)
+        );
+        CREATE INDEX IF NOT EXISTS idx_reminder_deliveries_occurrence
+          ON reminder_deliveries(reminder_id, occurrence_at);
+      `)
+    }
   }
 ]

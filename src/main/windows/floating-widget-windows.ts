@@ -33,8 +33,22 @@ export class FloatingWidgetWindows {
     }).workArea
     const width = Math.min(Math.max(widget.width, minWidth), FLOATING_WIDGET_SIZE_LIMITS.maxWidth, area.width)
     const height = Math.min(Math.max(widget.height, minHeight), FLOATING_WIDGET_SIZE_LIMITS.maxHeight, area.height)
-    const x = Math.max(area.x, Math.min(widget.x, area.x + area.width - width))
-    const y = Math.max(area.y, Math.min(widget.y, area.y + area.height - height))
+    let x = Math.max(area.x, Math.min(widget.x, area.x + area.width - width))
+    let y = Math.max(area.y, Math.min(widget.y, area.y + area.height - height))
+    const occupied = [...this.windows.values()].filter(w => !w.isDestroyed()).map(w => w.getBounds())
+    const free = (left: number, top: number) => !occupied.some(b =>
+      left < b.x+b.width && left+width > b.x && top < b.y+b.height && top+height > b.y)
+    if (!free(x,y)) {
+      const xs = [area.x, ...occupied.map(b => b.x+b.width+4)].sort((a,b)=>a-b)
+      const ys = [area.y, ...occupied.map(b => b.y+b.height+4)].sort((a,b)=>a-b)
+      const slot = ys.flatMap(top => xs.map(left => ({left,top}))).find(({left,top}) =>
+        left >= area.x && top >= area.y && left+width <= area.x+area.width &&
+        top+height <= area.y+area.height && free(left,top))
+      // Si l'écran est plein, laisser au moins les poignées de déplacement accessibles.
+      x = slot?.left ?? area.x + Math.min(area.width-width, 28*occupied.length)
+      y = slot?.top ?? area.y + Math.min(area.height-height, 28*occupied.length)
+    }
+    if (x !== widget.x || y !== widget.y) this.widgets.update({id,patch:{x,y}})
     const window = new BrowserWindow({
       x,
       y,
@@ -63,12 +77,13 @@ export class FloatingWidgetWindows {
       }
     })
     this.windows.set(id, window)
-    trustWebContents(window.webContents.id)
+    const contentsId = window.webContents.id
+    trustWebContents(contentsId)
     window.on('move', () => this.scheduleSave(id, window))
     window.on('resize', () => this.scheduleSave(id, window))
     window.on('close', () => this.saveBounds(id, window))
     window.on('closed', () => {
-      untrustWebContents(window.webContents.id)
+      untrustWebContents(contentsId)
       this.windows.delete(id)
     })
     window.once('ready-to-show', () => window.show())

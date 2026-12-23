@@ -34,6 +34,7 @@ import { registerIpcHandlers } from '../ipc'
 import { log } from '../core/logger'
 import { IPC_CHANNELS } from '@shared/constants/channels'
 import { UpdateService } from '../services/update-service'
+import { ReminderService } from '../services/reminder-service'
 
 export class NexusApplication {
   private database: NexusDatabase | null = null
@@ -49,7 +50,7 @@ export class NexusApplication {
   private floatingWidgetWindows: FloatingWidgetWindows | null = null
   private quickPanelWindow: QuickPanelWindow | null = null
   private maintenanceTimer: ReturnType<typeof setInterval> | null = null
-  private scheduleTimer: ReturnType<typeof setInterval> | null = null
+  private reminders: ReminderService | null = null
   private started = false
 
   async start(): Promise<void> {
@@ -76,7 +77,7 @@ export class NexusApplication {
     const backup = new BackupService(database)
     this.database = database
     this.settings = new SettingsService(database)
-    if (app.isPackaged) {
+    if (app.isPackaged && !process.env['NEXUS_E2E_USER_DATA']) {
       const startAtLogin = this.settings.get().startAtLogin
       app.setLoginItemSettings({ openAtLogin: startAtLogin })
       log.info('Windows startup preference applied', {
@@ -99,42 +100,6 @@ export class NexusApplication {
       }
     }
     this.maintenanceTimer = setInterval(maintain, 60 * 60 * 1000)
-    const checkScheduledNotification = (): void => {
-      const settings = this.settings?.get()
-      if (!settings?.scheduledNotificationEnabled) return
-      const now = new Date()
-      const dateKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
-      const timeKey = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`
-      if (
-        timeKey !== settings.scheduledNotificationTime ||
-        !settings.scheduledNotificationDays.includes(now.getDay()) ||
-        database.getSetting('schedule.last-fired') === dateKey
-      )
-        return
-      database.setSetting('schedule.last-fired', dateKey)
-      const id = randomUUID()
-      database.run(
-        `INSERT INTO notifications (id, source, severity, title, message, created_at)
-         VALUES (?, 'schedule', 'info', 'Rappel NEXUS', ?, ?)`,
-        id,
-        settings.scheduledNotificationMessage,
-        Date.now()
-      )
-      database.run(
-        `INSERT INTO rule_executions (id, kind, status, message, details_json, created_at)
-         VALUES (?, 'schedule', 'succeeded', ?, '{}', ?)`,
-        randomUUID(),
-        settings.scheduledNotificationMessage,
-        Date.now()
-      )
-      if (Notification.isSupported())
-        new Notification({
-          title: 'Rappel NEXUS',
-          body: settings.scheduledNotificationMessage
-        }).show()
-    }
-    checkScheduledNotification()
-    this.scheduleTimer = setInterval(checkScheduledNotification, 15_000)
     const dashboardsRepo = new DashboardRepository(database)
     const dashboards = new DashboardService(dashboardsRepo, projects)
     dashboards.ensureDefault()
@@ -146,6 +111,8 @@ export class NexusApplication {
     const alertsRepo = new AlertRepository(database)
     const alerts = new AlertService(alertsRepo, devices)
     const ntfy = new NtfyService(this.settings, devices)
+    const reminders = new ReminderService(database, this.settings, ntfy)
+    this.reminders = reminders
     const mqtt = new MqttManager(devices, telemetry)
     this.mqtt = mqtt
     const broker = new BrokerSupervisor()
@@ -293,7 +260,8 @@ export class NexusApplication {
       floatingWidgets,
       this.floatingWidgetWindows,
       this.mainWindow,
-      updates
+      updates,
+      reminders
     )
 
     serial.onDeviceUpdate((device) => this.mainWindow?.send('mqtt:device-update', device))
@@ -310,6 +278,7 @@ export class NexusApplication {
       log.error('Unable to restore MQTT connection settings', error)
     }
     this.mainWindow.create()
+    reminders.start()
 
     for (const widget of floatingWidgets.list()) this.floatingWidgetWindows?.open(widget.id)
 
@@ -335,8 +304,8 @@ export class NexusApplication {
 
     if (this.maintenanceTimer) clearInterval(this.maintenanceTimer)
     this.maintenanceTimer = null
-    if (this.scheduleTimer) clearInterval(this.scheduleTimer)
-    this.scheduleTimer = null
+    await this.reminders?.stop()
+    this.reminders = null
 
     this.mainWindow?.setQuitting(true)
     this.floatingWidgetWindows?.destroyAll()

@@ -31,7 +31,7 @@ export class MainWindowController {
       titleBarOverlay: {
         color: '#14171C',
         symbolColor: '#F4F7FA',
-        height: 40
+        height: 32
       },
       autoHideMenuBar: true,
       webPreferences: {

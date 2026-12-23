@@ -76,7 +76,13 @@ export const IPC_CHANNELS = {
   ALERTS_EVENTS_LIST: 'alerts:events:list',
   ALERTS_NOTIFICATIONS_LIST: 'alerts:notifications:list',
   ALERTS_EXECUTIONS_LIST: 'alerts:executions:list',
-  ALERTS_EVENT: 'alerts:event'
+  ALERTS_EVENT: 'alerts:event',
+  REMINDERS_LIST: 'reminders:list',
+  REMINDERS_CREATE: 'reminders:create',
+  REMINDERS_UPDATE: 'reminders:update',
+  REMINDERS_DELETE: 'reminders:delete',
+  REMINDERS_TEST: 'reminders:test',
+  WLED_GET_STATUS: 'wled:get-status'
 } as const
 
 export type IpcChannel = (typeof IPC_CHANNELS)[keyof typeof IPC_CHANNELS]
