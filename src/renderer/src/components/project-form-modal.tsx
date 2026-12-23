@@ -74,7 +74,7 @@ function ProjectFormContent({
   const create = useProjectStore((state) => state.create)
   const update = useProjectStore((state) => state.update)
   const [form, setForm] = useState<ProjectFormState>(() =>
-    initialState(project, initialTypeId ?? types[0]?.id ?? 'weather-station')
+    initialState(project, initialTypeId ?? '')
   )
   const [error, setError] = useState<string | null>(null)
   const { t } = useI18n()
@@ -86,6 +86,10 @@ function ProjectFormContent({
 
     if (form.name.trim().length === 0) {
       setError(t('project.nameRequired'))
+      return
+    }
+    if (!project && !form.typeId) {
+      setError('Choisissez un type de projet.')
       return
     }
 
@@ -168,6 +172,7 @@ function ProjectFormContent({
             disabled={Boolean(project)}
             onChange={(event) => setForm((state) => ({ ...state, typeId: event.target.value }))}
           >
+            {!project && <option value="">Choisir un type de projet</option>}
             {types.map((type) => (
               <option key={type.id} value={type.id}>
                 {type.name} — {type.category}

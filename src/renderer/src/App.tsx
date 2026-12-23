@@ -11,6 +11,8 @@ import { useDeviceStore } from './store/device-store'
 import { useSettingsStore } from './store/settings-store'
 import { useDashboardStore } from './store/dashboard-store'
 
+const GoveePage=lazy(()=>import('./pages/govee'))
+const UsbPage=lazy(()=>import('./pages/usb'))
 const DashboardPage = lazy(() =>
   import('./pages/dashboard').then((module) => ({ default: module.DashboardPage }))
 )
@@ -139,6 +141,8 @@ export default function App(): React.JSX.Element {
                 <Route path="/diagnostics" element={<DiagnosticsPage />} />
                 <Route path="/settings" element={<SettingsPage />} />
                 <Route path="/wled" element={<WledPage />} />
+                <Route path="/govee" element={<GoveePage />} />
+                <Route path="/usb" element={<UsbPage />} />
                 <Route path="/firmware" element={<FirmwareConfigPage />} />
                 <Route path="*" element={<Navigate to="/" replace />} />
               </Routes>

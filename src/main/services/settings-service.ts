@@ -51,6 +51,10 @@ export class SettingsService {
     return { ...DEFAULT_SETTINGS }
   }
 
+  reload(): void {
+    this.cache = this.load()
+  }
+
   get(): Settings {
     return this.cache
   }

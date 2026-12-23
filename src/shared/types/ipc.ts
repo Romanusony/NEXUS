@@ -196,7 +196,12 @@ export interface WledStatusInfo {
   error: string | null
 }
 
+import type {Link,LinkRequest} from '../schemas/links'
 export interface NexusApi {
+  links:{
+    request:(request:LinkRequest)=>Promise<Result<Link[]>>
+    listen:(callback:(links:Link[])=>void)=>()=>void
+  }
   wled: {
     setState: (input: { host: string; on?: boolean; brightness?: number; color?: string }) => Promise<Result<{ ok: boolean }>>
     getPresets: (input: { host: string }) => Promise<Result<{ presets: Array<{ id: number; name: string }> }>>

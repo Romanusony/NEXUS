@@ -26,12 +26,20 @@ if errorlevel 1 (
   exit /b 1
 )
 
+echo Preparation de l'executable NEXUS...
+call npx.cmd --no-install electron-builder --win --dir --publish never --config.directories.output=release/nexus-lancement
+if errorlevel 1 (
+  echo La preparation de l'executable a echoue.
+  pause
+  exit /b 1
+)
+
 echo.
 echo Lancement de NEXUS...
 echo Fermer la fenetre la masque dans la zone de notification.
 echo Pour quitter completement : clic droit sur l'icone NEXUS, puis "Quitter NEXUS".
 echo.
-call npm.cmd start
+call "%~dp0release\nexus-lancement\win-unpacked\NEXUS.exe"
 if errorlevel 1 (
   echo.
   echo NEXUS s'est arrete avec une erreur.

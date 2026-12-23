@@ -50,7 +50,9 @@ const wledGroupSchema = z.object({
   name: z.string().trim().min(1).max(60)
 })
 
+import {padProfile} from './links'
 const settingsObjectSchema = z.object({
+  padProfiles:z.array(padProfile).max(24).optional(),
   theme: themePreferenceSchema,
   accent: accentSchema,
   customAccent: z.string().regex(/^#[0-9A-Fa-f]{6}$/).nullable(),

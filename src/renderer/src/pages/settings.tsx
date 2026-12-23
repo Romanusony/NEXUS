@@ -6,6 +6,7 @@ import { PageHeader } from '../components/page-header'
 import { Badge, Button, Card, CardHeader, Segmented, Toggle } from '../components/ui'
 import { useAppInfo } from '../hooks/use-app-info'
 import { useSettingsStore } from '../store/settings-store'
+import { useDashboardStore } from '../store/dashboard-store'
 import { errorMessage, unwrap } from '../lib/api'
 import type { MqttDeviceAccess } from '@shared/types/ipc'
 import { MqttBrokerInfo } from '../components/mqtt-broker-info'
@@ -453,6 +454,7 @@ export function SettingsPage(): React.JSX.Element {
                   else if (result.data.canceled) setBackupStatus(t(settings!.language,'settings.backup.importCanceled'))
                   else {
                     await load()
+                    await useDashboardStore.getState().load(true)
                     setBackupStatus(t(settings!.language,'settings.backup.imported'))
                   }
                 })

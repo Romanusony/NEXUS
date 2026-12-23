@@ -13,14 +13,14 @@ const require = createRequire(import.meta.url)
 const appData = await mkdtemp(join(tmpdir(), 'nexus-e2e-appdata-'))
 const packaged = process.argv.includes('--packaged')
 const electronPath = packaged
-  ? resolve('release/local/win-unpacked/NEXUS.exe')
+  ? resolve(process.env.NEXUS_E2E_EXECUTABLE || 'release/local/win-unpacked/NEXUS.exe')
   : require('electron')
 let application
 
 try {
   application = await electron.launch({
     executablePath: electronPath,
-    args: packaged ? [] : [resolve('out/main/index.js')],
+    args: packaged ? [] : [resolve('.')],
     cwd: process.cwd(),
     env: { ...process.env, NEXUS_E2E_USER_DATA: appData }
   })
@@ -30,6 +30,40 @@ try {
 
   await page.getByRole('heading', { name: 'Tableau de bord' }).waitFor({ timeout: 30_000 })
   page.setDefaultTimeout(7000)
+  await page.getByRole('link', { name: 'Appareils', exact: true }).click()
+  const openUsb = async () => {
+    await page.getByRole('button', { name: 'Ajouter un appareil', exact: true }).first().click()
+    await page.getByRole('dialog').getByRole('button', { name: 'USB', exact: true }).click()
+  }
+  await openUsb()
+  await page.getByRole('heading', { name: 'Liaison série' }).waitFor()
+  await page.getByRole('button', { name: 'Actualiser' }).click()
+  await page.getByText('Macropad · Préparer les profils').click()
+  await page.getByPlaceholder('Nom de touche').fill('Lecture')
+  await page.getByRole('button', { name: 'Enregistrer le profil' }).click()
+  await page.getByText('Profil enregistré localement.').waitFor()
+  await page.reload()
+  await openUsb()
+  await page.getByText('Macropad · Préparer les profils').click()
+  assert.equal(await page.getByPlaceholder('Nom de touche').inputValue(), 'Lecture')
+  await page.keyboard.press('Escape')
+  await page.getByRole('link', { name: 'Govee' }).click()
+  await page.getByRole('heading', { name: 'Govee' }).waitFor()
+  if (process.argv.includes('--ble')) {
+    await page.getByRole('button', { name: 'Rechercher' }).click()
+    await page
+      .getByRole('button', { name: 'Connecter', exact: true })
+      .first()
+      .click({ timeout: 15000 })
+    await page.getByText('Connecté', { exact: true }).last().waitFor({ timeout: 23000 })
+    const links = await page.evaluate(() => globalThis.window.nexus.links.request({ op: 'list' }))
+    assert.ok(links.data.some((l) => l.transport === 'ble' && l.status === 'ready' && l.saved))
+    await page.getByRole('button', { name: 'Déconnecter', exact: true }).first().click()
+    await page.getByText('Déconnecté', { exact: true }).last().waitFor()
+    console.log('H613D détecté, connecté et déconnecté. Aucune commande lumineuse envoyée.')
+  }
+  await page.getByRole('link', { name: 'Tableau de bord' }).click()
+  await page.getByRole('heading', { name: 'Tableau de bord' }).waitFor()
   async function checkGrid() {
     await page.waitForTimeout(300)
     const result = await page.locator('[data-widget-id]').evaluateAll((nodes) => {
@@ -72,6 +106,7 @@ try {
       'device-status': {},
       'stat-devices': {},
       'stat-mqtt': {},
+      'govee-control': { goveeId: '000000000001' },
       'wled-control': { wledTargetId: 'test', wledTargetType: 'strip' }
     }
     return api.dashboards.update(id, {
@@ -109,16 +144,16 @@ try {
   await last.getByRole('button', { name: /Dupliquer/ }).click()
   await checkGrid()
   await page.getByRole('button', { name: 'Enregistrer', exact: true }).click()
-  await page.getByRole('button', { name: 'Modifier', exact: true }).waitFor()
+  await page.locator('[data-widget-id="metric"] .react-resizable-handle-se').waitFor({ state: 'hidden' })
   await page.reload()
   await page.locator('[data-widget-id="metric"]').waitFor()
   const restored = await page.evaluate(
     async () => (await globalThis.window.nexus.dashboards.list()).data[0].layout
   )
-  assert.equal(restored.length, 12)
+  assert.equal(restored.length, 13)
   assert.ok(restored.every((item) => item.w > 4 && item.h > 4))
   assert.ok(restored.find((i) => i.type === 'wled-control').x > 0)
-  console.log('11 types redimensionnés, déplacement, duplication et restauration validés')
+  console.log('12 types redimensionnés, déplacement, duplication et restauration validés')
   const load = await page.evaluate(() =>
     globalThis.window.nexus.dashboards.create({
       name: 'Test de charge — 100 widgets',

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Cpu, Lightbulb, Plus, RadioTower, Search } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
+import {useLinks,statusLabel} from '../hooks/use-links'
 import type { DeviceRecord } from '@shared/types/project'
 import type { DiscoveryCandidate } from '@shared/types/ipc'
 import { PageHeader } from '../components/page-header'
@@ -8,6 +9,9 @@ import { ConfirmDialog } from '../components/confirm-dialog'
 import { DeviceFormModal } from '../components/device-form-modal'
 import { DeviceList } from '../components/device-list'
 import { WledDeviceList } from '../components/wled-device-list'
+import { Modal } from '../components/modal'
+import UsbPage, { UsbMonitor } from './usb'
+import GoveePage from './govee'
 import { Badge, Button, Card, CardHeader, EmptyState } from '../components/ui'
 import { useDeviceStore } from '../store/device-store'
 import { useProjectStore } from '../store/project-store'
@@ -17,6 +21,9 @@ import { useI18n } from '../hooks/use-i18n'
 export function DevicesPage(): React.JSX.Element {
   const { t } = useI18n()
   const navigate = useNavigate()
+  const links = useLinks().filter((link) => link.transport === 'usb' || link.saved)
+  const [addMode, setAddMode] = useState<'usb' | 'ble' | 'wifi' | 'mqtt' | null>(null)
+  const [addOpen, setAddOpen] = useState(false)
   const devices = useDeviceStore((state) => state.devices)
   const loading = useDeviceStore((state) => state.loading)
   const error = useDeviceStore((state) => state.error)
@@ -167,11 +174,18 @@ export function DevicesPage(): React.JSX.Element {
     })
   }, [wledStrips, projectFilter, search])
 
-  const totalShown = mqttDevices.length + serialDevices.length + filteredStrips.length
+  const filteredLinks = projectFilter === 'all' || projectFilter === 'none'
+    ? links.filter((link) =>
+        (link.model + ' ' + link.id).toLowerCase().includes(search.trim().toLowerCase())
+      )
+    : []
+  const totalRegistered = devices.length + wledStrips.length + links.length
+  const totalShown = mqttDevices.length + serialDevices.length + filteredStrips.length + filteredLinks.length
 
   const openCreate = (): void => {
     setEditing(null)
-    setFormOpen(true)
+    setAddMode(null)
+    setAddOpen(true)
   }
 
   return (
@@ -193,7 +207,35 @@ export function DevicesPage(): React.JSX.Element {
         </div>
       ) : null}
 
-      {discovery.candidates.length > 0 ? (
+      <Modal open={addOpen} onClose={() => setAddOpen(false)} title={t('devices.add')} size="lg">
+        <div className="space-y-4">
+          <div className="flex flex-wrap gap-2" aria-label="Mode de connexion">
+            {([['usb', 'USB'], ['ble', 'Bluetooth'], ['wifi', 'Wi-Fi'], ['mqtt', 'MQTT']] as const).map(([id, label]) => (
+              <Button key={id} variant={addMode === id ? 'primary' : 'subtle'}
+                aria-pressed={addMode === id} onClick={() => setAddMode(id)}>{label}</Button>
+            ))}
+            <Button onClick={() => { setAddOpen(false); setFormOpen(true) }}>Configuration manuelle</Button>
+          </div>
+          {addMode === 'usb' && <UsbPage embedded />}
+          {addMode === 'ble' && <GoveePage embedded />}
+          {addMode === 'wifi' && <>
+            <Button onClick={() => {
+              void window.nexus.wled.discover(true).then((result) => {
+                if (result.ok) setFound(result.data)
+              })
+            }}>Rechercher des bandeaux WLED</Button>
+            <WledDeviceList strips={wledStrips} onOpen={(strip) => {
+              setAddOpen(false)
+              navigate(strip.id.startsWith('mdns-')
+                ? '/wled?' + new URLSearchParams({ host: strip.host, name: strip.name })
+                : '/wled?strip=' + encodeURIComponent(strip.id))
+            }} />
+            <Button onClick={() => navigate('/wled')}>Configurer un bandeau WLED</Button>
+          </>}
+          {addMode === 'mqtt' && discovery.candidates.length === 0 && (
+            <p className="text-sm text-muted">Aucun appareil MQTT annoncé. Vous pouvez saisir ses informations manuellement.</p>
+          )}
+      {addMode === 'mqtt' && discovery.candidates.length > 0 ? (
         <Card>
           <CardHeader
             title={`MQTT · ${t('devices.discovered')}`}
@@ -246,16 +288,18 @@ export function DevicesPage(): React.JSX.Element {
           </div>
         </Card>
       ) : null}
+        </div>
+      </Modal>
 
       <Card>
         <CardHeader
           title={t('devices.registered').replace(
             '{count}',
-            String(devices.length + wledStrips.length)
+            String(totalRegistered)
           )}
-          description="Classification automatique par type de connexion : appareils MQTT et bandeaux WLED."
+          description="Appareils USB, Bluetooth et réseau."
           action={
-            devices.length + wledStrips.length > 0 ? (
+            totalRegistered > 0 ? (
               <div className="flex flex-wrap items-center gap-2">
                 <div className="relative">
                   <Search
@@ -289,9 +333,9 @@ export function DevicesPage(): React.JSX.Element {
           }
         />
 
-        {loading && devices.length === 0 && wledStrips.length === 0 ? (
+        {loading && totalRegistered === 0 ? (
           <p className="px-5 py-6 text-xs text-muted">{t('devices.loading')}</p>
-        ) : devices.length === 0 && wledStrips.length === 0 ? (
+        ) : totalRegistered === 0 ? (
           <EmptyState
             icon={Cpu}
             title={t('devices.emptyTitle')}
@@ -322,6 +366,18 @@ export function DevicesPage(): React.JSX.Element {
           />
         ) : (
           <div className="divide-y divide-border">
+            {filteredLinks.map((link) => (
+              <details key={link.id} className="px-5 py-3">
+                <summary className="cursor-pointer text-sm">
+                  <strong>{link.model}</strong> · {link.id} · {link.transport === 'ble' ? 'Bluetooth' : 'USB'} · {statusLabel[link.status]}
+                </summary>
+                <div className="mt-3">
+                  {link.transport === 'usb'
+                    ? <><UsbMonitor link={link} />{link.keys && <Button onClick={() => navigate('/usb')}>Configurer le macropad</Button>}</>
+                    : <Button onClick={() => navigate('/govee')}>Contrôler le bandeau</Button>}
+                </div>
+              </details>
+            ))}
             <section aria-label="Appareils MQTT">
               <div className="flex flex-wrap items-center gap-2 bg-raised/30 px-5 py-3">
                 <RadioTower size={15} className="text-accent" />

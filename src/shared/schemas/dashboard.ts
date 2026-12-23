@@ -11,6 +11,8 @@ export const WIDGET_TYPES = [
   'device-status',
   'stat-devices',
   'stat-mqtt',
+  'govee-control',
+  'usb-metric',
   'wled-control'
 ] as const
 
@@ -92,6 +94,9 @@ export const dashboardWidgetConfigSchema = z
       .optional(),
     confirm: z.boolean().optional(),
     wledTargetType: z.enum(['strip', 'group']).optional(),
+    goveeId: z.string().regex(/^[A-F0-9]{12}$/).optional(),
+    usbDeviceId: z.string().regex(/^[a-zA-Z0-9][a-zA-Z0-9_-]{0,47}$/).optional(),
+    usbMetricId: z.string().regex(/^[a-zA-Z0-9][a-zA-Z0-9_-]{0,47}$/).optional(),
     wledTargetId: z.string().trim().min(1).max(80).optional(),
     imageUrl: widgetImageUrlSchema.optional(),
     caption: z.string().trim().max(120, 'Légende trop longue (120 caractères maximum).').optional()
@@ -165,6 +170,12 @@ export function validateWidgetConfig(
       if (!config.command) issues.push('Choisis une commande.')
       break
     }
+    case 'govee-control':
+      if(!config.goveeId)issues.push('Choisis un bandeau Govee mémorisé.')
+      break
+    case 'usb-metric':
+      if (!config.usbDeviceId || !config.usbMetricId) issues.push('Choisis une mesure USB.')
+      break
     case 'wled-control': {
       if (!config.wledTargetType || !config.wledTargetId) {
         issues.push('Choisis un bandeau WLED ou un groupe.')

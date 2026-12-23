@@ -4,6 +4,8 @@
   "nav.devices": "Appareils",
   "nav.firmware": "Configuration ESP",
   "nav.wled": "WLED",
+  "nav.govee": "Govee",
+  "nav.usb": "USB · Arduino",
   "nav.diagnostics": "Diagnostics",
   "nav.settings": "Paramètres",
   "sidebar.subtitle": "Centre de contrôle électronique personnel",

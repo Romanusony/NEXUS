@@ -58,6 +58,11 @@ Start-Process -FilePath $out
 
 L'installateur Windows s'ouvre automatiquement une fois le téléchargement terminé.
 
+## Govee H613D et Arduino Nano
+
+Consultez le [guide Bluetooth et USB](docs/BLUETOOTH_USB.md) et le [programme Nano](arduino/NexusNano/NexusNano.ino).
+Pour une nouvelle carte, consultez le [protocole d’identification et le modèle Arduino/ESP32](docs/DEVICE_MANIFEST.md).
+
 ## Premier démarrage
 
 1. Ouvrez **Paramètres** dans NEXUS.

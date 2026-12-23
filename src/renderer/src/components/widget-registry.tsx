@@ -1,5 +1,8 @@
 import type { ComponentType } from 'react'
+import { GoveeWidget } from './govee-control'
+import { UsbMetricWidget } from './usb-metric-widget'
 import {
+  Activity,
   BarChart3,
   CircleDot,
   Cpu,
@@ -38,6 +41,8 @@ export type WidgetDataSource =
   | 'device-metric'
   | 'device-table'
   | 'device-command'
+  | 'govee'
+  | 'usb'
   | 'wled'
   | 'image'
   | 'none'
@@ -154,6 +159,8 @@ export const WIDGET_REGISTRY: Record<DashboardWidgetType, WidgetDefinition> = {
     dataSource: 'none',
     Component: StatMqttWidget
   },
+  'govee-control': {type:'govee-control',label:'Govee H613D',description:'Alimentation, couleur et luminosité par Bluetooth.',icon:Lightbulb,size:{w:5,h:5},dataSource:'govee',Component:GoveeWidget},
+  'usb-metric': { type: 'usb-metric', label: 'Mesure USB', description: 'Valeur déclarée par le firmware.', icon: Activity, size: { w: 3, h: 2 }, dataSource: 'usb', Component: UsbMetricWidget },
   'wled-control': {
     type: 'wled-control',
     label: 'Contrôle WLED',
@@ -176,6 +183,8 @@ export const WIDGET_LIST: WidgetDefinition[] = [
   WIDGET_REGISTRY['device-status'],
   WIDGET_REGISTRY['stat-devices'],
   WIDGET_REGISTRY['stat-mqtt'],
+  WIDGET_REGISTRY['govee-control'],
+  WIDGET_REGISTRY['usb-metric'],
   WIDGET_REGISTRY['wled-control']
 ]
 

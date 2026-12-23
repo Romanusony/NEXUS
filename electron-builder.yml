@@ -24,6 +24,8 @@ files:
 asarUnpack:
   - resources/**
 extraResources:
+  - from: build/NexusBle.exe
+    to: NexusBle.exe
   - from: assets/branding
     to: assets/branding
   - from: docs/UTILISATION.md
@@ -40,6 +42,8 @@ win:
       arch:
         - x64
 nsis:
+  installerIcon: build/icon.ico
+  uninstallerIcon: build/icon.ico
   artifactName: ${name}-${version}-setup.${ext}
   shortcutName: ${productName}
   uninstallDisplayName: ${productName}

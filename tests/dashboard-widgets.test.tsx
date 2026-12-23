@@ -269,7 +269,7 @@ describe('widgets de tableau de bord', () => {
 
 describe('registre des widgets', () => {
   it('expose exactement un composant par type', () => {
-    expect(WIDGET_LIST).toHaveLength(11)
+    expect(WIDGET_LIST).toHaveLength(13)
     const types = new Set(WIDGET_LIST.map((entry) => entry.type))
     expect(types.size).toBe(WIDGET_LIST.length)
     for (const entry of WIDGET_LIST) {

@@ -3,6 +3,7 @@ node_modules/
 .pnpm-store/
 
 # Builds
+build/NexusBle.exe
 out/
 dist/
 release/

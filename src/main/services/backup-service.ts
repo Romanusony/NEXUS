@@ -3,7 +3,8 @@ import { copyFile, mkdir, readFile, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import type { NexusDatabase } from '../db/database'
-import { settingsSchema, DEFAULT_SETTINGS } from '@shared/schemas/settings'
+import { settingsSchema } from '@shared/schemas/settings'
+import type { SettingsService } from './settings-service'
 import { dashboardLayoutSchema } from '@shared/schemas/dashboard'
 import { z } from 'zod'
 import { migrations } from '../db/migrations'
@@ -22,7 +23,7 @@ const appBackupSchema = z.object({
 }).strict()
 
 export class BackupService {
-  constructor(private readonly database: NexusDatabase) {}
+  constructor(private readonly database: NexusDatabase, private readonly settingsService: SettingsService) {}
 
   async export(): Promise<{ canceled: boolean; path?: string }> {
     const window = BrowserWindow.getFocusedWindow()
@@ -114,14 +115,7 @@ export class BackupService {
     const result = window ? await dialog.showSaveDialog(window, options) : await dialog.showSaveDialog(options)
     if (result.canceled || !result.filePath) return { canceled: true }
 
-    const settingsRow = this.database.get<{ value: string }>('SELECT value FROM settings WHERE key = ?', 'settings')
-    let settings = DEFAULT_SETTINGS
-    if (settingsRow) {
-      try {
-        const parsed = settingsSchema.safeParse({ ...DEFAULT_SETTINGS, ...JSON.parse(settingsRow.value) })
-        if (parsed.success) settings = parsed.data
-      } catch { /* keep defaults */ }
-    }
+    const settings = this.settingsService.get()
     const dashboards = this.database.all<{ name: string; project_id: string | null; is_default: number; layout_json: string }>(
       'SELECT name, project_id, is_default, layout_json FROM dashboards ORDER BY is_default DESC, updated_at DESC'
     ).flatMap((row) => {
@@ -157,11 +151,7 @@ export class BackupService {
     const parsed = appBackupSchema.parse(raw)
 
     this.database.transaction(() => {
-      this.database.run(
-        "INSERT INTO settings(key, value, updated_at) VALUES ('settings', ?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at",
-        JSON.stringify(parsed.settings),
-        Date.now()
-      )
+      this.database.setSetting('app.settings', JSON.stringify(parsed.settings))
       this.database.run('DELETE FROM floating_widgets')
       this.database.run('DELETE FROM dashboards')
       const now = Date.now()
@@ -177,6 +167,7 @@ export class BackupService {
         )
       }
     })
+    this.settingsService.reload()
     // ensure one default
     const hasDefault = this.database.get<{ id: string }>('SELECT id FROM dashboards WHERE is_default = 1')
     const first = this.database.get<{ id: string }>('SELECT id FROM dashboards ORDER BY updated_at DESC LIMIT 1')

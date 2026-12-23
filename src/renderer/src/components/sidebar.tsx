@@ -1,6 +1,6 @@
 import { NavLink } from 'react-router-dom'
 import {
-  Activity,
+  Activity, Bluetooth,
   Boxes,
   Cpu,
   Code2,
@@ -23,6 +23,7 @@ const navigation: Array<{ to: string; key: string; icon: LucideIcon; end?: boole
   { to: '/devices', key: 'nav.devices', icon: Cpu },
   { to: '/firmware', key: 'nav.firmware', icon: Code2 },
   { to: '/wled', key: 'nav.wled', icon: Lightbulb },
+  { to: '/govee', key: 'nav.govee', icon: Bluetooth },
   { to: '/diagnostics', key: 'nav.diagnostics', icon: Activity },
   { to: '/settings', key: 'nav.settings', icon: SettingsIcon }
 ]
@@ -49,7 +50,7 @@ export function Sidebar({
     mqttStatus === 'connected' ? 'success' : mqttStatus === 'error' ? 'danger' : 'neutral'
 
   return (
-    <aside className="flex w-52 shrink-0 flex-col border-r border-border bg-surface sm:w-60">
+    <aside className="flex w-52 shrink-0 flex-col overflow-y-auto border-r border-border bg-surface sm:w-60">
       <div className="drag-region flex items-center gap-3 px-4 py-5">
         <img src={logoUrl} alt="NEXUS" className="size-9 rounded-lg" />
         <div className="min-w-0">

@@ -94,7 +94,7 @@ export class UpdateService {
     const release = (await response.json()) as GitHubRelease
     if (release.draft === true || release.prerelease === true) return null
     if (typeof release.tag_name !== 'string') throw new Error('La release ne contient pas de version.')
-    const version = release.tag_name.replace(/^v/, '')
+    const version = release.tag_name.replace(/^v/i, '')
     if (!parseVersion(version)) throw new Error('La release contient un numéro de version invalide.')
     if (!isNewerVersion(version, app.getVersion())) return null
     const assets = Array.isArray(release.assets) ? (release.assets as GitHubAsset[]) : []

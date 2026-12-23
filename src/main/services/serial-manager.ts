@@ -134,6 +134,7 @@ export class SerialManager {
         this.markOffline(device.mqttClientId, 'serial-error')
       })
       port.on('close', () => {
+        if(this.ports.get(device.id)===entry)this.ports.delete(device.id)
         this.markOffline(device.mqttClientId, 'serial-closed')
       })
       await new Promise<void>((resolve, reject) => port.open((err) => (err ? reject(err) : resolve())))

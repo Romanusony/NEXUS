@@ -1,4 +1,5 @@
 import { useMemo, useState, type ReactNode } from 'react'
+import {useLinks} from '../hooks/use-links'
 import { useI18n } from '../hooks/use-i18n'
 import { Check, Eye, Palette, SlidersHorizontal, X } from 'lucide-react'
 import {
@@ -66,6 +67,7 @@ export function WidgetEditor({
   onSubmit
 }: WidgetEditorProps): React.JSX.Element {
   const { t } = useI18n()
+  const links=useLinks()
   const settings = useSettingsStore((state) => state.settings)
   const wledStrips = settings?.wledStrips ?? []
   const wledGroups = settings?.wledGroups ?? []
@@ -421,6 +423,30 @@ export function WidgetEditor({
                 </>
               ) : null}
 
+              {definition.dataSource==='govee' && <Field label="Bandeau Govee"><select className={inputClass} value={config.goveeId??''} onChange={e=>setField('goveeId',e.target.value)}><option value="">Choisir un bandeau mémorisé</option>{links.filter(l=>l.saved).map(l=><option key={l.id} value={l.id}>{l.model} · {l.id}</option>)}</select></Field>}
+              {definition.dataSource === 'usb' && (
+                <Field label="Mesure USB">
+                  <select className={inputClass} value={config.usbDeviceId ? config.usbDeviceId + ':' + config.usbMetricId : ''}
+                    onChange={(event) => {
+                      const [usbDeviceId, usbMetricId] = event.target.value.split(':')
+                      setField('usbDeviceId', usbDeviceId || undefined)
+                      setField('usbMetricId', usbMetricId || undefined)
+                    }}>
+                    <option value="">Choisir une mesure</option>
+                    {config.usbDeviceId && config.usbMetricId &&
+                      !links.some((link) => link.manifest?.id === config.usbDeviceId &&
+                        link.manifest?.metrics.some((metric) => metric.id === config.usbMetricId)) &&
+                      <option value={config.usbDeviceId + ':' + config.usbMetricId}>
+                        {config.usbDeviceId} · {config.usbMetricId} (indisponible)
+                      </option>}
+                    {links.flatMap(({ manifest }) => manifest ? manifest.metrics.map((metric) => (
+                      <option key={manifest.id + ':' + metric.id} value={manifest.id + ':' + metric.id}>
+                        {manifest.name} · {metric.label}{manifest.widgets.some((widget) => widget.metric === metric.id) ? ' ★' : ''}
+                      </option>
+                    )) : [])}
+                  </select>
+                </Field>
+              )}
               {definition.dataSource === 'wled' ? (
                 <Field label={t('widgetEditor.wledTarget')}>
                   <select

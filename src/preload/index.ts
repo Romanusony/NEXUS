@@ -2,7 +2,16 @@ import { contextBridge, ipcRenderer } from 'electron'
 import { IPC_CHANNELS } from '@shared/constants/channels'
 import type { NexusApi } from '@shared/types/ipc'
 
+import type {Link} from '@shared/schemas/links'
 const api: NexusApi = {
+ links:{
+ request:r=>ipcRenderer.invoke(IPC_CHANNELS.LINK,r),
+ listen:callback=>{
+ const handler=(_:Electron.IpcRendererEvent,links:Link[])=>callback(links)
+ ipcRenderer.on(IPC_CHANNELS.LINK_EVENT,handler)
+ return ()=>{ipcRenderer.removeListener(IPC_CHANNELS.LINK_EVENT,handler)}
+ }
+ },
   wled: {
     setState: (input) => ipcRenderer.invoke(IPC_CHANNELS.WLED_SET_STATE, input),
     getPresets: (input) => ipcRenderer.invoke(IPC_CHANNELS.WLED_GET_PRESETS, input),
