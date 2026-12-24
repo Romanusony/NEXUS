@@ -252,3 +252,59 @@ aside nav > a:nth-child(9),
 aside nav > a:nth-child(13) {
   margin-top: 7px;
 }
+.orbit-shell {
+  height: 100%; display: flex; flex-direction: column; background: var(--nexus-bg);
+}
+:root[data-theme='dark'] .orbit-shell {
+  --nexus-bg: #111b20; --nexus-surface: #19262b; --nexus-raised: #26373e;
+  --nexus-muted: #a7bac3; --nexus-border: #34464e;
+}
+.orbit-header {
+  height: 48px; flex: none; display: flex; gap: 10px; align-items: center;
+  padding: 0 154px 0 20px; border-bottom: 1px solid var(--nexus-border);
+  background: var(--nexus-surface);
+}
+.orbit-header img { width: 40px; height: 40px; margin-inline: -7px; }
+.orbit-header strong { font-size: 15px; letter-spacing: .12em; }
+.orbit-version { font-size: 10px; letter-spacing: .05em; color: var(--nexus-muted); }
+.orbit-status { margin-left: auto; font-size: 12px; color: var(--nexus-muted); }
+.orbit-status::before { content: ''; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: currentColor; margin-right: 7px; }
+.orbit-status[data-status='connected'] { color: var(--nexus-success); }
+.orbit-status[data-status='error'] { color: var(--nexus-danger); }
+.orbit-shell main { min-height: 0; }
+.orbit-workspace { margin: auto; padding: 28px clamp(20px,4vw,70px) 20px; max-width: 1920px; }
+.orbit-workspace h1 { font-size: clamp(26px,2.4vw,38px); line-height: 1.16; letter-spacing: -.035em; }
+.orbit-nav {
+  position: relative; z-index: 20; flex: none; width: max-content;
+  max-width: calc(100% - 24px); margin: 4px auto 12px;
+}
+.orbit-bar, .orbit-panel {
+  border: 1px solid var(--nexus-border); background: var(--nexus-surface);
+  box-shadow: 0 5px 18px #0002;
+}
+.orbit-bar { display: flex; gap: 4px; padding: 6px; border-radius: 22px; background: var(--nexus-raised); }
+.orbit-tab { display: grid; justify-items: center; align-content: center; gap: 3px; width: clamp(76px,8.4vw,110px); height: 45px; font-size: 12px; font-weight: 550; color: var(--nexus-muted); border-radius: 15px; }
+.orbit-tab[data-active='true'], .orbit-tab[aria-expanded='true'], .orbit-panel a[aria-current] { background: var(--nexus-accent-soft); color: var(--nexus-text); }
+.orbit-tab[data-active='true'] svg, .orbit-tab[aria-expanded='true'] svg, .orbit-panel a[aria-current] svg { color: var(--nexus-accent); }
+.orbit-nav button, .orbit-nav a, .orbit-nav select { cursor: pointer; }
+.orbit-nav :focus-visible { outline: 2px solid var(--nexus-accent); outline-offset: -2px; }
+.orbit-tab:hover, .orbit-panel :is(a,button):hover { background: var(--nexus-accent-soft); color: var(--nexus-text); }
+.orbit-panel {
+  position: absolute; bottom: calc(100% + 8px); left: 50%; translate: -50% 0;
+  width: 320px; max-height: calc(100vh - 145px); overflow: auto; padding: 12px; border-radius: 18px;
+}
+.orbit-panel header, .orbit-options label { display: flex; align-items: center; justify-content: space-between; padding: 3px 8px 8px; }
+.orbit-panel :is(a,button) { display: flex; align-items: center; gap: 11px; padding: 9px 10px; border-radius: 8px; }
+.orbit-panel a svg, .orbit-options svg { color: var(--nexus-muted); }
+.orbit-options { border-top: 1px solid var(--nexus-border); margin-top: 8px; padding-top: 8px; }
+.orbit-options select { background: var(--nexus-raised); padding: 5px; border-radius: 6px; }
+@media (prefers-reduced-motion: no-preference) {
+  .orbit-panel { animation: orbit-open 140ms ease-out; }
+  .orbit-tab { transition: background-color 120ms, color 120ms; }
+}
+@keyframes orbit-open { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+@media (max-height: 680px) {
+  .orbit-workspace { padding: 16px 22px; }
+  .orbit-tab { height: 38px; }
+  .orbit-nav { margin-bottom: 6px; }
+}

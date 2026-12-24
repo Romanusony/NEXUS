@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import assert from 'node:assert/strict'
+import { dockRoutes, goFromDock } from './orbit-navigation.mjs'
 import { createServer } from 'node:net'
 import { randomUUID } from 'node:crypto'
 import { connectAsync } from 'mqtt'
@@ -38,7 +39,27 @@ try {
 
   await page.getByRole('heading', { name: 'Tableau de bord' }).waitFor({ timeout: 30_000 })
   page.setDefaultTimeout(7000)
-  await page.getByRole('link', { name: 'Appareils', exact: true }).click()
+  const dock = page.getByRole('navigation', { name: 'Dock Orbite' })
+  const system = dock.getByRole('button', { name: 'Système', exact: true })
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await system.click()
+  const panel = dock.locator('#orbit-panel')
+  assert.equal(await panel.evaluate(n => globalThis.getComputedStyle(n).animationDuration), '0.14s')
+  await panel.getByLabel('Thème').selectOption('light')
+  await page.waitForFunction(() => globalThis.document.documentElement.dataset.theme === 'light')
+  await panel.getByLabel('Thème').selectOption('dark')
+  await panel.getByRole('button', { name: 'Inverser l’ordre du dock' }).click()
+  await page.keyboard.press('Escape')
+  assert.ok(await system.evaluate(n => globalThis.document.activeElement === n))
+  await page.reload()
+  assert.equal(await dock.getByRole('button').first().innerText(), 'Système')
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await system.click()
+  assert.equal(await panel.evaluate(n => globalThis.getComputedStyle(n).animationName), 'none')
+  await panel.getByRole('button', { name: 'Inverser l’ordre du dock' }).click()
+  await panel.getByRole('button', { name: 'Fermer le panneau' }).click()
+  for (const path of Object.values(dockRoutes).flat()) await goFromDock(page, path)
+  await goFromDock(page, 'devices')
   const openUsb = async () => {
     await page.getByRole('button', { name: 'Ajouter un appareil', exact: true }).first().click()
     await page.getByRole('dialog').getByRole('button', { name: 'USB', exact: true }).click()
@@ -55,7 +76,7 @@ try {
   await page.getByText('Macropad · Préparer les profils').click()
   assert.equal(await page.getByPlaceholder('Nom de touche').inputValue(), 'Lecture')
   await page.keyboard.press('Escape')
-  await page.getByRole('link', { name: 'Govee' }).click()
+  await goFromDock(page, 'govee')
   await page.getByRole('heading', { name: 'Govee' }).waitFor()
   if (process.argv.includes('--ble')) {
     await page.getByRole('button', { name: 'Rechercher' }).click()
@@ -70,7 +91,7 @@ try {
     await page.getByText('Déconnecté', { exact: true }).last().waitFor()
     console.log('H613D détecté, connecté et déconnecté. Aucune commande lumineuse envoyée.')
   }
-  await page.getByRole('link', { name: 'Tableau de bord' }).click()
+  await goFromDock(page, '')
   await page.getByRole('heading', { name: 'Tableau de bord' }).waitFor()
   async function checkGrid(expectedWidth) {
     // Une fenêtre masquée peut recevoir ResizeObserver bien après le changement de taille.
@@ -233,7 +254,10 @@ try {
       size
     )
     await checkGrid(size[0])
-    assert.equal(await page.locator('aside').evaluate((n) => n.getBoundingClientRect().top), 0)
+    assert.ok(await dock.evaluate(n => {
+      const box = n.getBoundingClientRect()
+      return box.bottom <= globalThis.innerHeight && box.top >= globalThis.document.querySelector('main').getBoundingClientRect().bottom
+    }), 'le dock doit rester entièrement accessible sous les widgets')
   }
   const windows = await page.evaluate(async (id) => {
     const widgets = globalThis.window.nexus.widgets
@@ -284,7 +308,7 @@ try {
     connectTimeout: 5000
   })
   try {
-    await page.getByRole('link', { name: 'Appareils' }).click()
+    await goFromDock(page, 'devices')
     await page.locator('h1').waitFor()
     await client.publishAsync(
       'nexus/v1/' + clientId + '/telemetry',
@@ -300,14 +324,14 @@ try {
   } finally {
     await client.endAsync(true)
   }
-  await page.getByRole('link', { name: 'Paramètres' }).click()
+  await goFromDock(page, 'settings')
   await page.getByText(brokerUrl, { exact: true }).waitFor()
   await page.getByText('nexus-check', { exact: true }).waitFor()
   console.log('Mosquitto, télémétrie, classement MQTT et paramètres du broker validés')
   await page.getByText('Broker MQTT actif', { exact: true }).waitFor()
   await page.getByText('Rappels programmés', { exact: true }).waitFor()
   await page.getByRole('heading', { name: 'Paramètres' }).waitFor()
-  await page.getByRole('link', { name: 'Diagnostics' }).click()
+  await goFromDock(page, 'diagnostics')
   await page.getByRole('heading', { name: 'Diagnostics' }).waitFor()
   await page.getByText('Processus Electron').waitFor()
   assert.deepEqual(rendererErrors, [], 'le renderer ne doit pas produire d’exception')

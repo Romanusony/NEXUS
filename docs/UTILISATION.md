@@ -4,6 +4,22 @@ Ce guide explique comment installer NEXUS et le configurer pour vos appareils.
 
 ## Installation
 
+### Navigation Orbite
+
+Dans la version avec le dock Orbite, cliquez sur une section au bas de la fenêtre puis sur la destination. Au clavier, utilisez Tab et Entrée. Échap ferme le panneau et rend le focus à la section. Un clic dans la zone de travail ferme aussi le panneau.
+
+| Section | Destinations |
+| --- | --- |
+| Tableaux | Tableau de bord, Projets |
+| Équipements | Appareils, Capteurs & réseau, Govee, WLED |
+| Atelier | Série & GPIO, Composants, Configuration ESP, Flash ESP32, Automatisations |
+| Espaces | Plan de maison, NEXUS Weather, NEXUS Drone, BMX Race |
+| Système | Paramètres, Diagnostics, NEXUS Remote |
+
+Dans **Système**, choisissez le thème ou inversez l’ordre des cinq commandes. Le profil mémorise ce choix. Le bandeau supérieur indique l’état MQTT. Dans le tableau de bord, **Modifier** ouvre l’éditeur de widgets. **Enregistrer** applique la disposition.
+
+### Installer NEXUS
+
 1. Téléchargez `nexus-<version>-setup.exe` depuis la page Releases du dépôt GitHub.
 2. Lancez l'installateur.
 3. Démarrez NEXUS depuis le menu Démarrer.

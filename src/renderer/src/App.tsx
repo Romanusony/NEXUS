@@ -3,7 +3,7 @@ import { lazy, Suspense, useEffect } from 'react'
 import { Navigate, Route, Routes, useNavigate } from 'react-router-dom'
 import { RotateCcw } from 'lucide-react'
 import logoUrl from '@assets/branding/app-icon/nexus-icone.svg'
-import { Sidebar } from './components/sidebar'
+import { OrbitDock, OrbitHeader } from './components/orbit-dock'
 import { useLocation } from 'react-router-dom'
 import { Button } from './components/ui'
 import { useApplyTheme } from './hooks/use-apply-theme'
@@ -126,45 +126,44 @@ export default function App(): React.JSX.Element {
   }
 
   return (
-    <div className="flex h-full flex-col bg-bg">
-      <div className="flex min-h-0 flex-1">
-        <Sidebar mqttStatus={diagnostics?.mqttStatus} />
-        <main key={route.pathname} className="min-w-0 flex-1 overflow-y-auto">
-          <div className="mx-auto w-full max-w-none px-4 pb-6 pt-9 sm:px-6">
-            <Suspense
-              fallback={
-                <div role="status" className="py-8 text-sm text-muted">
-                  Ouverture de la page…
-                </div>
-              }
-            >
-              <Routes>
-                <Route path="/" element={<DashboardPage />} />
-                <Route path="/projects" element={<ProjectsPage />} />
-                <Route path="/projects/:id" element={<ProjectDetailPage />} />
-                <Route path="/devices" element={<DevicesPage />} />
-                <Route path="/devices/:id" element={<DeviceDetailPage />} />
-                <Route path="/diagnostics" element={<DiagnosticsPage />} />
-                <Route path="/settings" element={<SettingsPage />} />
-                <Route path="/wled" element={<WledPage />} />
-                <Route path="/govee" element={<GoveePage />} />
-                <Route path="/usb" element={<UsbPage />} />
-                <Route path="/firmware" element={<FirmwareConfigPage />} />
-                <Route path="/weather" element={<Page_weather mode="weather" />} />
-                <Route path="/bmx" element={<Page_weather mode="bmx" />} />
-                <Route path="/drone" element={<Page_weather mode="drone" />} />
-                <Route path="/sensors" element={<Page_sensors />} />
-                <Route path="/home" element={<Page_home />} />
-                <Route path="/remote" element={<Page_remote />} />
-                <Route path="/parts" element={<Page_parts />} />
-                <Route path="/rules" element={<Page_rules />} />
-                <Route path="/flash" element={<Page_flash />} />
-                <Route path="*" element={<Navigate to="/" replace />} />
-              </Routes>
-            </Suspense>
-          </div>
-        </main>
-      </div>
+    <div className="orbit-shell">
+      <OrbitHeader status={diagnostics?.mqttStatus} />
+      <main key={route.pathname} className="min-w-0 flex-1 overflow-y-auto">
+        <div className="orbit-workspace">
+          <Suspense
+            fallback={
+              <div role="status" className="py-8 text-sm text-muted">
+                Ouverture de la page…
+              </div>
+            }
+          >
+            <Routes>
+              <Route path="/" element={<DashboardPage />} />
+              <Route path="/projects" element={<ProjectsPage />} />
+              <Route path="/projects/:id" element={<ProjectDetailPage />} />
+              <Route path="/devices" element={<DevicesPage />} />
+              <Route path="/devices/:id" element={<DeviceDetailPage />} />
+              <Route path="/diagnostics" element={<DiagnosticsPage />} />
+              <Route path="/settings" element={<SettingsPage />} />
+              <Route path="/wled" element={<WledPage />} />
+              <Route path="/govee" element={<GoveePage />} />
+              <Route path="/usb" element={<UsbPage />} />
+              <Route path="/firmware" element={<FirmwareConfigPage />} />
+              <Route path="/weather" element={<Page_weather mode="weather" />} />
+              <Route path="/bmx" element={<Page_weather mode="bmx" />} />
+              <Route path="/drone" element={<Page_weather mode="drone" />} />
+              <Route path="/sensors" element={<Page_sensors />} />
+              <Route path="/home" element={<Page_home />} />
+              <Route path="/remote" element={<Page_remote />} />
+              <Route path="/parts" element={<Page_parts />} />
+              <Route path="/rules" element={<Page_rules />} />
+              <Route path="/flash" element={<Page_flash />} />
+              <Route path="*" element={<Navigate to="/" replace />} />
+            </Routes>
+          </Suspense>
+        </div>
+      </main>
+      <OrbitDock key={'dock-' + route.pathname} />
     </div>
   )
 }

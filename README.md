@@ -5,7 +5,7 @@ Version locale d’essai Windows x64, issue du projet 1.5.5. Le profil de test e
 ## Essayer sans installer
 
 1. Dans `release\mise-a-jour`, double-cliquer sur **Essayer NEXUS.cmd** ou ouvrir `preview\dist\win-unpacked\NEXUS.exe`. Garder les fichiers de ce dossier ensemble.
-2. Repérer **VERSION D’ESSAI** dans la barre latérale. Le premier lancement utilise un espace vide. Les réglages de cette copie se trouvent dans `%APPDATA%\NEXUS Preview`.
+2. Repérer **VERSION D’ESSAI** dans la fenêtre. Le premier lancement utilise un espace vide. Les réglages de cette copie se trouvent dans `%APPDATA%\NEXUS Preview`.
 3. Ouvrir **NEXUS Weather**, choisir une ville et tester une heure sur la carte. Ouvrir **Série & GPIO** pour une carte USB. Dans **Appareils**, utiliser **Ajouter un appareil** pour découvrir les autres liaisons.
 4. Pour arrêter complètement l’essai, utiliser **Quitter NEXUS Preview** depuis la zone de notification. Une autre instance de NEXUS peut occuper un port COM, le Bluetooth ou le port du broker MQTT.
 
@@ -40,6 +40,8 @@ Sur un réseau privé de confiance, choisir l’adresse IPv4 du PC dans **NEXUS 
 Le certificat local auto-signé change à chaque démarrage du serveur. Vérifier son empreinte SHA-256 affichée sur le PC depuis les détails du certificat sur le téléphone. Si cette vérification est impossible, ne pas transmettre de code d’association. **Associer un iPhone** produit un QR privé à usage unique, valide deux minutes. Le jeton de session reste dans le navigateur du téléphone et les autorisations sont conservées en mémoire sur le PC. Actualiser la liste pour révoquer une session. **Arrêter** révoque toutes les sessions. Le téléphone peut lire les mesures et le dernier bulletin, et commander les bandeaux Govee et les LED USB reconnues. Le flashage et les GPIO ne sont pas exposés.
 
 ## Développement
+
+Lancer la version avec le dock **Orbite** depuis `Lancer-NEXUS.cmd`. Les cinq boutons au bas de la fenêtre regroupent les 18 destinations. **Système** permet de choisir le thème et d’inverser l’ordre du dock. Voir [le guide de navigation](docs/UTILISATION.md#navigation-orbite).
 
 La copie contient les dépendances. Dans ce dossier, avec Node 26 et npm, utiliser `npm run dev`, `npm test`, `npm run typecheck`, `npm run build`, `npm run test:e2e` ou `npm run test:preview`. Pour recréer les dépendances JavaScript, utiliser `npm ci`. La compilation du module BLE utilise le compilateur .NET Framework de Windows. `npm run preview:package` produit le dossier Windows et l’installateur dans `dist` sans publication. Fermer cette copie avant de la reconstruire. Le test `npm run test:e2e:packaged` et `node scripts/preview-smoke.mjs --packaged` utilisent des profils temporaires. Le second interroge les fournisseurs météo pour Paris et simule le téléphone.
 

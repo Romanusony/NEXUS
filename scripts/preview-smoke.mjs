@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { goFromDock } from './orbit-navigation.mjs'
 import { readFile, mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
@@ -21,7 +22,7 @@ try {
   await p.locator('h1').first().waitFor()
   console.log('Profil isolé', await app.evaluate(({ app }) => [app.getName(), app.getVersion()]))
   const go = async (path) => {
-    await p.locator('aside a[href="#/' + path + '"]').click()
+    await goFromDock(p, path)
     const titles = {
       home: 'Plan de maison',
       parts: 'Composants',

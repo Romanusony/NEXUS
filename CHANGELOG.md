@@ -1,5 +1,12 @@
 # Journal des versions
 
+## 1.7.0
+
+- Nouvelle navigation Orbite avec dock flottant, panneaux temporaires et cinq sections.
+- Accès aux 18 destinations, ordre du dock personnalisable et choix du thème.
+- Identité NEXUS et configurations existantes conservées.
+- Navigation clavier, animations adaptées aux préférences de mouvement et validation Windows.
+
 ## 1.6.0-preview.1
 
 Version mineure d’essai sur le socle 1.5.5. Le profil de test séparé, les ajouts de tables et le maintien des protocoles existants permettent d’évaluer ce lot sans conversion de la base habituelle.
