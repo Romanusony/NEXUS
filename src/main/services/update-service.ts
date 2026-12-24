@@ -13,7 +13,8 @@ const RELEASE_API = 'https://api.github.com/repos/Romanusony/NEXUS/releases/late
 const RELEASE_PAGE = 'https://github.com/Romanusony/NEXUS/releases'
 const MAX_INSTALLER_BYTES = 700 * 1024 * 1024
 const REQUEST_TIMEOUT_MS = 20_000
-const VERSION_PATTERN = /^v?(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-([0-9A-Za-z.-]+))?(?:\+[0-9A-Za-z.-]+)?$/
+const VERSION_PATTERN =
+  /^v?(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-([0-9A-Za-z.-]+))?(?:\+[0-9A-Za-z.-]+)?$/
 
 interface GitHubAsset {
   name?: unknown
@@ -50,11 +51,16 @@ function isNewerVersion(candidate: string, current: string): boolean {
   const installed = parseVersion(current)
   if (!next || !installed) throw new Error('Le numéro de version reçu est invalide.')
   for (let index = 0; index < 3; index += 1) {
-    if (next.core[index] !== installed.core[index]) return next.core[index]! > installed.core[index]!
+    if (next.core[index] !== installed.core[index])
+      return next.core[index]! > installed.core[index]!
   }
   if (!next.prerelease.length) return installed.prerelease.length > 0
   if (!installed.prerelease.length) return false
-  for (let index = 0; index < Math.max(next.prerelease.length, installed.prerelease.length); index += 1) {
+  for (
+    let index = 0;
+    index < Math.max(next.prerelease.length, installed.prerelease.length);
+    index += 1
+  ) {
     const a = next.prerelease[index]
     const b = installed.prerelease[index]
     if (a === undefined) return false
@@ -74,7 +80,12 @@ function releaseNotes(body: unknown): string[] {
   if (typeof body !== 'string') return []
   return body
     .split(/\r?\n/)
-    .map((line) => line.replace(/^\s*(?:[-*+]\s+|\d+\.\s+)/, '').replace(/[`*_>#]/g, '').trim())
+    .map((line) =>
+      line
+        .replace(/^\s*(?:[-*+]\s+|\d+\.\s+)/, '')
+        .replace(/[`*_>#]/g, '')
+        .trim()
+    )
     .filter((line) => line.length > 0 && line.length <= 280)
     .slice(0, 8)
 }
@@ -84,7 +95,8 @@ export class UpdateService {
   private downloading: Promise<void> | null = null
 
   async check(): Promise<AppUpdateInfo | null> {
-    if (!app.isPackaged || process.platform !== 'win32') return null
+    if (!app.isPackaged || process.platform !== 'win32')
+      return null
     const response = await fetch(RELEASE_API, {
       headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'NEXUS-Updater' },
       signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
@@ -93,14 +105,20 @@ export class UpdateService {
     if (!response.ok) throw new Error(`GitHub a répondu HTTP ${response.status}.`)
     const release = (await response.json()) as GitHubRelease
     if (release.draft === true || release.prerelease === true) return null
-    if (typeof release.tag_name !== 'string') throw new Error('La release ne contient pas de version.')
+    if (typeof release.tag_name !== 'string')
+      throw new Error('La release ne contient pas de version.')
     const version = release.tag_name.replace(/^v/i, '')
-    if (!parseVersion(version)) throw new Error('La release contient un numéro de version invalide.')
+    if (!parseVersion(version))
+      throw new Error('La release contient un numéro de version invalide.')
     if (!isNewerVersion(version, app.getVersion())) return null
     const assets = Array.isArray(release.assets) ? (release.assets as GitHubAsset[]) : []
     const expectedName = `nexus-${version}-setup.exe`
     const asset = assets.find((item) => item.name === expectedName)
-    if (!asset || typeof asset.browser_download_url !== 'string' || typeof asset.size !== 'number') {
+    if (
+      !asset ||
+      typeof asset.browser_download_url !== 'string' ||
+      typeof asset.size !== 'number'
+    ) {
       throw new Error('L’installateur Windows de cette version est introuvable.')
     }
     const url = new URL(asset.browser_download_url)
@@ -108,13 +126,15 @@ export class UpdateService {
       url.protocol !== 'https:' ||
       url.hostname !== 'github.com' ||
       url.pathname !== `/Romanusony/NEXUS/releases/download/${release.tag_name}/${expectedName}` ||
-      asset.size <= 0 || asset.size > MAX_INSTALLER_BYTES
+      asset.size <= 0 ||
+      asset.size > MAX_INSTALLER_BYTES
     ) {
       throw new Error('Les informations de téléchargement de la release sont invalides.')
     }
-    const digest = typeof asset.digest === 'string' && /^sha256:[a-f0-9]{64}$/i.test(asset.digest)
-      ? asset.digest.slice('sha256:'.length).toLowerCase()
-      : null
+    const digest =
+      typeof asset.digest === 'string' && /^sha256:[a-f0-9]{64}$/i.test(asset.digest)
+        ? asset.digest.slice('sha256:'.length).toLowerCase()
+        : null
     let releaseUrl = `${RELEASE_PAGE}/latest`
     if (typeof release.html_url === 'string') {
       try {
@@ -153,7 +173,9 @@ export class UpdateService {
     if (this.downloading) return this.downloading
     if (!this.release) throw new Error('Vérifiez d’abord la disponibilité de la mise à jour.')
     if (!app.isPackaged || process.platform !== 'win32') {
-      throw new Error('La mise à jour automatique est disponible dans la version Windows installée.')
+      throw new Error(
+        'La mise à jour automatique est disponible dans la version Windows installée.'
+      )
     }
     const release = this.release
     this.downloading = this.downloadAndLaunch(release, onProgress).finally(() => {
@@ -174,14 +196,19 @@ export class UpdateService {
         signal: AbortSignal.timeout(10 * 60 * 1000),
         redirect: 'follow'
       })
-      if (!response.ok || !response.body) throw new Error(`Téléchargement impossible (HTTP ${response.status}).`)
+      if (!response.ok || !response.body)
+        throw new Error(`Téléchargement impossible (HTTP ${response.status}).`)
       const finalUrl = new URL(response.url)
-      if (finalUrl.protocol !== 'https:' || finalUrl.hostname !== 'release-assets.githubusercontent.com') {
+      if (
+        finalUrl.protocol !== 'https:' ||
+        finalUrl.hostname !== 'release-assets.githubusercontent.com'
+      ) {
         throw new Error('Le serveur de téléchargement n’est pas approuvé.')
       }
       const headerSize = Number(response.headers.get('content-length'))
       const total = Number.isFinite(headerSize) && headerSize > 0 ? headerSize : release.assetSize
-      if (total > MAX_INSTALLER_BYTES) throw new Error('La taille de l’installateur dépasse la limite autorisée.')
+      if (total > MAX_INSTALLER_BYTES)
+        throw new Error('La taille de l’installateur dépasse la limite autorisée.')
       let transferred = 0
       const hash = createHash('sha256')
       const meter = new TransformStream<Uint8Array, Uint8Array>({
@@ -191,7 +218,11 @@ export class UpdateService {
             throw new Error('Le téléchargement dépasse la taille annoncée par GitHub.')
           }
           hash.update(chunk)
-          onProgress({ percent: Math.min(100, Math.round((transferred / total) * 100)), transferred, total })
+          onProgress({
+            percent: Math.min(100, Math.round((transferred / total) * 100)),
+            transferred,
+            total
+          })
           controller.enqueue(chunk)
         }
       })
@@ -199,7 +230,8 @@ export class UpdateService {
         response.body.pipeThrough(meter),
         createWriteStream(installerPath, { flags: 'wx' })
       )
-      if (transferred !== release.assetSize) throw new Error('La taille du fichier téléchargé ne correspond pas à la release.')
+      if (transferred !== release.assetSize)
+        throw new Error('La taille du fichier téléchargé ne correspond pas à la release.')
       if (release.digest && hash.digest('hex') !== release.digest) {
         throw new Error('La vérification SHA-256 de l’installateur a échoué.')
       }

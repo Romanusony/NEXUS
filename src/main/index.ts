@@ -2,7 +2,9 @@ import { app } from 'electron'
 import { NexusApplication } from './app/bootstrap'
 import { initLogger, log } from './core/logger'
 
+import { join } from 'node:path'
 app.setName('NEXUS')
+app.setPath('userData', join(app.getPath('appData'), 'NEXUS'))
 app.setAppUserModelId('com.nexus.controlcenter')
 
 if (process.env['NEXUS_E2E_USER_DATA']) {

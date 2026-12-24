@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Loader2 } from 'lucide-react'
 import type { DeviceCreateInput, DeviceUpdateInput } from '@shared/schemas/project'
 import type { DeviceRecord } from '@shared/types/project'
@@ -101,13 +101,15 @@ function DeviceFormContent({
   const [error, setError] = useState<string | null>(null)
   const { t } = useI18n()
   const [saving, setSaving] = useState(false)
-  const [serialPorts, setSerialPorts] = useState<Array<{ path: string; manufacturer: string | null }>>([])
+  const [serialPorts, setSerialPorts] = useState<
+    Array<{ path: string; manufacturer: string | null }>
+  >([])
 
-  useState(() => {
+  useEffect(() => {
     void window.nexus.devices.serialPorts().then((result) => {
       if (result.ok) setSerialPorts(result.data)
     })
-  })
+  }, [])
 
   const submit = async (event: React.FormEvent): Promise<void> => {
     event.preventDefault()
@@ -118,9 +120,7 @@ function DeviceFormContent({
       return
     }
     if (!MQTT_CLIENT_ID_PATTERN.test(form.mqttClientId.trim())) {
-      setError(
-        t('deviceForm.invalidMqttId')
-      )
+      setError(t('deviceForm.invalidMqttId'))
       return
     }
 
@@ -132,7 +132,8 @@ function DeviceFormContent({
         transport: form.transport,
         mqttClientId: form.mqttClientId.trim(),
         serialPort: form.serialPort.trim(),
-        serialBaud: Number(form.serialBaud) as 9600 | 19200 | 38400 | 57600 | 115200 | 230400 | 460800 | 921600,
+        serialBaud: Number(form.serialBaud) as
+          9600 | 19200 | 38400 | 57600 | 115200 | 230400 | 460800 | 921600,
         ip: form.ip.trim(),
         mac: form.mac.trim(),
         model: form.model.trim(),
@@ -157,14 +158,12 @@ function DeviceFormContent({
       open
       onClose={onClose}
       title={device ? t('deviceForm.titleEdit') : t('deviceForm.titleNew')}
-      description={
-        device
-          ? t('deviceForm.editDescription')
-          : t('deviceForm.createDescriptionFull')
-      }
+      description={device ? t('deviceForm.editDescription') : t('deviceForm.createDescriptionFull')}
       footer={
         <>
-          <Button type="button" variant="ghost" onClick={onClose} disabled={saving}>{t('common.cancel')}</Button>
+          <Button type="button" variant="ghost" onClick={onClose} disabled={saving}>
+            {t('common.cancel')}
+          </Button>
           <Button
             type="submit"
             form="device-form"
@@ -211,7 +210,15 @@ function DeviceFormContent({
 
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label={t('deviceForm.connection')} hint={t('deviceForm.connectionHint')}>
-            <Select value={form.transport} onChange={(event) => setForm((state) => ({ ...state, transport: event.target.value as 'mqtt' | 'serial' }))}>
+            <Select
+              value={form.transport}
+              onChange={(event) =>
+                setForm((state) => ({
+                  ...state,
+                  transport: event.target.value as 'mqtt' | 'serial'
+                }))
+              }
+            >
               <option value="mqtt">{t('deviceForm.connMqtt')}</option>
               <option value="serial">{t('deviceForm.connUsb')}</option>
             </Select>
@@ -232,18 +239,41 @@ function DeviceFormContent({
 
         {form.transport === 'serial' ? (
           <div className="grid gap-4 sm:grid-cols-2">
-            <Field label={t('deviceForm.serialPort')} hint={t('deviceForm.serialPortHint')} required>
-              <Select value={form.serialPort} onChange={(event) => setForm((state) => ({ ...state, serialPort: event.target.value }))}>
+            <Field
+              label={t('deviceForm.serialPort')}
+              hint={t('deviceForm.serialPortHint')}
+              required
+            >
+              <Select
+                value={form.serialPort}
+                onChange={(event) =>
+                  setForm((state) => ({ ...state, serialPort: event.target.value }))
+                }
+              >
                 <option value="">{t('deviceForm.selectPort')}</option>
                 {serialPorts.map((port) => (
-                  <option key={port.path} value={port.path}>{port.path}{port.manufacturer ? ` — ${port.manufacturer}` : ''}</option>
+                  <option key={port.path} value={port.path}>
+                    {port.path}
+                    {port.manufacturer ? ` — ${port.manufacturer}` : ''}
+                  </option>
                 ))}
-                {form.serialPort && !serialPorts.some((p) => p.path === form.serialPort) ? <option value={form.serialPort}>{form.serialPort}</option> : null}
+                {form.serialPort && !serialPorts.some((p) => p.path === form.serialPort) ? (
+                  <option value={form.serialPort}>{form.serialPort}</option>
+                ) : null}
               </Select>
             </Field>
             <Field label={t('deviceForm.baud')}>
-              <Select value={form.serialBaud} onChange={(event) => setForm((state) => ({ ...state, serialBaud: event.target.value }))}>
-                {[9600,19200,38400,57600,115200,230400,460800,921600].map((b) => <option key={b} value={String(b)}>{b}</option>)}
+              <Select
+                value={form.serialBaud}
+                onChange={(event) =>
+                  setForm((state) => ({ ...state, serialBaud: event.target.value }))
+                }
+              >
+                {[9600, 19200, 38400, 57600, 115200, 230400, 460800, 921600].map((b) => (
+                  <option key={b} value={String(b)}>
+                    {b}
+                  </option>
+                ))}
               </Select>
             </Field>
           </div>

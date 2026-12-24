@@ -1,5 +1,6 @@
 import { app, Menu, Notification, session } from 'electron'
 import { randomUUID } from 'node:crypto'
+import { Studio } from '../services/studio'
 import { LocalLinks } from '../services/local-links'
 import { NexusDatabase } from '../db/database'
 import { DeviceRepository } from '../repositories/device-repository'
@@ -52,6 +53,7 @@ export class NexusApplication {
   private quickPanelWindow: QuickPanelWindow | null = null
   private maintenanceTimer: ReturnType<typeof setInterval> | null = null
   private reminders: ReminderService | null = null
+  private studio?: Studio
   private links?: LocalLinks
   private started = false
 
@@ -66,9 +68,19 @@ export class NexusApplication {
     app.setAppUserModelId('com.nexus.controlcenter')
     Menu.setApplicationMenu(null)
 
-    session.defaultSession.setPermissionRequestHandler((_webContents, _permission, callback) =>
-      callback(false)
-    )
+    session.defaultSession.setPermissionRequestHandler(async (contents, permission, callback) => {
+      if (permission !== 'geolocation' || contents !== this.mainWindow?.getWindow()?.webContents)
+        return callback(false)
+      const { dialog } = await import('electron')
+      const result = await dialog.showMessageBox({
+        message:
+          'Autoriser la localisation pour la météo ? Les coordonnées seront transmises à Open-Meteo et utilisées pour la carte.',
+        buttons: ['Annuler', 'Autoriser'],
+        defaultId: 0,
+        cancelId: 0
+      })
+      callback(result.response === 1)
+    })
 
     app.on('web-contents-created', (_event, contents) => {
       contents.setWindowOpenHandler(() => ({ action: 'deny' }))
@@ -81,7 +93,7 @@ export class NexusApplication {
     const backup = new BackupService(database, this.settings)
     if (app.isPackaged && !process.env['NEXUS_E2E_USER_DATA']) {
       const startAtLogin = this.settings.get().startAtLogin
-      app.setLoginItemSettings({ openAtLogin: startAtLogin })
+      app.setLoginItemSettings({ name: 'NEXUS', openAtLogin: startAtLogin })
       log.info('Windows startup preference applied', {
         requested: startAtLogin,
         registered: app.getLoginItemSettings().openAtLogin
@@ -268,7 +280,19 @@ export class NexusApplication {
 
     serial.onDeviceUpdate((device) => this.mainWindow?.send('mqtt:device-update', device))
     serial.start()
-    this.links=new LocalLinks(database)
+    this.links = new LocalLinks(database, (port) =>
+      devices.list().some((d) => d.transport === 'serial' && d.serialPort?.toUpperCase() === port)
+    )
+    serial.onLine = (id, line) => this.links?.scope.receive(id, line)
+    serial.onClosed = (id) => this.links?.scope.disconnect(id)
+    serial.reserved = (id) =>
+      this.links
+        ?.snapshot()
+        .some((l) => l.id === id && ['ready', 'connecting'].includes(l.status)) ?? false
+    this.links.projectSend = (id, value) => serial.raw(id, value)
+    this.studio = new Studio(database, this.links, devices, telemetry, serial)
+    mqtt.onDeviceUpdate((d) => this.studio?.device(d))
+    serial.onDeviceUpdate((d) => this.studio?.device(d))
     this.links.start()
 
     try {
@@ -308,6 +332,7 @@ export class NexusApplication {
 
     if (this.maintenanceTimer) clearInterval(this.maintenanceTimer)
     this.maintenanceTimer = null
+    this.studio?.stop()
     this.links?.stop()
     await this.reminders?.stop()
     this.reminders = null

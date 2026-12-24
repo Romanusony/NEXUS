@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { deviceOperation, type DeviceManifest } from './device-manifest'
 export const address = z.string().regex(/^[A-F0-9]{12}$/)
-const com = z.string().regex(/^COM[1-9]\d{0,3}$/)
+export const com = z.string().regex(/^COM[1-9]\d{0,3}$/)
 export const light = z.union([
   z.boolean(),
   z.number().int().min(1).max(100),
@@ -19,8 +19,14 @@ export const linkRequest = z.discriminatedUnion('op', [
   }),
   z.object({ op: z.literal('disconnect'), id: z.union([address, com]) }),
   z.object({ op: z.literal('forget'), id: z.union([address, com]) }),
-  z.object({ op: z.literal('light'), id: address, value: light }),
+  z.object({ op: z.literal('light'), id: address, value: light, smooth: z.boolean().optional() }),
   z.object({ op: z.literal('send'), id: com, value: z.string().regex(/^[ -~]{1,63}$/) }),
+  z.object({
+    op: z.literal('gpio'),
+    id: com,
+    n: z.number().int().min(0).max(255),
+    value: z.union([z.literal(0), z.literal(1)])
+  }),
   z.object({ op: z.literal('invoke'), id: com, value: deviceOperation })
 ])
 export type LinkRequest = z.infer<typeof linkRequest>

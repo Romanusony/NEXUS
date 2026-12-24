@@ -1,3 +1,5 @@
+import { Compact } from './components/compact'
+import { telemetryValues } from './lib/telemetry'
 import { StrictMode, useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { ExternalLink, RadioTower } from 'lucide-react'
@@ -51,13 +53,19 @@ function QuickPanelApp(): React.JSX.Element {
       </header>
       {error ? <p className="mb-2 text-xs text-danger">{error}</p> : null}
       <div className="min-h-0 flex-1 space-y-2 overflow-auto">
+        <Compact />
         {devices.length === 0 ? (
           <Card className="p-4 text-center text-xs text-muted">{t('quickPanel.empty')}</Card>
         ) : (
           devices.map((device) => (
             <Card key={device.id} className="flex items-center justify-between gap-2 px-3 py-2.5">
               <div className="min-w-0">
-                <p className="truncate text-xs font-medium">{device.name}</p>
+                <p className="truncate text-xs font-medium">
+                  {device.name}{' '}
+                  {telemetryValues(device).temperature != null
+                    ? telemetryValues(device).temperature + ' °C'
+                    : ''}
+                </p>
                 <p className="text-[10px] text-muted">
                   {device.lastSeenAt
                     ? new Date(device.lastSeenAt).toLocaleTimeString('fr-FR')

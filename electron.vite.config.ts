@@ -13,7 +13,7 @@ function contentSecurityPolicy(): Plugin {
     "default-src 'self'",
     "script-src 'self'",
     "style-src 'self' 'unsafe-inline'",
-    "img-src 'self' data:",
+    "img-src 'self' data: https://tile.openstreetmap.org https://tilecache.rainviewer.com",
     "font-src 'self' data:",
     "connect-src 'self'",
     "object-src 'none'",

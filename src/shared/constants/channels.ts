@@ -1,6 +1,8 @@
 export const IPC_CHANNELS = {
-  LINK:'links:request',
-  LINK_EVENT:'links:changed',
+  SCOPE: 'studio:scope',
+  STUDIO: 'studio:action',
+  LINK: 'links:request',
+  LINK_EVENT: 'links:changed',
   APP_GET_INFO: 'app:get-info',
   APP_SHOW_MAIN: 'app:show-main',
   APP_RENDERER_READY: 'app:renderer-ready',

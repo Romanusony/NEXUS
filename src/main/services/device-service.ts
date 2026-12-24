@@ -43,7 +43,22 @@ export class DeviceService {
     return this.devices.findByMqttClientId(mqttClientId)
   }
 
-    create(input: DeviceCreateInput, options: DeviceCreateOptions = {}): DeviceRecord {
+  private checkPort(port: string, id?: string) {
+    if (!/^COM[1-9]\d{0,3}$/i.test(port))
+      throw new AppError('VALIDATION_ERROR', 'Port COM invalide.')
+    if (
+      this.devices
+        .list()
+        .some(
+          (d) =>
+            d.id !== id &&
+            d.transport === 'serial' &&
+            d.serialPort?.toUpperCase() === port.toUpperCase()
+        )
+    )
+      throw new AppError('CONFLICT', 'Port déjà attribué à un appareil.')
+  }
+  create(input: DeviceCreateInput, options: DeviceCreateOptions = {}): DeviceRecord {
     if (input.projectId !== null && !this.projects.get(input.projectId)) {
       throw new AppError('NOT_FOUND', 'Le projet selectionne est introuvable.')
     }
@@ -67,12 +82,13 @@ export class DeviceService {
       throw new AppError('VALIDATION_ERROR', 'Selectionne un port serie pour un appareil USB.')
     }
 
+    if (input.transport === 'serial') this.checkPort(input.serialPort.trim())
     return this.devices.create({
       projectId: input.projectId,
       name: input.name,
       transport: input.transport,
       mqttClientId: input.mqttClientId,
-      serialPort: input.transport === 'serial' ? optional(input.serialPort) : null,
+      serialPort: input.transport === 'serial' ? optional(input.serialPort.toUpperCase()) : null,
       serialBaud: input.transport === 'serial' ? input.serialBaud : null,
       ip: optional(input.ip),
       mac: optional(input.mac),
@@ -81,7 +97,7 @@ export class DeviceService {
     })
   }
 
-    update(id: string, patch: DeviceUpdateInput): DeviceRecord {
+  update(id: string, patch: DeviceUpdateInput): DeviceRecord {
     const current = this.devices.get(id)
     if (!current) {
       throw new AppError('NOT_FOUND', 'Appareil introuvable.')
@@ -104,14 +120,19 @@ export class DeviceService {
     }
 
     const nextTransport = patch.transport ?? current.transport
-    const nextSerialPort = patch.serialPort !== undefined ? optional(patch.serialPort) : current.serialPort
+    const nextSerialPort =
+      patch.serialPort !== undefined ? optional(patch.serialPort) : current.serialPort
     if (nextTransport === 'serial' && !nextSerialPort) {
       throw new AppError('VALIDATION_ERROR', 'Selectionne un port serie pour un appareil USB.')
     }
 
+    if (nextTransport === 'serial' && nextSerialPort) this.checkPort(nextSerialPort, id)
     const normalized: DeviceUpdateInput = {
       ...patch,
-      serialPort: patch.serialPort !== undefined ? (optional(patch.serialPort) ?? '') : undefined,
+      serialPort:
+        patch.serialPort !== undefined
+          ? (optional(patch.serialPort.toUpperCase()) ?? '')
+          : undefined,
       ip: patch.ip !== undefined ? (optional(patch.ip) ?? '') : undefined,
       mac: patch.mac !== undefined ? (optional(patch.mac) ?? '') : undefined,
       model: patch.model !== undefined ? (optional(patch.model) ?? '') : undefined,

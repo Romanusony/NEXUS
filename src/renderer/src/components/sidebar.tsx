@@ -1,6 +1,17 @@
 import { NavLink } from 'react-router-dom'
 import {
-  Activity, Bluetooth,
+  Activity,
+  Bluetooth,
+  Cable,
+  CloudSun,
+  Plane,
+  Bike,
+  ChartSpline,
+  House,
+  Smartphone,
+  Library,
+  Workflow,
+  HardDrive,
   Boxes,
   Cpu,
   Code2,
@@ -21,6 +32,16 @@ const navigation: Array<{ to: string; key: string; icon: LucideIcon; end?: boole
   { to: '/', key: 'nav.dashboard', icon: Gauge, end: true },
   { to: '/projects', key: 'nav.projects', icon: Boxes },
   { to: '/devices', key: 'nav.devices', icon: Cpu },
+  { to: '/usb', key: 'Série & GPIO', icon: Cable },
+  { to: '/sensors', key: 'Capteurs & réseau', icon: ChartSpline },
+  { to: '/weather', key: 'NEXUS Weather', icon: CloudSun },
+  { to: '/drone', key: 'NEXUS Drone', icon: Plane },
+  { to: '/bmx', key: 'BMX Race', icon: Bike },
+  { to: '/rules', key: 'Automatisations', icon: Workflow },
+  { to: '/home', key: 'Plan de maison', icon: House },
+  { to: '/remote', key: 'NEXUS Remote', icon: Smartphone },
+  { to: '/parts', key: 'Composants', icon: Library },
+  { to: '/flash', key: 'Flash ESP32', icon: HardDrive },
   { to: '/firmware', key: 'nav.firmware', icon: Code2 },
   { to: '/wled', key: 'nav.wled', icon: Lightbulb },
   { to: '/govee', key: 'nav.govee', icon: Bluetooth },
@@ -50,12 +71,15 @@ export function Sidebar({
     mqttStatus === 'connected' ? 'success' : mqttStatus === 'error' ? 'danger' : 'neutral'
 
   return (
-    <aside className="flex w-52 shrink-0 flex-col overflow-y-auto border-r border-border bg-surface sm:w-60">
+    <aside
+      style={{ resize: 'horizontal', minWidth: 188, maxWidth: 340 }}
+      className="flex w-52 shrink-0 flex-col overflow-y-auto border-r border-border bg-surface sm:w-60"
+    >
       <div className="drag-region flex items-center gap-3 px-4 py-5">
         <img src={logoUrl} alt="NEXUS" className="size-9 rounded-lg" />
         <div className="min-w-0">
           <p className="text-sm font-semibold tracking-[0.14em]">NEXUS</p>
-          <p className="truncate text-[11px] text-muted">{t(language, 'sidebar.subtitle')}</p>
+          <p className="truncate text-[11px] text-muted">VERSION D’ESSAI</p>
         </div>
       </div>
 
@@ -93,7 +117,7 @@ export function Sidebar({
       </div>
 
       <p className="px-4 pb-3 text-[10px] tracking-wide text-muted uppercase">
-        v{info?.version ?? '1.5.4'}
+        v{info?.version ?? '1.6.0-preview.1'}
       </p>
     </aside>
   )

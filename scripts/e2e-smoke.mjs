@@ -13,18 +13,26 @@ const require = createRequire(import.meta.url)
 const appData = await mkdtemp(join(tmpdir(), 'nexus-e2e-appdata-'))
 const packaged = process.argv.includes('--packaged')
 const electronPath = packaged
-  ? resolve(process.env.NEXUS_E2E_EXECUTABLE || 'release/local/win-unpacked/NEXUS.exe')
+  ? resolve(process.env.NEXUS_E2E_EXECUTABLE || 'dist/win-unpacked/NEXUS.exe')
   : require('electron')
 let application
 
 try {
   application = await electron.launch({
     executablePath: electronPath,
-    args: packaged ? [] : [resolve('.')],
+    args: [
+      ...(packaged ? [] : [resolve('.')]),
+      '--disable-renderer-backgrounding',
+      '--disable-backgrounding-occluded-windows',
+      '--disable-background-timer-throttling'
+    ],
     cwd: process.cwd(),
-    env: { ...process.env, NEXUS_E2E_USER_DATA: appData }
+    env: { ...process.env, NEXUS_E2E_USER_DATA: appData, NEXUS_E2E_HIDDEN: '1' }
   })
   const page = await application.firstWindow({ timeout: 45_000 })
+  await application.evaluate(({ BrowserWindow }) => {
+    for (const win of BrowserWindow.getAllWindows()) win.webContents.setBackgroundThrottling(false)
+  })
   const rendererErrors = []
   page.on('pageerror', (error) => rendererErrors.push(error.message))
 
@@ -37,7 +45,7 @@ try {
   }
   await openUsb()
   await page.getByRole('heading', { name: 'Liaison série' }).waitFor()
-  await page.getByRole('button', { name: 'Actualiser' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Actualiser', exact: true }).click()
   await page.getByText('Macropad · Préparer les profils').click()
   await page.getByPlaceholder('Nom de touche').fill('Lecture')
   await page.getByRole('button', { name: 'Enregistrer le profil' }).click()
@@ -64,29 +72,48 @@ try {
   }
   await page.getByRole('link', { name: 'Tableau de bord' }).click()
   await page.getByRole('heading', { name: 'Tableau de bord' }).waitFor()
-  async function checkGrid() {
+  async function checkGrid(expectedWidth) {
+    // Une fenêtre masquée peut recevoir ResizeObserver bien après le changement de taille.
+    if (expectedWidth)
+      await page.waitForFunction((w) => Math.abs(globalThis.innerWidth - w) < 4, expectedWidth, {
+        timeout: 6000,
+        polling: 100
+      })
     await page.waitForTimeout(300)
-    const result = await page.locator('[data-widget-id]').evaluateAll((nodes) => {
-      const boxes = nodes.map((n) => n.getBoundingClientRect())
-      return boxes.every(
-        (b, i) =>
-          b.width > 0 &&
-          b.height > 0 &&
-          b.right <= globalThis.innerWidth &&
-          boxes
-            .slice(0, i)
-            .every(
-              (a) =>
-                a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top
-            )
-      )
-    })
-    assert.ok(result, 'Grille superposée ou hors écran')
+    const read = () =>
+      page.locator('[data-widget-id]').evaluateAll((nodes) => {
+        const boxes = nodes.map((n) => n.getBoundingClientRect())
+        return (
+          boxes.length > 0 &&
+          boxes.every(
+            (b, i) =>
+              b.width > 0 &&
+              b.height > 0 &&
+              b.right <= globalThis.innerWidth &&
+              boxes
+                .slice(0, i)
+                .every(
+                  (a) =>
+                    a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top
+                )
+          )
+        )
+      })
+    const deadline = Date.now() + 5000
+    while (!(await read()) && Date.now() < deadline) await page.waitForTimeout(100)
+    assert.ok(await read(), 'Grille superposée ou hors écran à ' + expectedWidth + ' px')
+    console.log(
+      'Grille sans chevauchement ·',
+      await page.evaluate(() => globalThis.innerWidth),
+      'px'
+    )
   }
   async function drag(x, y, dx, dy) {
     await page.mouse.move(x, y)
+    await page.waitForTimeout(70)
     await page.mouse.down()
-    await page.mouse.move(x + dx, y + dy, { steps: 10 })
+    await page.mouse.move(x + dx, y + dy, { steps: 3 })
+    await page.waitForTimeout(100)
     await page.mouse.up()
     await page.waitForTimeout(300)
   }
@@ -124,6 +151,19 @@ try {
   assert.ok(fixture.ok, fixture.error?.message)
   await page.reload()
   await page.getByRole('button', { name: 'Modifier', exact: true }).click()
+  await page.evaluate(() => {
+    globalThis.dragTrace = []
+    for (const name of ['mousedown', 'mousemove', 'mouseup'])
+      globalThis.document.addEventListener(
+        name,
+        (e) => {
+          if (name === 'mousedown') globalThis.dragTrace = []
+          if (e.buttons || name === 'mouseup')
+            globalThis.dragTrace.push([name, e.clientX, e.clientY])
+        },
+        true
+      )
+  })
   for (const { type } of fixture.data.layout) {
     const item = page.locator(`[data-widget-id="${type}"]`)
     await item.evaluate((n) => n.scrollIntoView({ block: 'center' }))
@@ -132,9 +172,12 @@ try {
     const handle = await item.locator('.react-resizable-handle-se').boundingBox()
     await drag(handle.x + handle.width / 2, handle.y + handle.height / 2, 95, 55)
     const after = await item.boundingBox()
+    console.log(type, before.width, before.height, '->', after.width, after.height)
     assert.ok(
       after.width > before.width && after.height > before.height,
-      type + ' resize ' + JSON.stringify({ before, after })
+      type +
+        ' resize ' +
+        JSON.stringify({ before, after, trace: await page.evaluate(() => globalThis.dragTrace) })
     )
   }
   const last = page.locator('[data-widget-id="wled-control"]')
@@ -144,7 +187,9 @@ try {
   await last.getByRole('button', { name: /Dupliquer/ }).click()
   await checkGrid()
   await page.getByRole('button', { name: 'Enregistrer', exact: true }).click()
-  await page.locator('[data-widget-id="metric"] .react-resizable-handle-se').waitFor({ state: 'hidden' })
+  await page
+    .locator('[data-widget-id="metric"] .react-resizable-handle-se')
+    .waitFor({ state: 'hidden' })
   await page.reload()
   await page.locator('[data-widget-id="metric"]').waitFor()
   const restored = await page.evaluate(
@@ -187,7 +232,7 @@ try {
       ({ BrowserWindow }, size) => BrowserWindow.getAllWindows()[0].setSize(...size),
       size
     )
-    await checkGrid()
+    await checkGrid(size[0])
     assert.equal(await page.locator('aside').evaluate((n) => n.getBoundingClientRect().top), 0)
   }
   const windows = await page.evaluate(async (id) => {
@@ -275,5 +320,7 @@ try {
     appData.startsWith(`${tmpdir()}${process.platform === 'win32' ? '\\' : '/'}`),
     'nettoyage limité au répertoire temporaire généré'
   )
-  await rm(appData, { recursive: true, force: true })
+  await rm(appData, { recursive: true, force: true, maxRetries: 8, retryDelay: 200 }).catch((e) => {
+    console.warn('Nettoyage du profil temporaire impossible', e.message)
+  })
 }

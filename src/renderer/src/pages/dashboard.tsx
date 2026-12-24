@@ -459,6 +459,22 @@ export function DashboardPage(): React.JSX.Element {
                   <Plus size={15} />
                   {t('dashboard.addWidgetBtn')}
                 </Button>
+                <Button
+                  variant="subtle"
+                  onClick={() =>
+                    mutateLayout((items) =>
+                      items.reduce<DashboardLayoutItem[]>(
+                        (done, item) => [
+                          ...done,
+                          { ...item, ...nextWidgetPosition(done, item.w, item.h, DASHBOARD_COLS) }
+                        ],
+                        []
+                      )
+                    )
+                  }
+                >
+                  Réinitialiser la disposition
+                </Button>
                 <Button variant="subtle" onClick={cancelEdit}>
                   <RotateCcw size={15} />
                   {t('dashboard.cancel')}
@@ -483,6 +499,30 @@ export function DashboardPage(): React.JSX.Element {
           </div>
         }
       />
+      {!editing && activeLayout.length === 0 && (
+        <div className="lab">
+          <div className="tiles">
+            {[
+              {
+                title: 'Connecter un appareil',
+                hint: 'USB, Bluetooth, MQTT ou Wi-Fi',
+                path: '/devices'
+              },
+              { title: 'Préparer une sortie', hint: 'Météo, BMX et drone', path: '/weather' },
+              { title: 'Ouvrir l’atelier', hint: 'Moniteur série, courbes et GPIO', path: '/usb' }
+            ].map(({ title, hint, path }) => (
+              <button
+                key={path}
+                style={{ textAlign: 'left', padding: 18 }}
+                onClick={() => navigate(path)}
+              >
+                <strong className="text-sm">{title} ↗</strong>
+                <p>{hint}</p>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
       {editing ? <p className="-mt-3 text-xs text-muted">{t('dashboard.editHint')}</p> : null}
       {dashboardsError ? (
         <div className="rounded-lg border border-danger/30 bg-danger/10 px-4 py-3 text-xs text-danger">

@@ -51,6 +51,7 @@ export function DeviceAlerts({
   const [error, setError] = useState<string | null>(null)
   const [metricKey, setMetricKey] = useState(metrics[0]?.key ?? 'temperature')
   const [operator, setOperator] = useState<AlertOperator>('gt')
+  const [editing, modify] = useState<AlertRule | null>(null)
   const [threshold, setThreshold] = useState('')
   const [hysteresis, setHysteresis] = useState('0')
   const [cooldownSeconds, setCooldownSeconds] = useState('0')
@@ -63,9 +64,19 @@ export function DeviceAlerts({
   const [widgetChoice, setWidgetChoice] = useState('')
 
   const metricKeys = useMemo(() => {
-    const keys = [...metrics.map((metric) => metric.key), 'device_status']
-    return keys.length > 0 ? keys : ['temperature', 'humidity', 'pressure', 'luminosity']
-  }, [metrics])
+    return Array.from(
+      new Set([
+        ...metrics.map((m) => m.key),
+        ...rules.map((r) => r.metricKey),
+        'temperature',
+        'humidity',
+        'pressure',
+        'voltage',
+        'current',
+        'device_status'
+      ])
+    )
+  }, [metrics, rules])
 
   useEffect(() => {
     void window.nexus.dashboards.list().then((result) => {
@@ -163,38 +174,46 @@ export function DeviceAlerts({
     setBusy(true)
     setError(null)
     try {
-      await unwrap(
-        window.nexus.alerts.createRule({
-          deviceId: device.id,
-          metricKey: effectiveMetricKey,
-          operator,
-          threshold: value,
-          hysteresis: Math.max(0, Number(hysteresis.replace(',', '.')) || 0),
-          cooldownSeconds: Math.max(0, Number(cooldownSeconds) || 0),
-          action:
-            actionKind === 'notify'
-              ? { kind: 'notify' }
-              : actionKind === 'command'
-                ? {
-                    kind: 'command',
-                    command: commandKey,
-                    args:
-                      commandValue === ''
-                        ? {}
-                        : {
-                            value: Number.isFinite(Number(commandValue))
-                              ? Number(commandValue)
-                              : commandValue
-                          }
-                  }
-                : {
-                    kind: 'widget',
-                    dashboardId: widgetChoice.split('|')[0] ?? '',
-                    widgetId: widgetChoice.split('|')[1] ?? ''
-                  },
-          enabled: true
-        })
-      )
+      const patch: import('@shared/schemas/alert').AlertRuleUpdateInput = {
+        metricKey: effectiveMetricKey,
+        operator,
+        threshold: value,
+        hysteresis: Math.max(0, Number(hysteresis.replace(',', '.')) || 0),
+        cooldownSeconds: Math.max(0, Number(cooldownSeconds) || 0),
+        action:
+          actionKind === 'notify'
+            ? { kind: 'notify' }
+            : actionKind === 'command'
+              ? {
+                  kind: 'command',
+                  command: commandKey,
+                  args:
+                    commandValue === ''
+                      ? {}
+                      : {
+                          value: Number.isFinite(Number(commandValue))
+                            ? Number(commandValue)
+                            : commandValue
+                        }
+                }
+              : {
+                  kind: 'widget',
+                  dashboardId: widgetChoice.split('|')[0] ?? '',
+                  widgetId: widgetChoice.split('|')[1] ?? ''
+                }
+      }
+      if (editing) await unwrap(window.nexus.alerts.updateRule(editing.id, patch))
+      else
+        await unwrap(
+          window.nexus.alerts.createRule({
+            deviceId: device.id,
+            metricKey: effectiveMetricKey,
+            operator,
+            threshold: value,
+            ...patch
+          })
+        )
+      modify(null)
       setThreshold('')
       await load()
     } catch (cause) {
@@ -222,6 +241,7 @@ export function DeviceAlerts({
     setError(null)
     try {
       await unwrap(window.nexus.alerts.removeRule(rule.id))
+      if (editing?.id === rule.id) modify(null)
       await load()
     } catch (cause) {
       setError(errorMessage(cause))
@@ -236,7 +256,11 @@ export function DeviceAlerts({
         title={t('alerts.title')}
         description={t('alerts.desc')}
         action={
-          <Badge tone={activeCount > 0 ? 'danger' : 'neutral'}>{activeCount > 0 ? `${activeCount} ${t('alerts.active').toLowerCase()}` : t('alerts.noneActive')}</Badge>
+          <Badge tone={activeCount > 0 ? 'danger' : 'neutral'}>
+            {activeCount > 0
+              ? `${activeCount} ${t('alerts.active').toLowerCase()}`
+              : t('alerts.noneActive')}
+          </Badge>
         }
       />
       <div className="space-y-4 px-5 py-4">
@@ -270,6 +294,25 @@ export function DeviceAlerts({
                     {rule.enabled ? t('alerts.ruleActive') : t('alerts.ruleDisabled')}
                   </p>
                 </div>
+                <Button
+                  onClick={() => {
+                    modify(rule)
+                    setMetricKey(rule.metricKey)
+                    setOperator(rule.operator)
+                    setThreshold(String(rule.threshold))
+                    setCooldownSeconds(String(rule.cooldownSeconds))
+                    setHysteresis(String(rule.hysteresis))
+                    setActionKind(rule.action.kind)
+                    if (rule.action.kind === 'command') {
+                      setCommandKey(rule.action.command)
+                      setCommandValue(String(rule.action.args.value ?? ''))
+                    }
+                    if (rule.action.kind === 'widget')
+                      setWidgetChoice(rule.action.dashboardId + '|' + rule.action.widgetId)
+                  }}
+                >
+                  Modifier
+                </Button>
                 <Button disabled={busy} onClick={() => void toggleRule(rule)}>
                   {rule.enabled ? <Bell size={13} /> : <BellOff size={13} />}
                   {rule.enabled ? t('alerts.disable') : t('alerts.enable')}
@@ -412,6 +455,16 @@ export function DeviceAlerts({
             />
           </label>
           <div className="flex items-end">
+            {editing && (
+              <Button
+                onClick={() => {
+                  modify(null)
+                  setThreshold('')
+                }}
+              >
+                Annuler
+              </Button>
+            )}
             <Button
               variant="primary"
               disabled={
@@ -423,7 +476,7 @@ export function DeviceAlerts({
               onClick={() => void addRule()}
             >
               <Plus size={14} />
-              Ajouter le seuil
+              {editing ? 'Enregistrer la modification' : 'Ajouter le seuil'}
             </Button>
           </div>
         </div>

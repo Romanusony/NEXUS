@@ -8,11 +8,20 @@ interface TelemetryRow {
 }
 
 export class TelemetryRepository {
+  interval = 0
+  private last = new Map<string, number>()
   constructor(private readonly db: NexusDatabase) {}
 
   record(deviceId: string, recordedAt: number, values: Record<string, number>): void {
     const insert = (): void => {
       for (const [metricKey, value] of Object.entries(values)) {
+        const key = deviceId + ':' + metricKey
+        if (
+          this.interval > 0 &&
+          recordedAt - (this.last.get(key) ?? -Infinity) < this.interval * 1000
+        )
+          continue
+        if (this.interval > 0) this.last.set(key, recordedAt)
         this.db.run(
           `INSERT INTO telemetry_history (device_id, metric_key, value, recorded_at)
            VALUES (?, ?, ?, ?)

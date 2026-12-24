@@ -196,17 +196,32 @@ export interface WledStatusInfo {
   error: string | null
 }
 
-import type {Link,LinkRequest} from '../schemas/links'
+import type { Link, LinkRequest } from '../schemas/links'
+import type { Action, Responses } from '../actions'
 export interface NexusApi {
-  links:{
-    request:(request:LinkRequest)=>Promise<Result<Link[]>>
-    listen:(callback:(links:Link[])=>void)=>()=>void
+  studio: <A extends Action>(q: A) => Promise<Result<Responses[A['op']]>>
+  scope: (q: {
+    id: string
+    after: number
+  }) => Promise<Result<{ rows: import('../studio').Row[]; pins: import('../studio').Pin[] }>>
+  links: {
+    request: (request: LinkRequest) => Promise<Result<Link[]>>
+    listen: (callback: (links: Link[]) => void) => () => void
   }
   wled: {
-    setState: (input: { host: string; on?: boolean; brightness?: number; color?: string }) => Promise<Result<{ ok: boolean }>>
-    getPresets: (input: { host: string }) => Promise<Result<{ presets: Array<{ id: number; name: string }> }>>
+    setState: (input: {
+      host: string
+      on?: boolean
+      brightness?: number
+      color?: string
+    }) => Promise<Result<{ ok: boolean }>>
+    getPresets: (input: {
+      host: string
+    }) => Promise<Result<{ presets: Array<{ id: number; name: string }> }>>
     applyPreset: (input: { host: string; presetId: number }) => Promise<Result<{ ok: boolean }>>
-    discover: (mdnsOnly?: boolean) => Promise<Result<Array<{ host: string; name: string; version: string | null }>>>
+    discover: (
+      mdnsOnly?: boolean
+    ) => Promise<Result<Array<{ host: string; name: string; version: string | null }>>>
     getStatus: (input: { host: string }) => Promise<Result<WledStatusInfo>>
   }
   widgets: {
@@ -238,7 +253,9 @@ export interface NexusApi {
     writeText: (text: string) => Promise<Result<null>>
   }
   wifi: {
-    scan: () => Promise<Result<Array<{ ssid: string; signal: number | null; security: string | null }>>>
+    scan: () => Promise<
+      Result<Array<{ ssid: string; signal: number | null; security: string | null }>>
+    >
   }
   settings: {
     get: () => Promise<Result<Settings>>

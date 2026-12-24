@@ -24,7 +24,7 @@ export class MainWindowController {
       minWidth: 980,
       minHeight: 640,
       show: false,
-      title: 'NEXUS',
+      title: 'NEXUS Preview',
       backgroundColor: '#14171C',
       icon: getAssetPath('branding/app-icon/icone-256.png'),
       titleBarStyle: 'hidden',

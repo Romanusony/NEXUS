@@ -21,8 +21,8 @@ export function registerSettingsHandlers(
       void reminders.tick()
     }
 
-    if (app.isPackaged && patch.startAtLogin !== undefined) {
-      app.setLoginItemSettings({ openAtLogin: next.startAtLogin })
+    if (app.isPackaged && !process.env.NEXUS_E2E_USER_DATA && patch.startAtLogin !== undefined) {
+      app.setLoginItemSettings({ name: 'NEXUS Preview', openAtLogin: next.startAtLogin })
     }
 
     return next

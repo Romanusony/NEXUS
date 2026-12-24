@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Cpu, Lightbulb, Plus, RadioTower, Search } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
-import {useLinks,statusLabel} from '../hooks/use-links'
+import { useLocal } from '../lib/studio'
+import { identifyUSB } from '@shared/studio'
+import { useLinks, statusLabel, request } from '../hooks/use-links'
 import type { DeviceRecord } from '@shared/types/project'
 import type { DiscoveryCandidate } from '@shared/types/ipc'
 import { PageHeader } from '../components/page-header'
@@ -21,7 +23,12 @@ import { useI18n } from '../hooks/use-i18n'
 export function DevicesPage(): React.JSX.Element {
   const { t } = useI18n()
   const navigate = useNavigate()
-  const links = useLinks().filter((link) => link.transport === 'usb' || link.saved)
+  const [names] = useLocal<Record<string, string>>('names', {})
+  const [icons] = useLocal<Record<string, string>>('deviceIcons', {})
+  const allLinks = useLinks()
+  const [ports, setPorts] = useState<string[]>([])
+  const [bleNotice, setBleNotice] = useState('')
+  const links = allLinks.filter((link) => link.transport === 'usb' || link.saved)
   const [addMode, setAddMode] = useState<'usb' | 'ble' | 'wifi' | 'mqtt' | null>(null)
   const [addOpen, setAddOpen] = useState(false)
   const devices = useDeviceStore((state) => state.devices)
@@ -174,18 +181,29 @@ export function DevicesPage(): React.JSX.Element {
     })
   }, [wledStrips, projectFilter, search])
 
-  const filteredLinks = projectFilter === 'all' || projectFilter === 'none'
-    ? links.filter((link) =>
-        (link.model + ' ' + link.id).toLowerCase().includes(search.trim().toLowerCase())
-      )
-    : []
+  const filteredLinks =
+    projectFilter === 'all' || projectFilter === 'none'
+      ? links.filter((link) =>
+          ((names[link.id] || '') + ' ' + link.model + ' ' + link.id)
+            .toLowerCase()
+            .includes(search.trim().toLowerCase())
+        )
+      : []
   const totalRegistered = devices.length + wledStrips.length + links.length
-  const totalShown = mqttDevices.length + serialDevices.length + filteredStrips.length + filteredLinks.length
+  const totalShown =
+    mqttDevices.length + serialDevices.length + filteredStrips.length + filteredLinks.length
 
   const openCreate = (): void => {
     setEditing(null)
     setAddMode(null)
     setAddOpen(true)
+    setBleNotice('Recherche Bluetooth…')
+    void request({ op: 'scan' })
+      .then(() => setBleNotice('Recherche terminée'))
+      .catch(() => setBleNotice('Bluetooth indisponible'))
+    void window.nexus.devices.serialPorts().then((r) => {
+      if (r.ok) setPorts(r.data.map((p) => p.path + ' · ' + identifyUSB(p)))
+    })
   }
 
   return (
@@ -209,94 +227,136 @@ export function DevicesPage(): React.JSX.Element {
 
       <Modal open={addOpen} onClose={() => setAddOpen(false)} title={t('devices.add')} size="lg">
         <div className="space-y-4">
+          <div className="rounded-xl bg-raised p-4 text-xs leading-6">
+            <strong>Détection locale</strong> · {bleNotice}
+            <p>
+              {ports.join(' / ') || 'Aucun port COM'} ·{' '}
+              {allLinks.filter((l) => l.transport === 'ble').length} Govee · {found.length} WLED ·{' '}
+              {discovery.candidates.length} annonce(s) MQTT
+            </p>
+            <p>
+              Choisissez une liaison pour configurer l’appareil. Aucun projet n’est créé
+              automatiquement.
+            </p>
+          </div>
           <div className="flex flex-wrap gap-2" aria-label="Mode de connexion">
-            {([['usb', 'USB'], ['ble', 'Bluetooth'], ['wifi', 'Wi-Fi'], ['mqtt', 'MQTT']] as const).map(([id, label]) => (
-              <Button key={id} variant={addMode === id ? 'primary' : 'subtle'}
-                aria-pressed={addMode === id} onClick={() => setAddMode(id)}>{label}</Button>
+            {(
+              [
+                ['usb', 'USB'],
+                ['ble', 'Bluetooth'],
+                ['wifi', 'Wi-Fi'],
+                ['mqtt', 'MQTT']
+              ] as const
+            ).map(([id, label]) => (
+              <Button
+                key={id}
+                variant={addMode === id ? 'primary' : 'subtle'}
+                aria-pressed={addMode === id}
+                onClick={() => setAddMode(id)}
+              >
+                {label}
+              </Button>
             ))}
-            <Button onClick={() => { setAddOpen(false); setFormOpen(true) }}>Configuration manuelle</Button>
+            <Button
+              onClick={() => {
+                setAddOpen(false)
+                setFormOpen(true)
+              }}
+            >
+              Configuration manuelle
+            </Button>
           </div>
           {addMode === 'usb' && <UsbPage embedded />}
           {addMode === 'ble' && <GoveePage embedded />}
-          {addMode === 'wifi' && <>
-            <Button onClick={() => {
-              void window.nexus.wled.discover(true).then((result) => {
-                if (result.ok) setFound(result.data)
-              })
-            }}>Rechercher des bandeaux WLED</Button>
-            <WledDeviceList strips={wledStrips} onOpen={(strip) => {
-              setAddOpen(false)
-              navigate(strip.id.startsWith('mdns-')
-                ? '/wled?' + new URLSearchParams({ host: strip.host, name: strip.name })
-                : '/wled?strip=' + encodeURIComponent(strip.id))
-            }} />
-            <Button onClick={() => navigate('/wled')}>Configurer un bandeau WLED</Button>
-          </>}
-          {addMode === 'mqtt' && discovery.candidates.length === 0 && (
-            <p className="text-sm text-muted">Aucun appareil MQTT annoncé. Vous pouvez saisir ses informations manuellement.</p>
+          {addMode === 'wifi' && (
+            <>
+              <Button
+                onClick={() => {
+                  void window.nexus.wled.discover(true).then((result) => {
+                    if (result.ok) setFound(result.data)
+                  })
+                }}
+              >
+                Rechercher des bandeaux WLED
+              </Button>
+              <WledDeviceList
+                strips={wledStrips}
+                onOpen={(strip) => {
+                  setAddOpen(false)
+                  navigate(
+                    strip.id.startsWith('mdns-')
+                      ? '/wled?' + new URLSearchParams({ host: strip.host, name: strip.name })
+                      : '/wled?strip=' + encodeURIComponent(strip.id)
+                  )
+                }}
+              />
+              <Button onClick={() => navigate('/wled')}>Configurer un bandeau WLED</Button>
+            </>
           )}
-      {addMode === 'mqtt' && discovery.candidates.length > 0 ? (
-        <Card>
-          <CardHeader
-            title={`MQTT · ${t('devices.discovered')}`}
-            description={t('devices.discoveredDesc')}
-          />
-          <div className="space-y-3 px-5 py-4">
-            <label className="flex max-w-sm flex-col gap-1 text-xs text-muted">
-              {t('devices.projectToLink')}
-              <select
-                value={pairingProject}
-                onChange={(event) => setPairingProject(event.target.value)}
-                className="rounded-lg border border-border bg-bg px-2.5 py-2 text-xs text-primary"
-              >
-                <option value="">{t('devices.noProject')}</option>
-                {projects.map((project) => (
-                  <option key={project.id} value={project.id}>
-                    {project.name}
-                  </option>
+          {addMode === 'mqtt' && discovery.candidates.length === 0 && (
+            <p className="text-sm text-muted">
+              Aucun appareil MQTT annoncé. Vous pouvez saisir ses informations manuellement.
+            </p>
+          )}
+          {addMode === 'mqtt' && discovery.candidates.length > 0 ? (
+            <Card>
+              <CardHeader
+                title={`MQTT · ${t('devices.discovered')}`}
+                description={t('devices.discoveredDesc')}
+              />
+              <div className="space-y-3 px-5 py-4">
+                <label className="flex max-w-sm flex-col gap-1 text-xs text-muted">
+                  {t('devices.projectToLink')}
+                  <select
+                    value={pairingProject}
+                    onChange={(event) => setPairingProject(event.target.value)}
+                    className="rounded-lg border border-border bg-bg px-2.5 py-2 text-xs text-primary"
+                  >
+                    <option value="">{t('devices.noProject')}</option>
+                    {projects.map((project) => (
+                      <option key={project.id} value={project.id}>
+                        {project.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                {pairingError ? <p className="text-xs text-danger">{pairingError}</p> : null}
+                {discovery.candidates.map((candidate) => (
+                  <div
+                    key={candidate.mqttClientId}
+                    className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-raised/50 px-3 py-2.5"
+                  >
+                    <div>
+                      <p className="text-xs font-medium">{candidate.name}</p>
+                      <p className="mt-0.5 font-mono text-[11px] text-muted">
+                        {candidate.mqttClientId} · {candidate.ip ?? 'IP indisponible'} ·{' '}
+                        {candidate.model ?? candidate.type}
+                      </p>
+                    </div>
+                    <Button
+                      disabled={
+                        pairingId !== null ||
+                        devices.some((device) => device.mqttClientId === candidate.mqttClientId)
+                      }
+                      onClick={() => void pairCandidate(candidate)}
+                    >
+                      {pairingId === candidate.mqttClientId
+                        ? t('devices.adding')
+                        : devices.some((device) => device.mqttClientId === candidate.mqttClientId)
+                          ? t('devices.alreadyAdded')
+                          : t('devices.associate')}
+                    </Button>
+                  </div>
                 ))}
-              </select>
-            </label>
-            {pairingError ? <p className="text-xs text-danger">{pairingError}</p> : null}
-            {discovery.candidates.map((candidate) => (
-              <div
-                key={candidate.mqttClientId}
-                className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-raised/50 px-3 py-2.5"
-              >
-                <div>
-                  <p className="text-xs font-medium">{candidate.name}</p>
-                  <p className="mt-0.5 font-mono text-[11px] text-muted">
-                    {candidate.mqttClientId} · {candidate.ip ?? 'IP indisponible'} ·{' '}
-                    {candidate.model ?? candidate.type}
-                  </p>
-                </div>
-                <Button
-                  disabled={
-                    pairingId !== null ||
-                    devices.some((device) => device.mqttClientId === candidate.mqttClientId)
-                  }
-                  onClick={() => void pairCandidate(candidate)}
-                >
-                  {pairingId === candidate.mqttClientId
-                    ? t('devices.adding')
-                    : devices.some((device) => device.mqttClientId === candidate.mqttClientId)
-                      ? t('devices.alreadyAdded')
-                      : t('devices.associate')}
-                </Button>
               </div>
-            ))}
-          </div>
-        </Card>
-      ) : null}
+            </Card>
+          ) : null}
         </div>
       </Modal>
 
       <Card>
         <CardHeader
-          title={t('devices.registered').replace(
-            '{count}',
-            String(totalRegistered)
-          )}
+          title={t('devices.registered').replace('{count}', String(totalRegistered))}
           description="Appareils USB, Bluetooth et réseau."
           action={
             totalRegistered > 0 ? (
@@ -340,12 +400,6 @@ export function DevicesPage(): React.JSX.Element {
             icon={Cpu}
             title={t('devices.emptyTitle')}
             description={t('devices.emptyDesc')}
-            action={
-              <Button variant="primary" onClick={openCreate}>
-                <Plus size={15} />
-                {t('devices.add')}
-              </Button>
-            }
           />
         ) : totalShown === 0 ? (
           <EmptyState
@@ -369,12 +423,23 @@ export function DevicesPage(): React.JSX.Element {
             {filteredLinks.map((link) => (
               <details key={link.id} className="px-5 py-3">
                 <summary className="cursor-pointer text-sm">
-                  <strong>{link.model}</strong> · {link.id} · {link.transport === 'ble' ? 'Bluetooth' : 'USB'} · {statusLabel[link.status]}
+                  <strong>
+                    {icons[link.id]} {names[link.id] || link.model}
+                  </strong>{' '}
+                  · {link.id} · {link.transport === 'ble' ? 'Bluetooth' : 'USB'} ·{' '}
+                  {statusLabel[link.status]}
                 </summary>
                 <div className="mt-3">
-                  {link.transport === 'usb'
-                    ? <><UsbMonitor link={link} />{link.keys && <Button onClick={() => navigate('/usb')}>Configurer le macropad</Button>}</>
-                    : <Button onClick={() => navigate('/govee')}>Contrôler le bandeau</Button>}
+                  {link.transport === 'usb' ? (
+                    <>
+                      <UsbMonitor link={link} />
+                      {link.keys && (
+                        <Button onClick={() => navigate('/usb')}>Configurer le macropad</Button>
+                      )}
+                    </>
+                  ) : (
+                    <Button onClick={() => navigate('/govee')}>Contrôler le bandeau</Button>
+                  )}
                 </div>
               </details>
             ))}

@@ -19,9 +19,12 @@ function readPresets(): Preset[] {
   try {
     const data: unknown = JSON.parse(localStorage.getItem(presetKey) ?? '[]')
     return Array.isArray(data)
-      ? data.filter((p): p is Preset =>
-          typeof p?.id === 'string' && typeof p.name === 'string' &&
-          typeof p.color === 'string' && /^#[0-9a-f]{6}$/i.test(p.color)
+      ? data.filter(
+          (p): p is Preset =>
+            typeof p?.id === 'string' &&
+            typeof p.name === 'string' &&
+            typeof p.color === 'string' &&
+            /^#[0-9a-f]{6}$/i.test(p.color)
         )
       : []
   } catch {
@@ -50,6 +53,7 @@ export function GoveeControl({
   title?: string
   compact?: boolean
 }) {
+  const [smooth, fade] = useState(false)
   const [rgb, setRgb] = useState('#22d3ee')
   const [brightness, setBrightness] = useState<number>()
   const [presets, setPresets] = useState(readPresets)
@@ -61,7 +65,7 @@ export function GoveeControl({
     setError('')
     void request(r).catch((e) => setError(errorMessage(e)))
   }
-  const send = (value: string | boolean | number) => run({ op: 'light', id: l.id, value })
+  const send = (value: string | boolean | number) => run({ op: 'light', id: l.id, value, smooth })
   const level = brightness ?? l.brightness
   function applyColor(color: string) {
     setRgb(color)
@@ -105,8 +109,12 @@ export function GoveeControl({
         )}
       </div>
       <div className="flex flex-wrap items-center gap-2">
-        <Button disabled={!ready} onClick={() => send(true)}>Allumer</Button>
-        <Button disabled={!ready} onClick={() => send(false)}>Éteindre</Button>
+        <Button disabled={!ready} onClick={() => send(true)}>
+          Allumer
+        </Button>
+        <Button disabled={!ready} onClick={() => send(false)}>
+          Éteindre
+        </Button>
         <input
           aria-label="Couleur RGB"
           type="color"
@@ -114,10 +122,19 @@ export function GoveeControl({
           value={rgb}
           onChange={(e) => setRgb(e.target.value)}
         />
-        <Button disabled={!ready} onClick={() => send(rgb)}>Appliquer la couleur</Button>
+        <Button disabled={!ready} onClick={() => send(rgb)}>
+          Appliquer la couleur
+        </Button>
+        {!compact && (
+          <label>
+            <input type="checkbox" checked={smooth} onChange={(e) => fade(e.target.checked)} />{' '}
+            Fondu RGB après la première couleur
+          </label>
+        )}
         <label className="grid min-w-40 flex-1 gap-1">
           <span className="flex justify-between gap-3">
-            Luminosité <strong className="tabular-nums">{level === undefined ? '—' : level + '%'}</strong>
+            Luminosité{' '}
+            <strong className="tabular-nums">{level === undefined ? '—' : level + '%'}</strong>
           </span>
           <input
             className="govee-brightness"
@@ -137,30 +154,74 @@ export function GoveeControl({
       </div>
       <div className="flex flex-wrap gap-2" aria-label="Préréglages de couleur">
         {[...defaults.map(([name, color]) => ({ id: color, name, color })), ...presets].map((p) => (
-          <button key={p.id} type="button" disabled={!ready} title={p.name}
-            aria-label={'Appliquer ' + p.name} aria-pressed={rgb === p.color}
+          <button
+            key={p.id}
+            type="button"
+            disabled={!ready}
+            title={p.name}
+            aria-label={'Appliquer ' + p.name}
+            aria-pressed={rgb === p.color}
             className="size-8 rounded-full border border-border focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent aria-pressed:ring-2 aria-pressed:ring-accent disabled:opacity-50"
-            style={{ backgroundColor: p.color }} onClick={() => applyColor(p.color)} />
+            style={{ backgroundColor: p.color }}
+            onClick={() => applyColor(p.color)}
+          />
         ))}
       </div>
       {!compact && (
         <div className="space-y-2">
           <div className="flex flex-wrap items-center gap-2">
-            <input aria-label="Nom de la couleur favorite" placeholder="Nom du favori" maxLength={48}
-              className="rounded-lg border border-border bg-bg px-2 py-1.5" value={name}
-              onChange={(e) => setName(e.target.value)} />
-            <Button disabled={!name.trim()} onClick={() => changePresets((current) =>
-              editing
-                ? current.map((p) => p.id === editing ? { ...p, name: name.trim(), color: rgb } : p)
-                : [...current, { id: crypto.randomUUID(), name: name.trim(), color: rgb }]
-            )}>{editing ? 'Enregistrer la modification' : 'Ajouter aux favoris'}</Button>
-            {editing && <Button onClick={() => { setEditing(undefined); setName('') }}>Annuler</Button>}
+            <input
+              aria-label="Nom de la couleur favorite"
+              placeholder="Nom du favori"
+              maxLength={48}
+              className="rounded-lg border border-border bg-bg px-2 py-1.5"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+            />
+            <Button
+              disabled={!name.trim()}
+              onClick={() =>
+                changePresets((current) =>
+                  editing
+                    ? current.map((p) =>
+                        p.id === editing ? { ...p, name: name.trim(), color: rgb } : p
+                      )
+                    : [...current, { id: crypto.randomUUID(), name: name.trim(), color: rgb }]
+                )
+              }
+            >
+              {editing ? 'Enregistrer la modification' : 'Ajouter aux favoris'}
+            </Button>
+            {editing && (
+              <Button
+                onClick={() => {
+                  setEditing(undefined)
+                  setName('')
+                }}
+              >
+                Annuler
+              </Button>
+            )}
           </div>
           {presets.map((p) => (
             <div className="flex flex-wrap items-center gap-2" key={p.id}>
               <span className="mr-auto">{p.name}</span>
-              <Button onClick={() => { setEditing(p.id); setName(p.name); setRgb(p.color) }}>Modifier</Button>
-              <Button onClick={() => changePresets((current) => current.filter((item) => item.id !== p.id))}>Supprimer</Button>
+              <Button
+                onClick={() => {
+                  setEditing(p.id)
+                  setName(p.name)
+                  setRgb(p.color)
+                }}
+              >
+                Modifier
+              </Button>
+              <Button
+                onClick={() =>
+                  changePresets((current) => current.filter((item) => item.id !== p.id))
+                }
+              >
+                Supprimer
+              </Button>
             </div>
           ))}
         </div>

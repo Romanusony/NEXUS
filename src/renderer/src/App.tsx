@@ -1,9 +1,10 @@
+import './studio.css'
 import { lazy, Suspense, useEffect } from 'react'
 import { Navigate, Route, Routes, useNavigate } from 'react-router-dom'
 import { RotateCcw } from 'lucide-react'
 import logoUrl from '@assets/branding/app-icon/nexus-icone.svg'
 import { Sidebar } from './components/sidebar'
-import { UpdateNotification } from './components/update-notification'
+import { useLocation } from 'react-router-dom'
 import { Button } from './components/ui'
 import { useApplyTheme } from './hooks/use-apply-theme'
 import { useDiagnostics } from './hooks/use-diagnostics'
@@ -11,8 +12,15 @@ import { useDeviceStore } from './store/device-store'
 import { useSettingsStore } from './store/settings-store'
 import { useDashboardStore } from './store/dashboard-store'
 
-const GoveePage=lazy(()=>import('./pages/govee'))
-const UsbPage=lazy(()=>import('./pages/usb'))
+const Page_weather = lazy(() => import('./pages/weather'))
+const Page_sensors = lazy(() => import('./pages/sensors'))
+const Page_home = lazy(() => import('./pages/home'))
+const Page_remote = lazy(() => import('./pages/remote'))
+const Page_parts = lazy(() => import('./pages/parts'))
+const Page_rules = lazy(() => import('./pages/rules'))
+const Page_flash = lazy(() => import('./pages/flash'))
+const GoveePage = lazy(() => import('./pages/govee'))
+const UsbPage = lazy(() => import('./pages/usb'))
 const DashboardPage = lazy(() =>
   import('./pages/dashboard').then((module) => ({ default: module.DashboardPage }))
 )
@@ -25,9 +33,7 @@ const DevicesPage = lazy(() =>
 const DiagnosticsPage = lazy(() =>
   import('./pages/diagnostics').then((module) => ({ default: module.DiagnosticsPage }))
 )
-const WledPage = lazy(() =>
-  import('./pages/wled').then((module) => ({ default: module.WledPage }))
-)
+const WledPage = lazy(() => import('./pages/wled').then((module) => ({ default: module.WledPage })))
 const ProjectDetailPage = lazy(() =>
   import('./pages/project-detail').then((module) => ({ default: module.ProjectDetailPage }))
 )
@@ -77,6 +83,7 @@ function StartError({
 
 export default function App(): React.JSX.Element {
   const navigate = useNavigate()
+  const route = useLocation()
   const settings = useSettingsStore((state) => state.settings)
   const loading = useSettingsStore((state) => state.loading)
   const error = useSettingsStore((state) => state.error)
@@ -120,10 +127,9 @@ export default function App(): React.JSX.Element {
 
   return (
     <div className="flex h-full flex-col bg-bg">
-      <UpdateNotification />
       <div className="flex min-h-0 flex-1">
         <Sidebar mqttStatus={diagnostics?.mqttStatus} />
-        <main className="min-w-0 flex-1 overflow-y-auto">
+        <main key={route.pathname} className="min-w-0 flex-1 overflow-y-auto">
           <div className="mx-auto w-full max-w-none px-4 pb-6 pt-9 sm:px-6">
             <Suspense
               fallback={
@@ -144,6 +150,15 @@ export default function App(): React.JSX.Element {
                 <Route path="/govee" element={<GoveePage />} />
                 <Route path="/usb" element={<UsbPage />} />
                 <Route path="/firmware" element={<FirmwareConfigPage />} />
+                <Route path="/weather" element={<Page_weather mode="weather" />} />
+                <Route path="/bmx" element={<Page_weather mode="bmx" />} />
+                <Route path="/drone" element={<Page_weather mode="drone" />} />
+                <Route path="/sensors" element={<Page_sensors />} />
+                <Route path="/home" element={<Page_home />} />
+                <Route path="/remote" element={<Page_remote />} />
+                <Route path="/parts" element={<Page_parts />} />
+                <Route path="/rules" element={<Page_rules />} />
+                <Route path="/flash" element={<Page_flash />} />
                 <Route path="*" element={<Navigate to="/" replace />} />
               </Routes>
             </Suspense>

@@ -18,12 +18,17 @@ files:
   - '!{.env,.env.*,.npmrc,pnpm-lock.yaml}'
   - '!{README.md,CHANGELOG.md}'
   - '!release/**'
+  - '!*.tar'
+  - '!*.png'
+  - '!dist/**'
   - '!vendor/**'
   - '!.git/**'
   - '!*.log'
 asarUnpack:
   - resources/**
 extraResources:
+  - from: vendor/esptool
+    to: vendor/esptool
   - from: build/NexusBle.exe
     to: NexusBle.exe
   - from: assets/branding

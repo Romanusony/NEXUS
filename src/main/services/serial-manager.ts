@@ -33,6 +33,12 @@ export interface SerialPortInfo {
 }
 
 export class SerialManager {
+  private syncing: Promise<void> = Promise.resolve()
+  private stopped = false
+  private readonly paused = new Set<string>()
+  onLine?: (id: string, line: string) => void
+  onClosed?: (id: string) => void
+  reserved?: (port: string) => boolean
   private readonly ports = new Map<string, PortEntry>()
   private readonly pendingAcks = new Map<string, PendingAck>()
   private readonly deviceListeners = new Set<(device: DeviceRecord) => void>()
@@ -46,6 +52,7 @@ export class SerialManager {
   ) {}
 
   start(): void {
+    this.stopped = false
     void this.syncPorts()
     this.scanTimer ??= setInterval(() => void this.syncPorts(), 3000)
   }
@@ -53,6 +60,8 @@ export class SerialManager {
   async stop(): Promise<void> {
     if (this.scanTimer) clearInterval(this.scanTimer)
     this.scanTimer = null
+    this.stopped = true
+    await this.syncing
     for (const [id] of this.ports) await this.closePort(id)
   }
 
@@ -82,8 +91,33 @@ export class SerialManager {
     }
   }
 
-  async syncPorts(): Promise<void> {
-    const wanted = this.devices.list().filter((d) => d.transport === 'serial' && d.serialPort)
+  syncPorts(): Promise<void> {
+    this.syncing = this.syncing
+      .then(() => this.reconcile())
+      .catch((e) => log.error('Erreur de synchronisation série', e))
+    return this.syncing
+  }
+  async setPaused(path: string, pause: boolean) {
+    if (pause) this.paused.add(path)
+    else this.paused.delete(path)
+    await this.syncPorts()
+  }
+  async raw(path: string, value: string) {
+    const entry = [...this.ports.values()].find((e) => e.port.path === path)
+    if (!entry?.port.isOpen) throw Error('Port de projet fermé.')
+    await this.write(entry.port, value + '\n')
+  }
+  private async reconcile() {
+    if (this.stopped) return
+    const wanted = this.devices
+      .list()
+      .filter(
+        (d) =>
+          d.transport === 'serial' &&
+          d.serialPort &&
+          !this.paused.has(d.serialPort) &&
+          !this.reserved?.(d.serialPort)
+      )
     const wantedIds = new Set(wanted.map((d) => d.id))
     for (const [id] of this.ports) {
       if (!wantedIds.has(id)) await this.closePort(id)
@@ -91,16 +125,31 @@ export class SerialManager {
     for (const device of wanted) {
       const existing = this.ports.get(device.id)
       const baud = device.serialBaud ?? 115200
-      if (existing && existing.deviceId === device.id) continue
+      if (existing && existing.port.path === device.serialPort && existing.port.baudRate === baud)
+        continue
       if (existing) await this.closePort(device.id)
       await this.openPort(device, baud)
     }
   }
 
-  async sendCommand(device: DeviceRecord, command: string, args: Record<string, unknown>, id = randomUUID()): Promise<AckPayload> {
+  async sendCommand(
+    device: DeviceRecord,
+    command: string,
+    args: Record<string, unknown>,
+    id = randomUUID()
+  ): Promise<AckPayload> {
     const entry = this.ports.get(device.id)
     if (!entry?.port.isOpen) throw new Error("L'appareil USB n'est pas connecte.")
-    const payload = JSON.stringify({ type: 'command', schema: 1, id, cmd: command, command, args, ts: Date.now() }) + '\n'
+    const payload =
+      JSON.stringify({
+        type: 'command',
+        schema: 1,
+        id,
+        cmd: command,
+        command,
+        args,
+        ts: Date.now()
+      }) + '\n'
     const ackPromise = new Promise<AckPayload>((resolve, reject) => {
       const timer = setTimeout(() => {
         this.pendingAcks.delete(id)
@@ -108,18 +157,34 @@ export class SerialManager {
       }, 5000)
       this.pendingAcks.set(id, {
         deviceId: device.mqttClientId,
-        resolve: (ack) => { clearTimeout(timer); resolve(ack) },
-        reject: (error) => { clearTimeout(timer); reject(error) }
+        resolve: (ack) => {
+          clearTimeout(timer)
+          resolve(ack)
+        },
+        reject: (error) => {
+          clearTimeout(timer)
+          reject(error)
+        }
       })
     })
-    await this.write(entry.port, payload)
+    try {
+      await this.write(entry.port, payload)
+    } catch (e) {
+      this.pendingAcks.get(id)?.reject(e as Error)
+      this.pendingAcks.delete(id)
+    }
     return ackPromise
   }
 
-  async publishConfig(device: DeviceRecord, revision: number, settings: Record<string, unknown>): Promise<void> {
+  async publishConfig(
+    device: DeviceRecord,
+    revision: number,
+    settings: Record<string, unknown>
+  ): Promise<void> {
     const entry = this.ports.get(device.id)
     if (!entry?.port.isOpen) throw new Error("L'appareil USB n'est pas connecte.")
-    const payload = JSON.stringify({ type: 'config', schema: 1, revision, settings, ts: Date.now() }) + '\n'
+    const payload =
+      JSON.stringify({ type: 'config', schema: 1, revision, settings, ts: Date.now() }) + '\n'
     await this.write(entry.port, payload)
   }
 
@@ -134,15 +199,23 @@ export class SerialManager {
         this.markOffline(device.mqttClientId, 'serial-error')
       })
       port.on('close', () => {
-        if(this.ports.get(device.id)===entry)this.ports.delete(device.id)
+        this.onClosed?.(port.path)
+        if (this.ports.get(device.id) === entry) this.ports.delete(device.id)
         this.markOffline(device.mqttClientId, 'serial-closed')
       })
-      await new Promise<void>((resolve, reject) => port.open((err) => (err ? reject(err) : resolve())))
+      await new Promise<void>((resolve, reject) =>
+        port.open((err) => (err ? reject(err) : resolve()))
+      )
       this.ports.set(device.id, entry)
       this.markOnline(device.mqttClientId, { reason: 'serial-open' })
-      log.info('Serial device connected', { deviceId: device.mqttClientId, path: device.serialPort, baudRate })
+      log.info('Serial device connected', {
+        deviceId: device.mqttClientId,
+        path: device.serialPort,
+        baudRate
+      })
     } catch (error) {
       log.warn('Unable to open serial port', { path: device.serialPort, error })
+      this.onLine?.(device.serialPort, '! ' + String(error))
       this.markOffline(device.mqttClientId, 'serial-open-failed')
     }
   }
@@ -158,8 +231,13 @@ export class SerialManager {
   }
 
   private async write(port: SerialPortType, data: string): Promise<void> {
-    await new Promise<void>((resolve, reject) => port.write(data, (err) => (err ? reject(err) : resolve())))
-    await new Promise<void>((resolve, reject) => port.drain((err) => (err ? reject(err) : resolve())))
+    this.onLine?.(port.path, '→ ' + data.trim())
+    await new Promise<void>((resolve, reject) =>
+      port.write(data, (err) => (err ? reject(err) : resolve()))
+    )
+    await new Promise<void>((resolve, reject) =>
+      port.drain((err) => (err ? reject(err) : resolve()))
+    )
   }
 
   private onData(entry: PortEntry, mqttClientId: string, data: Buffer): void {
@@ -168,7 +246,11 @@ export class SerialManager {
     while (index >= 0) {
       const line = entry.buffer.slice(0, index).replace(/\r$/, '').trim()
       entry.buffer = entry.buffer.slice(index + 1)
-      if (line) this.handleLine(mqttClientId, line)
+      if (line) {
+        this.onLine?.(entry.port.path, '← ' + line.slice(0, 4096))
+        if (line.startsWith('{') && !/"type"\s*:\s*"gpio"/.test(line))
+          this.handleLine(mqttClientId, line)
+      }
       index = entry.buffer.indexOf('\n')
     }
     if (entry.buffer.length > 128 * 1024) entry.buffer = ''
@@ -192,8 +274,17 @@ export class SerialManager {
       if (type === 'telemetry' || payload.values) {
         const parsed = mqttPayloadSchemas.telemetry.parse({ schema: 1, ...payload })
         const receivedAt = Date.now()
-        try { this.telemetry?.record(device.id, receivedAt, parsed.values) } catch (error) { log.error('Unable to persist serial telemetry', { mqttClientId, error }) }
-        this.persist(device, 'online', { telemetry: parsed.values, ...(parsed.meta ? { meta: parsed.meta } : {}), receivedAt, ...(parsed.seq !== undefined ? { seq: parsed.seq } : {}) })
+        try {
+          this.telemetry?.record(device.id, receivedAt, parsed.values)
+        } catch (error) {
+          log.error('Unable to persist serial telemetry', { mqttClientId, error })
+        }
+        this.persist(device, 'online', {
+          telemetry: parsed.values,
+          ...(parsed.meta ? { meta: parsed.meta } : {}),
+          receivedAt,
+          ...(parsed.seq !== undefined ? { seq: parsed.seq } : {})
+        })
         this.emitTelemetry({ deviceId: device.id, values: parsed.values, receivedAt })
         return
       }
@@ -201,7 +292,11 @@ export class SerialManager {
         const parsed = mqttPayloadSchemas.state.parse({ schema: 1, ...payload })
         this.updateDeviceMetadata(device, parsed)
         const previous = device.lastState ?? {}
-        this.persist(device, parsed.online ? 'online' : 'offline', { ...previous, ...parsed, receivedAt: Date.now() })
+        this.persist(device, parsed.online ? 'online' : 'offline', {
+          ...previous,
+          ...parsed,
+          receivedAt: Date.now()
+        })
         return
       }
       if (type === 'event') {
@@ -213,12 +308,23 @@ export class SerialManager {
       if (type === 'ack' || type === 'command_ack' || ('id' in payload && 'ok' in payload)) {
         const ack = mqttPayloadSchemas.ack.parse({ schema: 1, ...payload })
         const previous = device.lastState ?? {}
-        this.persist(device, 'online', { ...previous, lastCommandAck: { id: ack.id, ok: ack.ok, ...(ack.error ? { error: ack.error } : {}) }, receivedAt: Date.now() })
+        this.persist(device, 'online', {
+          ...previous,
+          lastCommandAck: { id: ack.id, ok: ack.ok, ...(ack.error ? { error: ack.error } : {}) },
+          receivedAt: Date.now()
+        })
         const pending = this.pendingAcks.get(ack.id)
-        if (pending?.deviceId === mqttClientId) { this.pendingAcks.delete(ack.id); pending.resolve(ack) }
+        if (pending?.deviceId === mqttClientId) {
+          this.pendingAcks.delete(ack.id)
+          pending.resolve(ack)
+        }
         return
       }
-      if (type === 'config_state' || type === 'configState' || ('revision' in payload && 'applied' in payload)) {
+      if (
+        type === 'config_state' ||
+        type === 'configState' ||
+        ('revision' in payload && 'applied' in payload)
+      ) {
         const parsed = mqttPayloadSchemas.configState.parse({ schema: 1, ...payload })
         const previous = device.lastState ?? {}
         this.persist(device, 'online', { ...previous, configState: parsed, receivedAt: Date.now() })
@@ -232,8 +338,16 @@ export class SerialManager {
         if (typeof payload.mac === 'string') patch.mac = payload.mac
         if (Object.keys(patch).length) this.devices.update(device.id, patch)
         const previous = this.devices.get(device.id)?.lastState ?? device.lastState ?? {}
-        const capabilities = payload.capabilities && typeof payload.capabilities === 'object' ? { capabilities: payload.capabilities } : {}
-        this.persist(this.devices.get(device.id) ?? device, 'online', { ...previous, ...capabilities, receivedAt: Date.now(), reason: 'hello' })
+        const capabilities =
+          payload.capabilities && typeof payload.capabilities === 'object'
+            ? { capabilities: payload.capabilities }
+            : {}
+        this.persist(this.devices.get(device.id) ?? device, 'online', {
+          ...previous,
+          ...capabilities,
+          receivedAt: Date.now(),
+          reason: 'hello'
+        })
         return
       }
     } catch (error) {
@@ -241,7 +355,10 @@ export class SerialManager {
     }
   }
 
-  private updateDeviceMetadata(device: DeviceRecord, state: { ip?: string; mac?: string; model?: string; fw?: string }): void {
+  private updateDeviceMetadata(
+    device: DeviceRecord,
+    state: { ip?: string; mac?: string; model?: string; fw?: string }
+  ): void {
     const patch: DeviceUpdateInput = {}
     if (state.ip && state.ip !== device.ip) patch.ip = state.ip
     if (state.mac && state.mac !== device.mac) patch.mac = state.mac
@@ -250,7 +367,11 @@ export class SerialManager {
     if (Object.keys(patch).length > 0) this.devices.update(device.id, patch)
   }
 
-  private persist(device: DeviceRecord, status: 'online' | 'offline', state: Record<string, unknown>): void {
+  private persist(
+    device: DeviceRecord,
+    status: 'online' | 'offline',
+    state: Record<string, unknown>
+  ): void {
     this.devices.updateRuntimeState(device.mqttClientId, status, Date.now(), state)
     const updated = this.devices.findByMqttClientId(device.mqttClientId)
     if (updated) for (const listener of this.deviceListeners) listener(updated)
@@ -275,6 +396,10 @@ export class SerialManager {
   private markOnline(mqttClientId: string, extra: Record<string, unknown>): void {
     const device = this.devices.findByMqttClientId(mqttClientId)
     if (!device) return
-    this.persist(device, 'online', { ...(device.lastState ?? {}), ...extra, receivedAt: Date.now() })
+    this.persist(device, 'online', {
+      ...(device.lastState ?? {}),
+      ...extra,
+      receivedAt: Date.now()
+    })
   }
 }

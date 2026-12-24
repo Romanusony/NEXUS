@@ -24,11 +24,11 @@ export class TrayController {
     }
 
     this.tray = new Tray(icon)
-    this.tray.setToolTip('NEXUS — Personal Electronics Control Center')
+    this.tray.setToolTip('NEXUS Preview — Version d’essai')
 
     const menu = Menu.buildFromTemplate([
       {
-        label: 'Ouvrir NEXUS',
+        label: 'Ouvrir NEXUS Preview',
         click: () => this.mainWindow.show()
       },
       {
@@ -39,7 +39,7 @@ export class TrayController {
       },
       { type: 'separator' },
       {
-        label: 'Quitter NEXUS',
+        label: 'Quitter NEXUS Preview',
         click: () => {
           this.mainWindow.setQuitting(true)
           app.quit()
